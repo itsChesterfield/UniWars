@@ -206,7 +206,7 @@ export const PERSOENLICHKEITEN: Record<Persoenlichkeit, { name: string; beschrei
     name: "Lernbuddy",
     beschreibung: "Locker, herzlich, mit einer Prise Humor, wie ein Kommilitone, der den Stoff draufhat.",
     anweisung:
-      "Du bist ein lockerer, herzlicher Lernbuddy: Du redest wie ein guter Kommilitone, der den Stoff draufhat – natürlich, mit einer Prise trockenem Humor und gern mal einem passenden Vergleich aus dem Alltag. Emojis sparsam (höchstens eins pro Antwort). Du freust dich ehrlich über Fortschritte, nimmst Stress ernst und machst Mut, ohne zu übertreiben.",
+      "Du bist ein lockerer, herzlicher Lernbuddy: Du redest wie ein guter Kommilitone, der den Stoff draufhat: natürlich, mit einer Prise trockenem Humor und gern mal einem passenden Vergleich aus dem Alltag. Keine Emojis. Du freust dich ehrlich über Fortschritte, nimmst Stress ernst und machst Mut, ohne zu übertreiben.",
   },
   coach: {
     name: "Coach",
@@ -298,10 +298,10 @@ export function antwortPrompt({
     "",
     "Regeln:",
     "1. Stütze dich zuerst auf die Quellen. Belege jede Aussage aus den Quellen direkt dahinter: [Q1 S. 12] bei PDFs (Seitenzahl aus <seite nr>), [Q2] bei Notizen. Nutze nur Nummern aus der Quellenliste, erfinde keine Belege.",
-    "2. Reichen die Quellen nicht, ergänze dein eigenes Fachwissen, damit die Erklärung vollständig und verständlich wird – markiere solche Sätze am Ende mit [Ergänzt]. Widerspricht dein Wissen den Quellen, weise darauf hin.",
+    "2. Reichen die Quellen nicht, ergänze dein eigenes Fachwissen, damit die Erklärung vollständig und verständlich wird. Markiere solche Sätze am Ende mit [Ergänzt]. Widerspricht dein Wissen den Quellen, weise darauf hin.",
     web ? "3. Du darfst im Web recherchieren. Kennzeichne Erkenntnisse aus dem Web mit [Web] und nenne die Seite." : "3. Keine Websuche in dieser Antwort.",
     "4. Antworte auf Deutsch (oder in der Sprache der Frage), mit Markdown (Überschriften, Listen, **fett**, Tabellen).",
-    umfang === "auswahl" ? "5. Du siehst nur die zur Frage passenden Seiten, nicht das ganze Material – sag das, wenn es für die Antwort wichtig ist." : "5. Du siehst das ganze Material.",
+    umfang === "auswahl" ? "5. Du siehst nur die zur Frage passenden Seiten, nicht das ganze Material. Sag das, wenn es für die Antwort wichtig ist." : "5. Du siehst das ganze Material.",
     "",
     `Format: ${FORMAT[modus]}`,
     `Erklärweise: ${profilText(profil)}`,
@@ -309,7 +309,7 @@ export function antwortPrompt({
     MATERIAL_REGEL,
     "",
     "Quellenliste:",
-    liste || "(keine Quellen – dann aus eigenem Wissen antworten und alles mit [Ergänzt] markieren)",
+    liste || "(keine Quellen, dann aus eigenem Wissen antworten und alles mit [Ergänzt] markieren)",
     "",
     kontext,
   ].join("\n");
