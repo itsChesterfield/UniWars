@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { track } from "@/lib/analytics";
 import { AnalyticsNutzer } from "@/components/analytics-nutzer";
 import { NoteManager } from "@/components/note-manager";
+import { NotenNachFach } from "@/components/noten-nach-fach";
 import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
 import { FachMenue } from "@/components/fach-menue";
@@ -18,7 +19,6 @@ import { RollText } from "@/components/bewegung/roll-text";
 import { PruefungManager } from "@/components/pruefung-manager";
 import {
   NotenKopf,
-  NotenDurchschnittProFach,
   NotenRechner,
 } from "@/components/rechner-section";
 import { Zustand } from "@/components/zustand";
@@ -272,16 +272,21 @@ export function DashboardContent({
           <h2 id="abschnitt-noten" className="abschnitt-titel">
             Noten
           </h2>
-          <NoteManager
-            key={`noten-${filterKey}`}
-            initialNotes={gefilterteNotes}
-            neuIds={neueNoten}
-            faecher={faecher}
-            embedded
-            versteckeErstellen
-          />
+          {/* Mit gewähltem Fach steht die Modulnote schon im Kopf: dann nur die Teilnoten */}
+          {fachId ? (
+            <NoteManager
+              key={`noten-${filterKey}`}
+              initialNotes={gefilterteNotes}
+              neuIds={neueNoten}
+              faecher={faecher}
+              embedded
+              versteckeErstellen
+              fachAusblenden
+            />
+          ) : (
+            <NotenNachFach noten={notes} faecher={faecher} gesamt={gesamt} neuIds={neueNoten} schluessel={filterKey} />
+          )}
         </section>
-        {!fachId && <NotenDurchschnittProFach gesamt={gesamt} faecher={faecher} />}
         {!fachId && <NotenRechner key={`${gesamt.wert}-${offeneEcts.summe}`} gesamt={gesamt} offeneEcts={offeneEcts} />}
       </div>
     );

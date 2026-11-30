@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { quizErstellen, quizLoeschen } from "@/app/(hubs)/karteikarten/quiz-actions";
 import { Icon } from "@/components/nav-icon";
 import { Zustand } from "@/components/zustand";
@@ -39,6 +39,10 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
     return () => window.clearTimeout(id);
   }, [kiVerfuegbar]);
 
+  // Fach-Filter aus dem Kopf der Karteikarten gilt auch hier
+  const fachFilter = useSearchParams().get("fachId");
+  const sichtbar = fachFilter ? quizze.filter((q) => q.fach_id === fachFilter) : quizze;
+
   const neuKnopf = kiVerfuegbar && (
     <button type="button" className="knopf neben klein" onClick={() => setNeu(true)}>
       <Icon name="plus" groesse={16} />
@@ -53,16 +57,18 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
           Quiz
         </h2>
         <span className="abschnitt-info">aus deinen Skripten und Notizen, freie Antworten bewertet Studio</span>
-        {quizze.length > 0 && <span className="rechts">{neuKnopf}</span>}
+        {sichtbar.length > 0 && <span className="rechts">{neuKnopf}</span>}
       </div>
       {loeschfehler && <p className="formular-fehler" role="alert">{loeschfehler}</p>}
       {quizze.length === 0 ? (
         <Zustand art="leer" icon="ziel" titel="Noch kein Quiz." region ebene={3} aktion={neuKnopf}>
           Lass dich aus einem Fach oder einzelnen PDFs abfragen: Multiple Choice, Wahr oder falsch, Lückentext, Zuordnen und freie Antworten.
         </Zustand>
+      ) : sichtbar.length === 0 ? (
+        <Zustand art="leer" icon="ziel" titel="In diesem Fach gibt es noch kein Quiz." region ebene={3} aktion={neuKnopf} />
       ) : (
         <ul className="entry-list">
-          {quizze.map((q) => {
+          {sichtbar.map((q) => {
             const fach = faecher.find((f) => f.id === q.fach_id);
             const zahlen = [
               fach?.name ?? "Ohne Fach",
