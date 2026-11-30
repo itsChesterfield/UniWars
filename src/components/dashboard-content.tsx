@@ -7,7 +7,7 @@ import { AnalyticsNutzer } from "@/components/analytics-nutzer";
 import { NoteManager } from "@/components/note-manager";
 import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
-import { FachFilterChips } from "@/components/fach-filter-chips";
+import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
 import { NaechsterTermin } from "@/components/naechster-termin";
 import { FachManager } from "@/components/fach-manager";
@@ -347,9 +347,21 @@ export function DashboardContent({
         </div>
       ) : (
         <div key={bereich} className="hubseite bereich-ein">
-          <Bereichskopf titel={info.name} untertitel={bereich === "faecher" && faecher.length ? undefined : info.untertitel} {...kopf} aktionen={hauptAktion} />
-
-          {(bereich === "termine" || bereich === "aufgaben" || bereich === "noten") && <FachFilterChips faecher={faecher} />}
+          <Bereichskopf
+            titel={info.name}
+            untertitel={bereich === "faecher" && faecher.length ? undefined : info.untertitel}
+            {...kopf}
+            aktionen={
+              bereich === "termine" || bereich === "aufgaben" || bereich === "noten" ? (
+                <>
+                  {hauptAktion}
+                  <FachMenue faecher={faecher} />
+                </>
+              ) : (
+                hauptAktion
+              )
+            }
+          />
 
           {bereich === "termine" && <div className="dashboard-grid">{terminKarte("span-12")}</div>}
           {bereich === "aufgaben" && <div className="dashboard-grid">{aufgabenKarte("span-12")}</div>}

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { quelleLoeschen, quelleSpeichern, type Quelle, type QuelleEingabe } from "@/app/(hubs)/literaturverwaltung/actions";
-import { FachFilterChips } from "@/components/fach-filter-chips";
+import { FachMenue } from "@/components/fach-menue";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import { inDenPapierkorb } from "@/components/rueckfrage";
 import { meldung } from "@/components/meldung";
@@ -154,7 +154,7 @@ export function Literaturverwaltung({
         {...(quellen.length ? { ...kopfListe(quellen.map((q) => ({ titel: q.titel, geaendert: q.erstellt_am })), "Quelle ohne Titel", ["Quelle", "Quellen"]), lage: null } : {})}
         aktionen={quellen.length > 0 ? neuKnopf("haupt", "Quelle") : undefined}
       />
-      {quelleId ? <Link href="/literaturverwaltung" className="knopf leise klein">Alle Quellen</Link> : <FachFilterChips faecher={faecher} />}
+      {quelleId && <Link href="/literaturverwaltung" className="knopf leise klein">Alle Quellen</Link>}
 
       {formular && (
         <QuellenFormular
@@ -180,6 +180,7 @@ export function Literaturverwaltung({
         <>
           <div className="lit-werkzeuge">
             <input type="search" className="lit-suche" aria-label="Quellen durchsuchen" placeholder="Quellen durchsuchen …" value={suche} onChange={(e) => setSuche(e.target.value)} />
+            {!quelleId && <FachMenue faecher={faecher} />}
             <button
               type="button"
               className="knopf neben klein"
