@@ -12,7 +12,7 @@ import {
   notizSpeichern,
   type Notiz,
 } from "@/app/(hubs)/notizen/actions";
-import { FachFilterChips } from "@/components/fach-filter-chips";
+import { FachMenue } from "@/components/fach-menue";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import { Icon } from "@/components/nav-icon";
 import { Zustand } from "@/components/zustand";
@@ -283,10 +283,10 @@ export function NotizenHub({
                 { label: "Notiz suchen und öffnen", icon: "suchen", onClick: () => setSchnellsuche(true) },
               ]}
             />
+            <FachMenue faecher={faecher} />
           </>
         )}
       />
-      <FachFilterChips faecher={faecher} />
       {fehler && (
         <p className="formular-fehler" role="alert">
           {fehler}
