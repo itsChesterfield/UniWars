@@ -9514,7 +9514,9 @@ button.pdf-pfad-teil:hover {
 }
 
 /* Buchstaben steigen aus einer Maske (SteigText). Stehen still, solange kein Aufbau läuft. */
+/* Ein Wort bleibt ganz: die Buchstaben sind einzelne Blöcke, ohne nowrap trennt der Browser mitten im Wort */
 .steig-wort {
+  white-space: nowrap;
   display: inline-block;
   overflow: hidden;
   vertical-align: top;
@@ -18116,8 +18118,10 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   z-index: 6;
 }
 
+/* Die Bühne misst ihre eigene Breite: Studio und Seitenleiste machen den Hub schmaler, das Fenster bleibt gleich */
 .buehne-strecke {
   position: relative;
+  container: buehne / inline-size;
 }
 
 .buehne-strecke.buehne {
@@ -18162,7 +18166,33 @@ html:has(.buehne-strecke.buehne) {
 
 /* Rechts bleibt Platz für die Kapitelleiste mit Namen, auch wenn der Rand schmal ist */
 .buehne-strecke.buehne .szene {
-  padding-right: max(var(--space-16), calc(210px - (100vw - 1300px) / 2));
+  padding-right: max(var(--space-16), calc(200px - (100cqw - 1200px) / 2));
+}
+
+/* Schmaler Hub (z. B. mit offenem Studio): Leiste nur mit Nummer und Strich, Datum unter die große Zahl */
+@container buehne (max-width: 960px) {
+  .buehne-strecke.buehne .szene {
+    padding-right: calc(var(--space-16) + var(--space-8));
+  }
+
+  .buehne-nav .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .buehne-strecke.buehne .bue-datum {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .buehne-strecke.buehne .bue-tag {
+    font-size: clamp(96px, 16cqw, 160px);
+  }
 }
 
 .buehne-strecke.buehne .szene {
@@ -18486,6 +18516,11 @@ html:has(.buehne-strecke.buehne) {
 .bk:not(.bk-mit-zahl):not(:has(.bk-lage)) .bk-text {
   grid-column: 1 / span 9;
   grid-row: 2;
+}
+
+/* Ohne Lage-Satz steht rechts neben dem Titel nichts: lange Titel wie „Personalisierung“ bekommen die Breite */
+.bk:not(.bk-mit-zahl):not(:has(.bk-lage)) .bk-titel {
+  grid-column: 1 / span 9;
 }
 
 .bk:not(.bk-mit-zahl):not(:has(.bk-lage)) .bk-aktionen {
@@ -20104,16 +20139,17 @@ dialog.dat-workflow-dialog {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--akzent) 14%, transparent);
   color: var(--akzent-text);
-  box-shadow: 0 6px 20px -8px var(--schatten);
   cursor: pointer;
-  transition:
-    transform var(--dur-micro) var(--ease-out),
-    background var(--dur-micro) var(--ease-out);
+  transition: background var(--dur-micro) var(--ease-out);
 }
 
 .idee-flagge:hover {
   background: color-mix(in srgb, var(--akzent) 22%, transparent);
-  transform: translateY(-1px);
+}
+
+/* Angedocktes Studio: die Flagge bleibt auf der Arbeitsfläche statt über dem Studio */
+html[data-studio-offen]:not([data-studio-vollbild]) .idee-flagge {
+  right: calc(var(--studio-breite) + var(--space-6));
 }
 
 .idee-flagge:focus-visible {
