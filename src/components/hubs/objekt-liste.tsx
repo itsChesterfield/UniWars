@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FachFilterChips } from "@/components/fach-filter-chips";
+import { FachMenue } from "@/components/fach-menue";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import { Icon } from "@/components/nav-icon";
 import { Zustand } from "@/components/zustand";
@@ -135,11 +135,11 @@ export function ObjektListe({
             <>
               {zusatzAktion}
               {neuKnopf("haupt", neuLabel)}
+              <FachMenue faecher={faecher} />
             </>
           ) : undefined
         }
       />
-      <FachFilterChips faecher={faecher} />
       {eintraege.length === 0 ? (
         <Zustand art="leer" icon={icon} titel={leerTitel} aktion={neuKnopf("neben klein", neuLabel)}>
           {leerText}

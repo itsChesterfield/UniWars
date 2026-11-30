@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { stapelAnlegen, stapelBearbeiten, stapelLoeschen, type Stapel } from "@/app/(hubs)/karteikarten/actions";
-import { FachFilterChips } from "@/components/fach-filter-chips";
+import { FachMenue } from "@/components/fach-menue";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import { StapelDialog } from "@/components/karteikarten/stapel-dialog";
 import { Icon } from "@/components/nav-icon";
@@ -79,9 +79,15 @@ export function StapelUebersicht({
             ? `Aus ${mitFaelligen} ${mitFaelligen === 1 ? "Stapel" : "Stapeln"}. Fällige Karten kommen automatisch wieder.`
             : "Lernen mit Wiederholung: Fällige Karten kommen automatisch wieder."
         }
-        aktionen={stapel.length > 0 ? neu("haupt", "Neuer Stapel") : undefined}
+        aktionen={
+          stapel.length > 0 ? (
+            <>
+              {neu("haupt", "Neuer Stapel")}
+              <FachMenue faecher={faecher} />
+            </>
+          ) : undefined
+        }
       />
-      <FachFilterChips faecher={faecher} />
 
       <section className="kk-abschnitt" aria-labelledby="kk-stapel">
         <div className="abschnitt-kopf">

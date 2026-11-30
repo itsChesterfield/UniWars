@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { transkriptAnlegen, transkriptLoeschen } from "@/app/(hubs)/transkription/actions";
 import { dateiLink } from "@/app/(hubs)/dateiablage/actions";
-import { FachFilterChips } from "@/components/fach-filter-chips";
+import { FachMenue } from "@/components/fach-menue";
 import { Bereichskopf, kurzTitel } from "@/components/hubs/bereichskopf";
 import { Zustand } from "@/components/zustand";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
@@ -220,8 +220,12 @@ export function TranskriptionHub({
         <h2 id="tra-liste-titel" className="abschnitt-titel">
           Deine Transkripte
         </h2>
+        {eintraege.length > 0 && (
+          <div className="rechts">
+            <FachMenue faecher={faecher} />
+          </div>
+        )}
       </div>
-      <FachFilterChips faecher={faecher} />
       {sichtbar.length === 0 ? (
         <Zustand art="leer" icon="mikrofon" titel={eintraege.length ? "In diesem Fach gibt es noch keine Transkripte." : "Noch keine Transkripte."} region ebene={3}>
           {eintraege.length ? undefined : "Starte oben eine Aufnahme oder wähle eine Audiodatei."}
