@@ -34,6 +34,7 @@ export function NoteManager({
   embedded = false,
   versteckeErstellen = false,
   neuIds,
+  fachAusblenden = false,
 }: {
   initialNotes: Note[];
   faecher: FachOption[];
@@ -41,6 +42,8 @@ export function NoteManager({
   versteckeErstellen?: boolean;
   /** Seit dem letzten Stand neu (z. B. über Schnell erfassen); erscheinen einmal mit kurzem Weg */
   neuIds?: ReadonlySet<string>;
+  /** Unter einer Modulnote: Fach steht schon darüber, Zeilen ohne Fachfarbe und ohne Fachnamen */
+  fachAusblenden?: boolean;
 }) {
   const [notes, setNotes] = useState(initialNotes);
   const [formOpen, setFormOpen] = useState(false);
@@ -157,11 +160,11 @@ export function NoteManager({
           const fach = faecher.find((f) => f.id === n.fach_id);
           return (
             <li key={n.id} className={`entry-row fach-zeile${n.id === neu || neuIds?.has(n.id) ? " zeile-neu" : ""}`}>
-              <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+              {!fachAusblenden && <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />}
               <div className="entry-info">
                 <span className="entry-title">{n.titel}</span>
                 <span className="entry-meta">
-                  {[fach?.name, mehrereImFach.has(n.fach_id) ? `Anteil ${n.gewicht.toLocaleString("de-DE")}` : null, datumText(n.datum)].filter(Boolean).join(", ")}
+                  {[fachAusblenden ? null : fach?.name, mehrereImFach.has(n.fach_id) ? `Anteil ${n.gewicht.toLocaleString("de-DE")}` : null, datumText(n.datum)].filter(Boolean).join(", ")}
                 </span>
               </div>
               <span className={`note-wert zahl${n.wert === null ? " ausstehend" : ""}`}>

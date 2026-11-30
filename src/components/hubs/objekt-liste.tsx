@@ -47,6 +47,7 @@ export function ObjektListe({
   loeschen,
   nameAbfragen,
   zusatzAktion,
+  vorschau,
 }: {
   hub: string;
   untertitel: string;
@@ -68,6 +69,8 @@ export function ObjektListe({
   nameAbfragen?: string;
   /** Zusätzlicher Knopf neben „Neu“ (z. B. KI-08 „Aus Notiz oder Dokument“) */
   zusatzAktion?: React.ReactNode;
+  /** Gesetzt: Galerie mit Vorschau statt Zeilen (z. B. erste Folie einer Präsentation) */
+  vorschau?: (id: string) => React.ReactNode;
 }) {
   const router = useRouter();
   const fachFilter = useSearchParams().get("fachId");
@@ -147,28 +150,49 @@ export function ObjektListe({
       ) : sichtbar.length === 0 ? (
         <Zustand art="leer" icon={icon} titel="In diesem Fach gibt es hier noch nichts." region ebene={3} aktion={neuKnopf("neben klein", neuLabel)} />
       ) : (
-        <ul className="entry-list objekt-liste">
+        <ul className={vorschau ? "objekt-galerie" : "entry-list objekt-liste"}>
           {sichtbar.map((d) => {
             const zugeordnet = faecher.filter((f) => faecherVon(d).includes(f.id));
             const fach = zugeordnet.find((f) => f.id === fachFilter) ?? zugeordnet[0];
             const name = d.titel || ohneTitel;
+            const href = `${basisPfad}/${d.id}`;
+            const meta = [zugeordnet.map((f) => f.name).join(", ") || "Ohne Fach", d.info, `geändert ${datum(d.geaendert_am)}`].filter(Boolean).join(", ");
+            const menue = (
+              <DreiPunkteMenue label={`Weitere Aktionen für ${name}`} punkte={[
+                { label: "Fächer zuordnen", icon: "faecher", onClick: () => setFaecherFuer(d.id) },
+                { label: "In den Papierkorb", onClick: () => void entfernen(d), gefahr: true },
+              ]} />
+            );
+            if (vorschau) {
+              // Galerie: Vorschau ohne Kartenrahmen, darunter Titel und Menü. Die Vorschau ist ein zweiter Weg
+              // zum selben Ziel und darum für Tastatur und Screenreader ausgeblendet (der Titel ist der Link).
+              return (
+                <li key={d.id} className="galerie-eintrag">
+                  <Link href={href} className="galerie-vorschau" tabIndex={-1} aria-hidden>
+                    {vorschau(d.id)}
+                  </Link>
+                  <div className="galerie-text">
+                    <div className="entry-info">
+                      <Link href={href} className={`entry-title objekt-name${d.titel ? "" : " ohne"}`}>
+                        {name}
+                      </Link>
+                      <span className="entry-meta">{meta}</span>
+                    </div>
+                    {menue}
+                  </div>
+                </li>
+              );
+            }
             return (
               <li key={d.id} className="entry-row fach-zeile">
                 <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--linie-2)" } as React.CSSProperties} aria-hidden />
                 <div className="entry-info">
-                  <Link href={`${basisPfad}/${d.id}`} className={`entry-title objekt-name${d.titel ? "" : " ohne"}`}>
+                  <Link href={href} className={`entry-title objekt-name${d.titel ? "" : " ohne"}`}>
                     {name}
                   </Link>
-                  <span className="entry-meta">
-                    {[zugeordnet.map((f) => f.name).join(", ") || "Ohne Fach", d.info, `geändert ${datum(d.geaendert_am)}`].filter(Boolean).join(", ")}
-                  </span>
+                  <span className="entry-meta">{meta}</span>
                 </div>
-                <div className="entry-actions">
-                  <DreiPunkteMenue label={`Weitere Aktionen für ${name}`} punkte={[
-                    { label: "Fächer zuordnen", icon: "faecher", onClick: () => setFaecherFuer(d.id) },
-                    { label: "In den Papierkorb", onClick: () => void entfernen(d), gefahr: true },
-                  ]} />
-                </div>
+                <div className="entry-actions">{menue}</div>
               </li>
             );
           })}

@@ -14,6 +14,7 @@ import { fehlerMelden, track } from "@/lib/analytics";
 import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { inDenPapierkorb } from "@/components/rueckfrage";
 import { kartenLage } from "@/lib/bereichskopf";
+import { nachFachGruppieren } from "@/lib/fach-gruppen";
 import { meldung } from "@/components/meldung";
 
 export type StapelKachel = Stapel & { anzahl: number; faellig: number };
@@ -38,9 +39,9 @@ export function StapelUebersicht({
   const [dialog, setDialog] = useState<{ modus: "neu" } | { modus: "bearbeiten"; stapel: StapelKachel } | null>(null);
 
   const sichtbar = stapel.filter((s) => !fachFilter || s.fach_id === fachFilter);
-  const fachVon = (id: string | null) => faecher.find((f) => f.id === id) ?? null;
-  const faellig = stapel.reduce((n, s) => n + s.faellig, 0);
-  const mitFaelligen = stapel.filter((s) => s.faellig > 0).length;
+  // Der Kopf zählt, was gerade zu sehen ist: mit gewähltem Fach nur dessen Karten
+  const faellig = sichtbar.reduce((n, s) => n + s.faellig, 0);
+  const mitFaelligen = sichtbar.filter((s) => s.faellig > 0).length;
 
   async function loeschen(s: StapelKachel, bestaetigt = false) {
     const hinweis = s.anzahl > 0 ? ` mit ${karten(s.anzahl)}` : "";
@@ -73,7 +74,7 @@ export function StapelUebersicht({
         titel="Karteikarten"
         zahl={stapel.length ? faellig : undefined}
         einheit={faellig === 1 ? "Karte fällig heute" : "Karten fällig heute"}
-        lage={stapel.length ? kartenLage(stapel) : null}
+        lage={sichtbar.length ? kartenLage(sichtbar) : null}
         untertitel={
           faellig > 0
             ? `Aus ${mitFaelligen} ${mitFaelligen === 1 ? "Stapel" : "Stapeln"}. Fällige Karten kommen automatisch wieder.`
@@ -103,47 +104,15 @@ export function StapelUebersicht({
         ) : sichtbar.length === 0 ? (
           <Zustand art="leer" icon="karteikarten" titel="In diesem Fach gibt es noch keinen Stapel." region ebene={3} aktion={neu("neben klein", "Stapel anlegen")} />
         ) : (
-          <ul className="entry-list">
-            {/* Eine Liste statt „Jetzt lernen“ und „Stapel“ doppelt: Vorschläge zuerst, mit Grund (Aufgabe 4, B3) */}
-            {[...sichtbar]
-              .sort((a, b) => rang(a.id) - rang(b.id) || b.faellig - a.faellig || a.name.localeCompare(b.name, "de"))
-              .map((s) => {
-              const fach = fachVon(s.fach_id);
-              const vorschlag = fachFilter ? undefined : vorschlaege.find((v) => v.stapelId === s.id);
-              return (
-                <li key={s.id} className="entry-row fach-zeile">
-                  <span className="fach-farbe" style={farbe(fach)} aria-hidden />
-                  <div className="entry-info">
-                    <Link href={`/karteikarten/${s.id}`} className="entry-title kk-name">
-                      {s.name}
-                    </Link>
-                    <span className="entry-meta">{vorschlag ? vorschlag.gruende.join(", ") : `${fach?.name ?? "Ohne Fach"}, ${karten(s.anzahl)}`}</span>
-                  </div>
-                  <span className={`kk-faellig${s.faellig > 0 ? " an" : ""}`}>
-                    <span className="zahl">{s.faellig}</span> fällig
-                  </span>
-                  <div className="entry-actions">
-                    {s.anzahl > 0 && (
-                      <Link
-                        href={`/karteikarten/${s.id}/lernen`}
-                        className="knopf neben klein"
-                        onClick={() => vorschlag && track("kk_vorschlag_geoeffnet", { faellig: s.faellig, gruende: vorschlag.gruende.length })}
-                      >
-                        Lernen
-                      </Link>
-                    )}
-                    <DreiPunkteMenue
-                      label={`Weitere Aktionen für ${s.name}`}
-                      punkte={[
-                        { label: "Bearbeiten", onClick: () => setDialog({ modus: "bearbeiten", stapel: s }) },
-                        { label: "In den Papierkorb", onClick: () => void loeschen(s), gefahr: true },
-                      ]}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <StapelListe
+            stapel={sichtbar}
+            faecher={faecher}
+            gruppiert={!fachFilter}
+            rang={rang}
+            vorschlagVon={(id) => (fachFilter ? undefined : vorschlaege.find((v) => v.stapelId === id))}
+            bearbeiten={(st) => setDialog({ modus: "bearbeiten", stapel: st })}
+            loeschen={(st) => void loeschen(st)}
+          />
         )}
       </section>
 
@@ -177,5 +146,97 @@ export function StapelUebersicht({
         />
       )}
     </>
+  );
+}
+
+/**
+ * Stapel nach Fach gruppiert: Fächer mit den meisten fälligen Karten zuerst, „Ohne Fach“ zuletzt.
+ * In jedem Fach steht der vorgeschlagene Stapel oben, mit seinem Grund (Aufgabe 4, B3).
+ * Mit gewähltem Fach eine einfache Liste, das Fach steht dann schon auf dem Fach-Knopf.
+ */
+function StapelListe({
+  stapel,
+  faecher,
+  gruppiert,
+  rang,
+  vorschlagVon,
+  bearbeiten,
+  loeschen,
+}: {
+  stapel: StapelKachel[];
+  faecher: FachOption[];
+  gruppiert: boolean;
+  rang: (id: string) => number;
+  vorschlagVon: (id: string) => KartenVorschlag | undefined;
+  bearbeiten: (s: StapelKachel) => void;
+  loeschen: (s: StapelKachel) => void;
+}) {
+  const sortiert = [...stapel].sort((a, b) => rang(a.id) - rang(b.id) || b.faellig - a.faellig || a.name.localeCompare(b.name, "de"));
+  const faelligIn = (liste: StapelKachel[]) => liste.reduce((n, s) => n + s.faellig, 0);
+
+  const zeilen = (liste: StapelKachel[]) => (
+    <ul className="entry-list">
+      {liste.map((s) => {
+        const vorschlag = vorschlagVon(s.id);
+        return (
+          <li key={s.id} className="entry-row fach-zeile">
+            <div className="entry-info">
+              <Link href={`/karteikarten/${s.id}`} className="entry-title kk-name">
+                {s.name}
+              </Link>
+              <span className="entry-meta">{vorschlag ? vorschlag.gruende.join(", ") : karten(s.anzahl)}</span>
+            </div>
+            <span className={`kk-faellig${s.faellig > 0 ? " an" : ""}`}>
+              <span className="zahl">{s.faellig}</span> fällig
+            </span>
+            <div className="entry-actions">
+              {s.anzahl > 0 && (
+                <Link
+                  href={`/karteikarten/${s.id}/lernen`}
+                  className="knopf neben klein"
+                  onClick={() => vorschlag && track("kk_vorschlag_geoeffnet", { faellig: s.faellig, gruende: vorschlag.gruende.length })}
+                >
+                  Lernen
+                </Link>
+              )}
+              <DreiPunkteMenue
+                label={`Weitere Aktionen für ${s.name}`}
+                punkte={[
+                  { label: "Bearbeiten", onClick: () => bearbeiten(s) },
+                  { label: "In den Papierkorb", onClick: () => loeschen(s), gefahr: true },
+                ]}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  if (!gruppiert) return zeilen(sortiert);
+
+  const gruppen = nachFachGruppieren(sortiert, (s) => s.fach_id, faecher).sort(
+    (a, b) => Number(a.fach === null) - Number(b.fach === null) || faelligIn(b.eintraege) - faelligIn(a.eintraege),
+  );
+
+  return (
+    <div className="fach-gruppen">
+      {gruppen.map(({ fach, eintraege }) => {
+        const id = `kk-fach-${fach?.id ?? "ohne"}`;
+        const n = faelligIn(eintraege);
+        return (
+          <section key={id} className="fach-gruppe" aria-labelledby={id}>
+            <div className="fach-gruppe-kopf">
+              <i className="menue-farbe" style={farbe(fach)} aria-hidden />
+              <div className="fach-gruppe-name">
+                <h3 id={id}>{fach?.name ?? "Ohne Fach"}</h3>
+                <span className="abschnitt-info">{n > 0 ? `${n} fällig` : `${eintraege.length} Stapel`}</span>
+              </div>
+            </div>
+            {zeilen(eintraege)}
+          </section>
+        );
+      })}
+    </div>
   );
 }

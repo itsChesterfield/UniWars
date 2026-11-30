@@ -1,11 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import type { Tables, Enums } from "@/lib/supabase/types";
-import type { FachOption } from "@/lib/fach-option";
 import { gesamtMitModul, notenText, zahlLesen, zielnoteNachEcts, type Gesamtnote } from "@/lib/noten";
-import { RollText } from "@/components/bewegung/roll-text";
 
 type Pruefung = Tables<"pruefung">;
 
@@ -80,52 +78,6 @@ export function NotenKopf({
         )}
       </div>
     </div>
-  );
-}
-
-/** Modulnote je Fach: Teilnoten nach Anteil, dazu die ECTS, mit denen das Modul zählt. */
-export function NotenDurchschnittProFach({ gesamt, faecher }: { gesamt: Gesamtnote; faecher: FachOption[] }) {
-  const proFach = useMemo(
-    () =>
-      gesamt.module
-        .filter((m): m is typeof m & { note: number } => m.note !== null)
-        .map((m) => ({ ...m, fach: faecher.find((f) => f.id === m.fachId) }))
-        .filter((x): x is typeof x & { fach: FachOption } => x.fach != null)
-        .sort((a, b) => a.note - b.note),
-    [gesamt, faecher],
-  );
-
-  if (proFach.length === 0) return null;
-
-  return (
-    <section aria-labelledby="abschnitt-schnitt-fach">
-      <h2 id="abschnitt-schnitt-fach" className="abschnitt-titel">
-        Modulnoten
-      </h2>
-      <ul className="entry-list">
-        {proFach.map(({ fach, note, teile, ects, vorlaeufig }) => (
-          <li key={fach.id} className="entry-row fach-zeile">
-            <span className="fach-farbe" style={{ "--c": fach.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
-            <div className="entry-info">
-              <span className="entry-title">{fach.name}</span>
-              <span className="entry-meta">
-                {[
-                  `${teile} ${teile === 1 ? "Note" : "Noten"}`,
-                  gesamt.nachEcts ? (ects ? `${ects.toLocaleString("de-DE")} ECTS` : "ohne ECTS") : null,
-                  vorlaeufig ? "vorläufig" : null,
-                  note > 4 ? "nicht bestanden" : null,
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-              </span>
-            </div>
-            <span className="note-wert zahl">
-              <RollText wert={notenText(note)} />
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
