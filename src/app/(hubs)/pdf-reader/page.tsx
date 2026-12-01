@@ -8,7 +8,7 @@ import { PfeilText } from "@/components/bewegung/pfeil-text";
 import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { pdfLage } from "@/lib/bereichskopf";
 
-export const metadata = { title: "PDF Reader · UniVerse" };
+export const metadata = { title: "PDF-Reader · UniVerse" };
 
 /** PDF-01: Liste aller PDFs aus der Dateiablage. */
 export default async function PdfReaderSeite() {
@@ -28,8 +28,8 @@ export default async function PdfReaderSeite() {
   if (tabelleFehlt(error)) {
     return (
       <>
-        <HubKopf titel="PDF Reader" />
-        <EinrichtungHinweis hub="Der PDF Reader" />
+        <HubKopf titel="PDF-Reader" />
+        <EinrichtungHinweis hub="Der PDF-Reader" />
       </>
     );
   }
@@ -56,7 +56,7 @@ export default async function PdfReaderSeite() {
   return (
     <>
       <Bereichskopf
-        titel="PDF Reader"
+        titel="PDF-Reader"
         lage={pdfLage(eintraege[0])}
         untertitel="Skripte und Folien lesen und in Ordnern sortieren. PDFs einfach vom Computer hierher ziehen."
         aktionen={

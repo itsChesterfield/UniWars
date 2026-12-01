@@ -15,7 +15,8 @@ export function restzeitGross(iso: string, jetzt: number = Date.now()): { wert: 
     const minuten = Math.max(1, Math.round(abstand / 1000 / 60));
     return { wert: String(minuten), einheit: minuten === 1 ? "Minute" : "Minuten", ueberfaellig };
   }
-  if (stunden < 48) {
+  // Ab einem Tag in Tagen (Testbefund 1.12.: „32 Stunden übrig“ musste man umrechnen); das genaue Datum steht daneben
+  if (stunden < 24) {
     const h = Math.round(stunden);
     return { wert: String(h), einheit: h === 1 ? "Stunde" : "Stunden", ueberfaellig };
   }

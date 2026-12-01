@@ -23,7 +23,7 @@ function nameBereinigen(name: string | undefined, standard: string) {
 /** MM-01: neue Map mit Startknoten (= Name der Map). */
 export async function mindmapAnlegen(fachId: string | null, name?: string): Promise<string> {
   const { supabase, userId } = await nutzer();
-  const n = nameBereinigen(name, "Neue MindMap");
+  const n = nameBereinigen(name, "Neue Mindmap");
   const { data, error } = await supabase
     .from("mindmap")
     .insert({ user_id: userId, fach_id: fachId || null, name: n, daten: startDaten(n) as unknown as Json })
@@ -38,8 +38,8 @@ export async function mindmapAnlegen(fachId: string | null, name?: string): Prom
 export async function mindmapSpeichern(id: string, aenderung: { name?: string; daten?: MindmapDaten }): Promise<string> {
   const { supabase } = await nutzer();
   const update: { name?: string; daten?: Json } = {};
-  if (aenderung.name !== undefined) update.name = nameBereinigen(aenderung.name, "Unbenannte MindMap");
-  if (aenderung.daten) update.daten = datenLesen(aenderung.daten, update.name ?? "MindMap") as unknown as Json;
+  if (aenderung.name !== undefined) update.name = nameBereinigen(aenderung.name, "Unbenannte Mindmap");
+  if (aenderung.daten) update.daten = datenLesen(aenderung.daten, update.name ?? "Mindmap") as unknown as Json;
   const { data, error } = await supabase.from("mindmap").update(update).eq("id", id).select("geaendert_am").single();
   if (error) throw new Error(error.message);
   return data.geaendert_am;

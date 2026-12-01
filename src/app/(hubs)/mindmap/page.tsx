@@ -5,7 +5,7 @@ import { tabelleFehlt } from "@/lib/hubs/datenbank";
 import { Einrichtung } from "@/components/zustand";
 import { MindmapListe } from "@/components/mindmap/mindmap-liste";
 
-export const metadata = { title: "MindMap · UniVerse" };
+export const metadata = { title: "Mindmap · UniVerse" };
 
 export default async function MindmapSeite() {
   const supabase = await createClient();
@@ -16,7 +16,7 @@ export default async function MindmapSeite() {
   ]);
 
   if (tabelleFehlt(error)) {
-    return <Einrichtung bereich="MindMap" />;
+    return <Einrichtung bereich="Mindmap" />;
   }
   if (error) throw new Error(error.message);
 

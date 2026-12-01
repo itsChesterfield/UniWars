@@ -232,7 +232,7 @@ export function MindmapEditor({
   }
 
   async function entfernen(bestaetigt = false) {
-    if (!bestaetigt && !(await inDenPapierkorb(`Die MindMap „${name}“`))) return;
+    if (!bestaetigt && !(await inDenPapierkorb(`Die Mindmap „${name}“`))) return;
     try {
       await mindmapLoeschen(id);
       track("mindmap_geloescht");
@@ -257,7 +257,7 @@ export function MindmapEditor({
     <div className="zf-seite">
       <Link href="/mindmap" className="knopf leise klein zurueck-link">
         <Icon name="pfeil-links" groesse={16} />
-        Alle MindMaps
+        Alle Mindmaps
       </Link>
       <div className="txt-kopf">
         <h1 className="zf-titel">{name}</h1>
@@ -289,7 +289,7 @@ export function MindmapEditor({
         </div>
       </div>
 
-      <div className="wz zf-leiste" role="toolbar" aria-label="MindMap-Werkzeuge">
+      <div className="wz zf-leiste" role="toolbar" aria-label="Mindmap-Werkzeuge">
         <div className="wz-zeile">
           <button type="button" className="wz-knopf" onClick={() => neuerKnoten("kind")} disabled={!auswahl} title="Unterpunkt (Tab)">
             <Icon name="plus" groesse={16} />
@@ -355,7 +355,7 @@ export function MindmapEditor({
         className="zf-flaeche"
         tabIndex={0}
         role="application"
-        aria-label="MindMap-Zeichenfläche. Tab: Unterpunkt, Enter: weiterer Punkt, Entf: löschen, F2: umbenennen."
+        aria-label="Mindmap-Zeichenfläche. Tab: Unterpunkt, Enter: weiterer Punkt, Entf: löschen, F2: umbenennen."
         onKeyDown={taste}
         onPointerDown={(e) => {
           if (e.button !== 0) return;

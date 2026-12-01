@@ -245,7 +245,8 @@ export function DeadlineManager({
                 {!d.erledigt && (() => {
                   const { wert, einheit, ueberfaellig } = restzeitGross(d.faellig_am);
                   return (
-                    <div className={`entry-countdown ${dringend || ueberfaellig ? "entry-countdown-dringend" : ""}`}>
+                    // Rot nur für Überfälliges, unter einem Tag im Akzent, sonst ruhig (Testbefund 1.12.)
+                    <div className={`entry-countdown${ueberfaellig ? " entry-countdown-dringend" : restMillisekunden(d.faellig_am) < 24 * 60 * 60 * 1000 ? " entry-countdown-bald" : ""}`}>
                       <span className="entry-countdown-wert">{wert}</span>
                       <span className="entry-countdown-einheit">
                         {einheit} {ueberfaellig ? "überfällig" : "übrig"}

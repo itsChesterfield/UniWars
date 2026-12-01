@@ -73,7 +73,7 @@ export async function allesSuchen(eingabe: string, eigeneUnterlagen = false): Pr
   for (const x of dokumente.data ?? []) t.push({ art: "dokument", id: x.id, titel: x.titel, href: `/textverarbeitung/${x.id}`, icon: "text", info: "Dokument" });
   for (const x of tabellen.data ?? []) t.push({ art: "tabelle", id: x.id, titel: x.titel, href: `/tabellen/${x.id}`, icon: "tabelle", info: "Tabelle" });
   for (const x of praesentationen.data ?? []) t.push({ art: "praesentation", id: x.id, titel: x.titel, href: `/praesentationen/${x.id}`, icon: "praesentation", info: "Präsentation" });
-  for (const x of mindmaps.data ?? []) t.push({ art: "mindmap", id: x.id, titel: x.name, href: `/mindmap/${x.id}`, icon: "mindmap", info: "MindMap" });
+  for (const x of mindmaps.data ?? []) t.push({ art: "mindmap", id: x.id, titel: x.name, href: `/mindmap/${x.id}`, icon: "mindmap", info: "Mindmap" });
   for (const x of whiteboards.data ?? []) t.push({ art: "whiteboard", id: x.id, titel: x.name, href: `/whiteboard/${x.id}`, icon: "whiteboard", info: "Whiteboard" });
   for (const x of transkripte.data ?? []) t.push({ art: "transkript", id: x.id, titel: x.titel, href: `/transkription/${x.id}`, icon: "mikrofon", info: "Transkript" });
   for (const x of podcasts.data ?? []) t.push({ art: "podcast", id: x.id, titel: x.titel, href: `/transkription/podcast/${x.id}`, icon: "kopfhoerer", info: "Podcast" });

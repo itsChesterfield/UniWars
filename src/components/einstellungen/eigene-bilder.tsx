@@ -242,7 +242,7 @@ export function EigeneBilder({ hintergrund, vorschau, userId }: { hintergrund: H
               );
             })}
           </details>
-          <Zeile label="Beim Lernen ausblenden" info="Im Lernmodus, im PDF Reader und in den Editoren ohne Bild.">
+          <Zeile label="Beim Lernen ausblenden" info="Im Lernmodus, im PDF-Reader und in den Editoren ohne Bild.">
             <button type="button" className="schalter" role="switch" aria-checked={h.lernen_aus} aria-label="Bilder beim Lernen ausblenden" onClick={() => speichern({ ...h, lernen_aus: !h.lernen_aus }, "lernen_aus")} />
           </Zeile>
           <Zeile label="Zuordnung zurücksetzen" info="Alle Stellen zeigen wieder das Standardbild. Deine Bilder bleiben.">

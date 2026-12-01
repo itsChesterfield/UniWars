@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { NavIcon } from "@/components/nav-icon";
 import { FaecherImHub } from "@/components/dateiablage/material-faecher";
 import { NotificationBell } from "@/components/notification-bell";
+import { IdeaFlagAuto } from "@/components/idee/idea-flag-auto";
 import { ProfilAvatar, avatarName } from "@/components/profil-avatar";
 import { befehleOeffnen } from "@/components/befehlspalette";
 import { hubAusPfad } from "@/lib/hubs/navigation";
@@ -133,8 +134,8 @@ export function Kopfleiste({
         type="button"
         className="suchpille"
         onClick={() => befehleOeffnen()}
-        aria-keyshortcuts="Control+O Meta+O"
-        title="Suchen, öffnen, erstellen (Strg+O)"
+        aria-keyshortcuts="Control+K Meta+K Control+O Meta+O"
+        title="Suchen, öffnen, erstellen (Strg+K)"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden>
           <circle cx="11" cy="11" r="6.5" />
@@ -143,7 +144,7 @@ export function Kopfleiste({
         <span className="suchpille-text">Suchen</span>
         <span className="suchpille-kbd">
           <kbd>Strg</kbd>
-          <kbd>O</kbd>
+          <kbd>K</kbd>
         </span>
       </button>
 
@@ -168,6 +169,8 @@ export function Kopfleiste({
           </span>
         )}
         {designSchalter && <DesignSchalter theme={theme} />}
+        {/* Idee-Flagge in der Kopfleiste statt schwebend unten rechts: dort lag sie auf Knöpfen (Testbefund 1.12.) */}
+        <IdeaFlagAuto />
         <NotificationBell initial={benachrichtigungen} initialEinladungen={einladungen} />
         <span className="trenn" aria-hidden />
         <Heute />

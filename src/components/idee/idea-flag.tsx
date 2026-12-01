@@ -91,7 +91,7 @@ export function IdeaFlag({ hub }: { hub: IdeeHub }) {
       <button
         ref={flagge}
         type="button"
-        className="idee-flagge"
+        className="symbolknopf idee-flagge"
         aria-haspopup="dialog"
         aria-label={`Idee oder Fehler zu ${bereich} melden`}
         title={`Idee oder Fehler zu ${bereich} melden`}
