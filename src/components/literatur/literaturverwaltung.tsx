@@ -23,6 +23,9 @@ import { berlinDatum } from "@/lib/zeit";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { kopfListe } from "@/lib/bereichskopf";
+import { doiNachschlagen } from "@/app/(hubs)/literaturverwaltung/doi-actions";
+import type { DoiFelder } from "@/lib/literatur/doi";
+import { ablegen } from "@/lib/bewegung/ablegen";
 
 const TYP_NAME: Record<QuellenTyp, string> = { BUCH: "Buch", ARTIKEL: "Artikel", WEBSEITE: "Webseite" };
 type Spalte = "autor" | "jahr" | "titel" | "typ" | "fach";
@@ -155,6 +158,15 @@ export function Literaturverwaltung({
         aktionen={quellen.length > 0 ? neuKnopf("haupt", "Quelle") : undefined}
       />
       {quelleId && <Link href="/literaturverwaltung" className="knopf leise klein">Alle Quellen</Link>}
+      {!quelleId && (
+        <QuelleEinwerfen
+          fachId={fachFilter}
+          onGespeichert={(q) => {
+            setQuellen((l) => [q, ...l]);
+            track("quelle_angelegt", { typ: q.typ, mit_datei: false, doi: true });
+          }}
+        />
+      )}
 
       {formular && (
         <QuellenFormular
@@ -513,5 +525,107 @@ function QuellenFormular({
         </form>
       </dialog>
     </>
+  );
+}
+
+/**
+ * Aufgabe 14 „Quelle einwerfen“: DOI oder Link einfügen, die Felder füllen sich nacheinander,
+ * das Zitat nach APA steht kopierbereit; „Speichern“ legt die Quelle an, sie fliegt in die Liste.
+ */
+function QuelleEinwerfen({ fachId, onGespeichert }: { fachId: string | null; onGespeichert: (q: Quelle) => void }) {
+  const [eingabe, setEingabe] = useState("");
+  const [stand, setStand] = useState<{ art: "leer" } | { art: "laeuft" } | { art: "fehler"; text: string } | { art: "da"; felder: DoiFelder }>({ art: "leer" });
+  const [speichert, setSpeichert] = useState(false);
+  const karte = useRef<HTMLDivElement>(null);
+
+  async function erkennen(e: React.FormEvent) {
+    e.preventDefault();
+    if (!eingabe.trim()) return;
+    setStand({ art: "laeuft" });
+    const r = await doiNachschlagen(eingabe);
+    setStand(r.ok ? { art: "da", felder: r.felder } : { art: "fehler", text: r.fehler });
+    track("quelle_doi", { ok: r.ok });
+  }
+
+  async function speichern(f: DoiFelder) {
+    setSpeichert(true);
+    try {
+      const q = await quelleSpeichern(null, { ...f, abgerufenAm: "", fachId, notiz: "", dateiId: null, kiErzeugt: false });
+      void ablegen(karte.current, document.querySelector(".lit-tabelle tbody, .lit-werkzeuge"));
+      onGespeichert(q);
+      setStand({ art: "leer" });
+      setEingabe("");
+    } catch (err) {
+      meldung(err instanceof Error ? err.message : "Speichern hat nicht geklappt.", "fehler", () => speichern(f));
+    } finally {
+      setSpeichert(false);
+    }
+  }
+
+  const felder = stand.art === "da" ? stand.felder : null;
+  const zeilen: [string, string][] = felder
+    ? [
+        ["Autorinnen und Autoren", felder.autoren || "nicht angegeben"],
+        ["Jahr", String(felder.jahr)],
+        ["Titel", felder.titel],
+        [felder.typ === "ARTIKEL" ? "Zeitschrift" : "Verlag", felder.verlag || "nicht angegeben"],
+        ...(felder.seiten ? ([["Seiten", felder.seiten]] as [string, string][]) : []),
+      ]
+    : [];
+  const zitat = felder && felder.autoren ? verzeichnisEintrag({ ...felder, abgerufen_am: null }) : null;
+
+  return (
+    <section className="lit-einwerfen" aria-labelledby="lit-einwerfen-titel">
+      <form className="lit-einwerfen-zeile" onSubmit={erkennen}>
+        <label id="lit-einwerfen-titel" htmlFor="lit-einwerfen-feld" className="sr-only">
+          Link oder DOI
+        </label>
+        <input
+          id="lit-einwerfen-feld"
+          className="lit-suche"
+          value={eingabe}
+          placeholder="DOI oder Link einwerfen, zum Beispiel doi.org/10.1007/…"
+          onChange={(e) => setEingabe(e.target.value)}
+          aria-describedby={stand.art === "fehler" ? "lit-einwerfen-fehler" : undefined}
+        />
+        <button type="submit" className="knopf neben klein" disabled={!eingabe.trim() || stand.art === "laeuft"} aria-busy={stand.art === "laeuft"}>
+          Quelle erkennen
+        </button>
+      </form>
+      {stand.art === "fehler" && (
+        <p id="lit-einwerfen-fehler" className="formular-fehler" role="alert">
+          {stand.text}
+        </p>
+      )}
+      {(stand.art === "laeuft" || felder) && (
+        <div ref={karte} className="lit-einwerfen-karte" aria-live="polite" aria-busy={stand.art === "laeuft"}>
+          <dl>
+            {(felder ? zeilen : ([["Autorinnen und Autoren", ""], ["Jahr", ""], ["Titel", ""], ["Verlag", ""]] as [string, string][])).map(([name, wert], i) => (
+              <div key={name} className={felder ? "voll" : undefined} style={{ "--i": i } as React.CSSProperties}>
+                <dt>{name}</dt>
+                <dd>{felder ? wert : "wird erkannt …"}</dd>
+              </div>
+            ))}
+          </dl>
+          {felder && (
+            <div className="lit-einwerfen-zitat" style={{ "--i": zeilen.length } as React.CSSProperties}>
+              {zitat && <p>{zitat}</p>}
+              <div className="lit-einwerfen-knoepfe">
+                {zitat && (
+                  <button type="button" className="knopf leise klein" onClick={async () => kopierMeldung(await kopieren(zitat))}>
+                    <Icon name="kopieren" groesse={16} />
+                    Zitat kopieren
+                  </button>
+                )}
+                <button type="button" className="knopf neben klein" disabled={speichert || !felder.autoren} aria-busy={speichert} onClick={() => void speichern(felder)}>
+                  <Icon name="plus" groesse={16} />
+                  In meine Quellen
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
