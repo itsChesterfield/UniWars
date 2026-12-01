@@ -19120,6 +19120,174 @@ html[data-bewegung="reduziert"] .bk-unter {
   border-top: 1px solid var(--linie-2);
 }
 
+/* Fortschritt „die Woche auf einem Blatt“ (Aufgabe 14): ein Blatt zum Teilen, Säulen wachsen beim Wochenwechsel */
+.wb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.wb-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wb-leiste .abschnitt-titel {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.wb-blatt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 640px;
+  padding: var(--space-8);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  box-shadow: inset 0 0 0 1px var(--linie);
+}
+
+.wb-kopf {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--text-md);
+  color: var(--text-2);
+}
+
+.wb-marke {
+  font-weight: 650;
+  color: var(--text);
+}
+
+.wb-marke span {
+  color: var(--akzent-text);
+}
+
+.wb-stunden {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-kapitel);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.wb-einheit {
+  font-size: var(--text-3xl);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+
+.wb-satz {
+  margin: 0;
+  font-size: var(--text-lead);
+  color: var(--text-2);
+}
+
+.wb-tage {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wb-tage li {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.wb-saeule {
+  position: relative;
+  height: 140px;
+}
+
+.wb-saeule i {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-m);
+  background: var(--linie-2);
+  transform: scaleY(max(0.04, var(--wert, 0)));
+  transform-origin: 50% 100%;
+  animation: wb-saeule var(--dur-spur) var(--ease-out) calc(var(--i, 0) * var(--stagger)) both;
+}
+
+.wb-tage li.hoch .wb-saeule i {
+  background: var(--akzent);
+}
+
+.wb-tag {
+  font-size: var(--text-sm);
+  text-align: center;
+  color: var(--text-3);
+}
+
+.wb-tage li.heute .wb-tag {
+  color: var(--akzent-text);
+}
+
+.wb-zahlen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--space-4) 0 0;
+  border-top: 1px solid var(--linie);
+}
+
+.wb-zahlen div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+}
+
+.wb-zahlen dt {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+.wb-zahlen dd {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+}
+
+@keyframes wb-saeule {
+  from {
+    transform: scaleY(0.04);
+  }
+}
+
+@media (max-width: 760px) {
+  .wb-blatt {
+    padding: var(--space-5);
+  }
+
+  .wb-saeule {
+    height: 96px;
+  }
+
+  .wb-tage {
+    gap: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-saeule i {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .wb-saeule i {
+  animation: none;
+}
+
 .bue-trenn {
   height: 1px;
   margin-top: var(--space-10);
