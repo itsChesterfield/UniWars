@@ -10,6 +10,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs
 import {
   markierungAendern,
   markierungAnlegen,
+  markierungAlsKarte,
   markierungLoeschen,
   pdfStandSpeichern,
   type Markierung,
@@ -31,6 +32,8 @@ import { inZweiterAnsichtOeffnen } from "@/lib/geteilte-ansicht";
 import { notizZuPdfAnlegen } from "@/app/(hubs)/notizen/actions";
 import { AuswahlMenue, FarbPunkte, MarkierungMenue, MarkierungsListe, type MenuePosition } from "@/components/pdf-reader/markier-menue";
 import { meldung } from "@/components/meldung";
+import { GoldLinie } from "@/components/bewegung/gold-fuellung";
+import { ablegen } from "@/lib/bewegung/ablegen";
 
 /** auto: Folien (Querformat) ganz sichtbar, Hochformat auf Seitenbreite */
 type Zoom = "auto" | "breite" | "seite" | number;
@@ -509,6 +512,22 @@ export function PdfReader({
     track(aenderung.farbe ? "pdf_markierung_farbe" : "pdf_markierung_notiz");
   }
 
+  /** Aufgabe 14: Markierung wird Karteikarte und fliegt zur Karteikarten-Ablage in der Symbolleiste */
+  async function alsKarte(m: Markierung, notiz: string) {
+    const quelle = document.querySelector(".pdf-markier-menue.gross");
+    const ziel = document.querySelector('.rail a[href="/karteikarten"], .mobilnav a[href="/karteikarten"]');
+    // Sofort fliegen lassen (die Kopie bleibt, auch wenn das Menü schließt); scheitert das Speichern, kommt eine Meldung
+    void ablegen(quelle, ziel);
+    setAktiv(null);
+    try {
+      const { stapelName } = await markierungAlsKarte(m.id, notiz);
+      track("pdf_markierung_karte", {});
+      meldung(`Neue Karte im Stapel „${stapelName}“.`, "hinweis");
+    } catch (err) {
+      meldung(err instanceof Error && err.message ? `Die Karte ließ sich nicht anlegen. ${err.message}` : "Die Karte ließ sich nicht anlegen.", "fehler", () => alsKarte(m, notiz));
+    }
+  }
+
   function markierungEntfernen(m: Markierung) {
     if (m.id.startsWith("neu-")) return;
     const vorher = markierungen;
@@ -864,6 +883,8 @@ export function PdfReader({
           </button>
         </div>
       </div>
+      {/* Aufgabe 14: Lesefortschritt als Goldlinie unter der Leiste */}
+      {anzahl > 1 && <GoldLinie className="pdf-fortschritt" wert={seite / anzahl} label={`Seite ${seite} von ${anzahl}`} />}
 
       {suchOffen && (
         <div className="pdf-suche">
@@ -1052,6 +1073,7 @@ export function PdfReader({
           onFarbe={(f) => markierungAktualisieren(aktiveMarkierung.id, { farbe: f })}
           onNotiz={(n) => markierungAktualisieren(aktiveMarkierung.id, { notiz: n })}
           onLoeschen={() => markierungEntfernen(aktiveMarkierung)}
+          onKarte={(notiz) => void alsKarte(aktiveMarkierung, notiz)}
           onSchliessen={() => setAktiv(null)}
         />
       )}

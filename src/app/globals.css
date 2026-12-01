@@ -5888,6 +5888,17 @@ dialog.dat-vorschau::backdrop {
   gap: 10px;
 }
 
+/* PDF-Reader (Aufgabe 14): Lesefortschritt als Goldlinie, Markierung wird Karteikarte */
+.pdf-fortschritt {
+  height: 2px;
+  border-radius: 0;
+}
+
+.pdf-als-karte {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
 .pdf-leiste {
   display: flex;
   align-items: center;

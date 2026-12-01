@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { dateiVerschieben } from "@/app/(hubs)/dateiablage/actions";
 import { alsRechtecke, istFarbe, type Farbe, type Rechteck } from "@/lib/pdf-reader/markierungen";
+import { karteAus } from "@/lib/pdf-reader/karte-aus-markierung";
+import { revalidatePath } from "next/cache";
 
 /** PDF-04 / PDF-05: Lesezeichen und zuletzt gelesene Seite merken. */
 export async function pdfStandSpeichern(dateiId: string, stand: { letzteSeite?: number; lesezeichen?: number[] }) {
@@ -83,6 +85,40 @@ export async function markierungLoeschen(id: string) {
   const supabase = await angemeldet();
   const { error } = await supabase.from("pdf_markierung").delete().eq("id", id);
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Aufgabe 14: aus einer Markierung eine Karteikarte (ohne KI, siehe lib/pdf-reader/karte-aus-markierung.ts).
+ * Die Karte landet im zuletzt geänderten Stapel des Fachs der PDF, sonst in einem neuen Stapel „Aus PDFs“.
+ */
+export async function markierungAlsKarte(markierungId: string, notiz?: string): Promise<{ stapelId: string; stapelName: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  const { data: m, error } = await supabase.from("pdf_markierung").select("text, notiz, datei_id").eq("id", markierungId).single();
+  if (error || !m) throw new Error(error?.message ?? "Markierung nicht gefunden");
+  if (!m.text.trim()) throw new Error("Die Markierung enthält keinen Text.");
+  const { data: datei } = await supabase.from("datei").select("fach_id").eq("id", m.datei_id).maybeSingle();
+  const fachId = datei?.fach_id ?? null;
+  let stapel: { id: string; name: string } | null = null;
+  {
+    const abfrage = supabase.from("kk_stapel").select("id, name").order("geaendert_am", { ascending: false }).limit(1);
+    const { data } = fachId ? await abfrage.eq("fach_id", fachId) : await abfrage.eq("name", "Aus PDFs").is("fach_id", null);
+    stapel = data?.[0] ?? null;
+  }
+  if (!stapel) {
+    const { data, error: neuFehler } = await supabase.from("kk_stapel").insert({ user_id: user.id, name: "Aus PDFs", fach_id: fachId }).select("id, name").single();
+    if (neuFehler || !data) throw new Error(neuFehler?.message ?? "Stapel ließ sich nicht anlegen");
+    stapel = data;
+  }
+  // Eine gerade getippte Notiz ist vielleicht noch nicht gespeichert: dann gilt die mitgeschickte
+  const karte = karteAus({ text: m.text, notiz: notiz?.trim() ? notiz.slice(0, 2000) : m.notiz });
+  const { error: kartenFehler } = await supabase.from("kk_karte").insert({ user_id: user.id, stapel_id: stapel.id, vorderseite: karte.vorderseite, rueckseite: karte.rueckseite, ki_erzeugt: false });
+  if (kartenFehler) throw new Error(kartenFehler.message);
+  revalidatePath("/karteikarten");
+  return { stapelId: stapel.id, stapelName: stapel.name };
 }
 
 // --- Ordner im PDF Reader ------------------------------------------------------
