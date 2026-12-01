@@ -73,6 +73,10 @@ Zwei Basis-Designs, beide ohne Fotos. Farben nur über semantische Token, nie fe
 ## 7. Bewegung
 - Token: 120 ms (Mikro), 200 ms (kurz), 320 ms, 640 ms nur für die Lichtspur. Ein: `cubic-bezier(.22,.9,.24,1)`, aus: `cubic-bezier(.4,0,.9,.5)`.
 - Nur `transform` und `opacity`, nie `transition: all`, nie Breite oder Höhe animieren.
+- **Zwei wiederkehrende Bewegungen statt einer eigenen pro Bereich** (1.12., Aufgabe 14). Rückmeldung nur über Bewegung und Licht, kein Ton, keine Vibration.
+  - **„Gold füllt sich“** steht für Fortschritt: `GoldLinie` und `GoldRing` (`components/bewegung/gold-fuellung.tsx`), 640 ms mit der Ein-Kurve. Die Linie wächst über `scaleX`, der Ring über `stroke-dashoffset` (einzige Ausnahme von transform und opacity, weil ein Ring sonst nicht füllbar ist).
+  - **„Es fliegt an seinen Platz“** steht für Ablegen und Erledigen: `ablegen(quelle, ziel)` (`lib/bewegung/ablegen.ts`), 480 ms (320 ms plus 160 ms), Ein-Kurve; das Ziel nickt kurz (`.angekommen`).
+  - Bei reduzierter Bewegung springt der Wert und es fliegt nichts; der neue Zustand bleibt sichtbar.
 - **Wechsel zwischen Bereichen:** View Transitions, „mit Richtung“: altes Bild 100 ms aus, neues 200 ms ein, 60 ms später, 12 px aus der Klickrichtung. Symbolleiste und Kopfleiste stehen still.
 - **Laden: genau eine Anzeige pro Ladevorgang.** Zeigt der Bereich ein Skelett (`loading.tsx`), bleiben Lichtspur und gedämpfte Fläche weg; hat ein Bereich kein Skelett, bleibt die alte Ansicht stehen und die Lichtspur läuft unter der Kopfleiste. Beides erscheint **erst nach 300 ms**, damit schnelle Wechsel nicht flackern. Das Skelett soll die Form des Bereichs haben; der gemeinsame Platzhalter ist nur die Zwischenlösung bis Schritt 6. Speichern = Lichtspur wird Haken.
 - Reduzierte Bewegung (System oder Einstellung): nur Überblenden in 120 ms. **Die Einstellung stoppt Übergänge und Animationen**; Ladeanzeigen bleiben sichtbar, stehen aber still.
