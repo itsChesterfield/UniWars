@@ -8,6 +8,8 @@ import { toggleTodoErledigt } from "@/app/todo/actions";
 import { SteigText } from "@/components/bewegung/steig-text";
 import { RollText } from "@/components/bewegung/roll-text";
 import { Icon } from "@/components/nav-icon";
+import { GoldLinie } from "@/components/bewegung/gold-fuellung";
+import { dauerKurz, minutenAm, morgenSatz, tagesStand } from "@/lib/hub-tagesbogen";
 import type { HubDaten } from "@/components/hub/hub-daten";
 import { alsNaechstes, bandLage, BAND, dateiTyp, hubVorschlaege, kuerzen, lageSatz, lernZiel, mischen, spuren, SZENEN, szeneBeiScroll, tagZeile, uhrAus, wannKurz, woche, zuletztText, type Eintrag, type HubVorschlag } from "@/lib/hub-buehne";
 import { briefingHolen } from "@/components/ki/tages-briefing";
@@ -192,6 +194,13 @@ export function HubBuehne({ d }: { d: BuehneDaten }) {
     };
   }, []);
   const zeilen: Posten[] = mischen<Posten, Posten>(eintraege, vorschlaege, 5);
+  // Tagesbogen (Aufgabe 14): die Haken der sichtbaren Liste füllen die Goldlinie, sind alle erledigt, kommt die Abendansicht
+  const stand = tagesStand(
+    zeilen.filter((z): z is Eintrag => "quelle" in z),
+    erledigt,
+  );
+  const [zumTag, setZumTag] = useState(false);
+  const abend = stand.geschafft && !zumTag;
   const { oeffne } = useAufgabenDetail();
   const router = useRouter();
   const umschalten = (e: Eintrag) => {
@@ -232,6 +241,8 @@ export function HubBuehne({ d }: { d: BuehneDaten }) {
   })();
 
   const heute = berlinDatum(jetzt);
+  const morgen = tage.find((t) => t.datum > heute);
+  const heuteGelernt = minutenAm(d.lernSessions, heute);
   const gelegt = useMemo(() => spuren(gewaehlt.ereignisse, MINDEST), [gewaehlt]);
   const spurZahl = Math.max(1, ...gelegt.map((e) => e.spur + 1));
 
@@ -378,6 +389,35 @@ export function HubBuehne({ d }: { d: BuehneDaten }) {
       : []),
     // 01 Heute
     <section key={`heute-${besuch[I.heute]}`} className={klasse(I.heute)} aria-label="Heute" aria-hidden={!aktiv(I.heute)} inert={!aktiv(I.heute)}>
+      {abend ? (
+        <div className="bue-abend">
+          <p className="bue-abend-marke">Alles erledigt</p>
+          <h1 className="bue-abend-titel">Tag geschafft.</h1>
+          <p className="bue-abend-morgen">
+            Morgen zuerst: <b>{morgenSatz(morgen?.ereignisse)}</b>
+          </p>
+          <dl className="bue-abend-zahlen">
+            <div>
+              <dt>{stand.erledigt === 1 ? "Punkt erledigt" : "Punkte erledigt"}</dt>
+              <dd className="zahl">{stand.erledigt}</dd>
+            </div>
+            <div>
+              <dt>heute gelernt</dt>
+              <dd className="zahl">{dauerKurz(heuteGelernt)}</dd>
+            </div>
+            <div>
+              <dt>{d.streak === 1 ? "Tag in Folge" : "Tage in Folge"}</dt>
+              <dd className="zahl">{d.streak}</dd>
+            </div>
+          </dl>
+          <div>
+            <button type="button" className="knopf leise" onClick={() => setZumTag(true)}>
+              Zurück zum Tag
+            </button>
+          </div>
+        </div>
+      ) : (
+      <>
       <div className="bue-oben">
         <div className="bue-datum">
           <p className="bue-tag">
@@ -418,7 +458,9 @@ export function HubBuehne({ d }: { d: BuehneDaten }) {
           )}
         </div>
       </div>
-      <div className="bue-liste">
+      {/* Die Goldlinie ersetzt die Trennlinie über der Liste und füllt sich mit jedem Haken */}
+      {stand.gesamt > 0 && <GoldLinie className="bue-tageslinie" wert={stand.anteil} label={`${stand.erledigt} von ${stand.gesamt} erledigt`} />}
+      <div className={`bue-liste${stand.gesamt > 0 ? " mit-linie" : ""}`}>
         <div className="bue-links bue-blende" style={verz(820)}>
           <b>Als Nächstes</b>
           <span>
@@ -450,6 +492,8 @@ export function HubBuehne({ d }: { d: BuehneDaten }) {
           </div>
         )}
       </div>
+      </>
+      )}
     </section>,
 
     // 02 Diese Woche
