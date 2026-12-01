@@ -19161,8 +19161,8 @@ html[data-bewegung="reduziert"] .bk-unter {
 .ag-woche-lauf.punkt i {
   position: absolute;
   top: 50%;
-  left: -5px;
-  margin-top: -5px;
+  left: 0;
+  transform: translate(-50%, -50%);
   width: 10px;
   height: 10px;
   border-radius: var(--radius-pill);
