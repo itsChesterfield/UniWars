@@ -53,6 +53,7 @@ import { ablageDateiname, istWebLink, webLinkUrl } from "@/lib/dateiablage/webli
 import { fehlerMelden, track } from "@/lib/analytics";
 import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { kopfListe } from "@/lib/bereichskopf";
+import { fachVorschlag, type FachVorschlag } from "@/lib/dateiablage/fach-vorschlag";
 
 export type Ordner = { id: string | null; name: string; farbe: string | null };
 
@@ -66,6 +67,8 @@ type Upload = {
   wiederholbar?: boolean;
   datei?: File;
   fachId?: string | null;
+  /** Aufgabe 14: hochgeladen ohne Fach, mit Vorschlag aus dem Dateinamen */
+  vorschlag?: FachVorschlag & { datei: Datei };
 };
 type Sortierung = { spalte: "name" | "datum" | "groesse"; absteigend: boolean };
 type Vorschau = { art: "bild" | "audio"; url: string; name: string; id: string };
@@ -306,9 +309,12 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
       const neu = await uploadAbschliessen({ pfad: ticket.pfad, name: ticket.name, fachId });
       ticketPfad = null;
       setDateien((liste) => [neu, ...liste.filter((d) => d.id !== neu.id)]);
+      // Ohne Fach: Fach aus dem Dateinamen vorschlagen (Regeln, keine KI); dann bleibt der Eintrag stehen
+      const vorschlag = fachId ? null : fachVorschlag(neu.name, ordner.flatMap((o) => (o.id ? [{ id: o.id, name: o.name, themen: themen.filter((x) => x.fach_id === o.id).map((x) => x.name) }] : [])));
       // Die Lichtspur schließt sich zum Haken, danach verschwindet der Eintrag
-      setzen({ anteil: 1, fertig: true });
-      window.setTimeout(() => setUploads((liste) => liste.filter((u) => u.schluessel !== schluessel)), 1100);
+      setzen({ anteil: 1, fertig: true, ...(vorschlag ? { vorschlag: { ...vorschlag, datei: neu } } : {}) });
+      if (!vorschlag) window.setTimeout(() => setUploads((liste) => liste.filter((u) => u.schluessel !== schluessel)), 1100);
+      else track("datei_fach_vorschlag", {});
       track("datei_hochgeladen", { art: dateiTyp(datei.name)?.art ?? "unbekannt", kb: Math.round(datei.size / 1024), mit_fach: Boolean(fachId) });
     } catch (err) {
       if (ticketPfad) void uploadVerwerfen(ticketPfad).catch(() => undefined);
@@ -798,6 +804,29 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
                     </>
                   ) : u.vonLink ? (
                     <span className="dat-upload-info">Wird aus dem Link geladen …</span>
+                  ) : u.vorschlag ? (
+                    <>
+                      <span className="dat-upload-vorschlag">
+                        Gehört wohl zu <b>{u.vorschlag.fachName}</b>. {u.vorschlag.grund}
+                      </span>
+                      <button
+                        type="button"
+                        className="knopf neben klein"
+                        onClick={() => {
+                          const v = u.vorschlag;
+                          setUploads((l) => l.filter((x) => x.schluessel !== u.schluessel));
+                          if (v) {
+                            track("datei_fach_vorschlag_angenommen", {});
+                            void verschieben(v.datei, v.fachId);
+                          }
+                        }}
+                      >
+                        In {u.vorschlag.fachName} ablegen
+                      </button>
+                      <button type="button" className="knopf leise klein" onClick={() => setUploads((l) => l.filter((x) => x.schluessel !== u.schluessel))}>
+                        Lassen
+                      </button>
+                    </>
                   ) : (
                     <span className="dat-upload-info zahl">{u.fertig ? "Hochgeladen" : `${Math.round(u.anteil * 100)} %`}</span>
                   )}

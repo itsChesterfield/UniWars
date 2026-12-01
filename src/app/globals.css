@@ -5487,6 +5487,39 @@ html[data-bewegung="reduziert"] .ws-zielfrage {
 }
 
 /* Hochladen: eine Zeile je Datei mit Balken, Fehler getönt in der Fehlerfarbe */
+/* Dateiablage (Aufgabe 14): Fachvorschlag nach dem Hochladen ohne Fach */
+.dat-upload-vorschlag {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-2);
+  animation: dat-vorschlag-ein var(--dur-long) var(--ease-out) both;
+}
+
+.dat-upload-vorschlag b {
+  font-weight: 550;
+  color: var(--text);
+}
+
+.dat-uploads li:has(.dat-upload-vorschlag) {
+  flex-wrap: wrap;
+}
+
+@keyframes dat-vorschlag-ein {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dat-upload-vorschlag {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .dat-upload-vorschlag {
+  animation: none;
+}
+
 .dat-uploads {
   display: flex;
   flex-direction: column;
