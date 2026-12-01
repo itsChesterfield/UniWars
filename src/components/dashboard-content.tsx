@@ -6,7 +6,6 @@ import { track } from "@/lib/analytics";
 import { AnalyticsNutzer } from "@/components/analytics-nutzer";
 import { NoteManager } from "@/components/note-manager";
 import { NotenNachFach } from "@/components/noten-nach-fach";
-import { AufgabenWoche, HeuteGeschafft } from "@/components/aufgaben-ablage";
 import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
 import { FachMenue } from "@/components/fach-menue";
@@ -16,6 +15,7 @@ import { FachManager } from "@/components/fach-manager";
 import { StundenplanManager } from "@/components/stundenplan-manager";
 import { DeadlineManager } from "@/components/deadline-manager";
 import { TodoManager } from "@/components/todo-manager";
+import { AufgabenWoche, HeuteGeschafft } from "@/components/aufgaben-ablage";
 import { RollText } from "@/components/bewegung/roll-text";
 import { PruefungManager } from "@/components/pruefung-manager";
 import {
