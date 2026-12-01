@@ -1307,7 +1307,7 @@ input[type="checkbox"]:disabled {
 /* Eingabefelder des Designs B3 (Formulare und Rechner): Fläche mit innerem Ring, ohne Rand */
 .crud-form :is(input:not([type="checkbox"]), select, textarea),
 .qz-frage-karte :is(input, select, textarea),
-.ws-feld select,
+.ws-feld :is(select, input),
 .lr-dazu select,
 .notiz-suche,
 .notiz-schnellsuche input,
@@ -4175,6 +4175,141 @@ html[data-bewegung="reduziert"] .angekommen {
   width: 100%;
   min-width: 0;
   text-overflow: ellipsis;
+}
+
+.ws-feld input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Fokus als Ritual (Aufgabe 14): während einer laufenden Runde treten die Spalten zurück, der Timer bleibt */
+.ws-sitzung,
+.ws-heute {
+  transition: opacity var(--dur-long) var(--ease-out);
+}
+
+.ws-raster[data-fokus="an"] :is(.ws-sitzung, .ws-heute):not(:focus-within) {
+  opacity: 0.35;
+}
+
+.ws-ziel-anzeige {
+  max-width: 40ch;
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-lg);
+  color: var(--text);
+}
+
+.ws-ziel-anzeige span {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.ws-zielfrage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(480px, 100%);
+  padding: var(--space-6) var(--space-4);
+  border-top: 1px solid var(--linie);
+  border-bottom: 1px solid var(--linie);
+  background: var(--flaeche);
+  text-align: center;
+  animation: ws-zielfrage-ein var(--dur-long) var(--ease-out) both;
+}
+
+.ws-zielfrage h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.ws-zielfrage p {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--text-2);
+}
+
+.ws-zielfrage-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+@keyframes ws-zielfrage-ein {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+
+.ws-runden {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.ws-runden li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  row-gap: var(--space-half);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+.ws-runden-marke {
+  grid-row: span 2;
+  width: 10px;
+  height: 10px;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--akzent);
+}
+
+.ws-runden li[data-ergebnis="teilweise"] .ws-runden-marke {
+  background: color-mix(in srgb, var(--akzent) 45%, transparent);
+}
+
+.ws-runden li[data-ergebnis="nein"] .ws-runden-marke {
+  background: var(--linie-2);
+}
+
+.ws-runden-ziel {
+  font-size: var(--text-md);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.ws-runden-meta {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-sitzung,
+  .ws-heute {
+    transition: none;
+  }
+
+  .ws-zielfrage {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] :is(.ws-sitzung, .ws-heute) {
+  transition: none;
+}
+
+html[data-bewegung="reduziert"] .ws-zielfrage {
+  animation: none;
 }
 
 .ws-vorschlag {

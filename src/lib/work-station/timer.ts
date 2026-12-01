@@ -66,7 +66,22 @@ export type TimerZustand = {
    */
   flow?: boolean;
   flowAb?: number | null;
+  /** Fokus als Ritual (Aufgabe 14): selbst gesetztes Ziel für die laufende Runde */
+  ziel?: string | null;
+  /** Nach einer Runde mit Ziel: „Hast du geschafft …?“ steht noch aus */
+  zielFrage?: ZielFrage | null;
 };
+
+/** Offene Rückfrage zum Rundenziel; `minuten` ist die gezählte Fokuszeit */
+export type ZielFrage = { ziel: string; fachId: string | null; minuten: number };
+
+/** Ziel der Runde für die Rückfrage übernehmen und für die nächste Runde leeren */
+function zielAbschliessen(z: TimerZustand, zustand: TimerZustand, minuten: number) {
+  const ziel = z.ziel?.trim();
+  if (!ziel) return;
+  zustand.zielFrage = { ziel, fachId: z.fachId, minuten };
+  zustand.ziel = null;
+}
 
 /** Flow-Grenze: länger wird nicht gespeichert (wie beim Speichern der Sitzung) */
 export const FLOW_MAX_MINUTEN = 600;
@@ -82,7 +97,10 @@ function phasenDauer(modus: Modus, e: WsEinstellungen): number {
   return minuten * 60_000;
 }
 
-function phase(modus: Modus, z: Pick<TimerZustand, "erledigteRunden" | "fachId" | "einstellungen" | "aufgabe" | "frage" | "flow">): TimerZustand {
+function phase(
+  modus: Modus,
+  z: Pick<TimerZustand, "erledigteRunden" | "fachId" | "einstellungen" | "aufgabe" | "frage" | "flow" | "ziel" | "zielFrage">,
+): TimerZustand {
   const flowFokus = Boolean(z.flow) && modus === "fokus";
   const dauerMs = flowFokus ? 0 : phasenDauer(modus, z.einstellungen);
   return {
@@ -99,6 +117,8 @@ function phase(modus: Modus, z: Pick<TimerZustand, "erledigteRunden" | "fachId" 
     frage: z.frage ?? null,
     flow: Boolean(z.flow),
     flowAb: null,
+    ziel: z.ziel ?? null,
+    zielFrage: z.zielFrage ?? null,
   };
 }
 
@@ -189,6 +209,7 @@ export function abschliessen(z: TimerZustand): { zustand: TimerZustand; sitzung:
   const zustand = folgePhase(z, true);
   // Nach einer Fokus-Runde mit abhakbarer Aufgabe fragen, ob sie erledigt ist (Prüfungen: nur Lernzeit)
   if (z.modus === "fokus" && z.aufgabe && z.aufgabe.typ !== "pruefung") zustand.frage = z.aufgabe;
+  if (sitzung) zielAbschliessen(z, zustand, sitzung.minuten);
   return { zustand, sitzung };
 }
 
@@ -202,6 +223,7 @@ export function flowBeenden(z: TimerZustand, jetzt: number): { zustand: TimerZus
   if (!kurz) return { zustand: phase("fokus", z), sitzung: null };
   const zustand = folgePhase(z, true);
   if (z.aufgabe && z.aufgabe.typ !== "pruefung") zustand.frage = z.aufgabe;
+  zielAbschliessen(z, zustand, kurz.minuten);
   return { zustand, sitzung: { ...kurz, abgeschlossen: true } };
 }
 
