@@ -19120,6 +19120,39 @@ html[data-bewegung="reduziert"] .bk-unter {
   border-top: 1px solid var(--linie-2);
 }
 
+/* Dateiablage (Aufgabe 14): Fachvorschlag nach dem Hochladen ohne Fach */
+.dat-upload-vorschlag {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-2);
+  animation: dat-vorschlag-ein var(--dur-long) var(--ease-out) both;
+}
+
+.dat-upload-vorschlag b {
+  font-weight: 550;
+  color: var(--text);
+}
+
+.dat-uploads li:has(.dat-upload-vorschlag) {
+  flex-wrap: wrap;
+}
+
+@keyframes dat-vorschlag-ein {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dat-upload-vorschlag {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .dat-upload-vorschlag {
+  animation: none;
+}
+
 .bue-trenn {
   height: 1px;
   margin-top: var(--space-10);
