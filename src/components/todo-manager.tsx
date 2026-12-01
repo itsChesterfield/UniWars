@@ -13,6 +13,7 @@ import type { Tables, Enums } from "@/lib/supabase/types";
 import type { FachOption } from "@/lib/fach-option";
 import { Unteraufgaben, unteraufgabeAnlegen } from "@/components/unteraufgaben";
 import { TodoUnterpunkte } from "@/components/todo-unterpunkte";
+import { useAblegenNachHaken } from "@/components/aufgaben-ablage";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import { Zustand } from "@/components/zustand";
 import { ErfassenKnopf } from "@/components/erfassen-knopf";
@@ -42,6 +43,7 @@ export function TodoManager({
   versteckeErstellen = false,
   userId,
   kopf,
+  ablegenNachHaken = false,
 }: {
   initialTodos: Todo[];
   faecher: FachOption[];
@@ -51,7 +53,10 @@ export function TodoManager({
   userId?: string;
   /** Abschnittskopf mit der Zahl offener To-Dos (rollt beim Abhaken) */
   kopf?: (offen: number | null) => React.ReactNode;
+  /** Aufgabenseite (Aufgabe 14): Abgehaktes fliegt nach kurzer Pause nach „Heute geschafft“ */
+  ablegenNachHaken?: boolean;
 }) {
+  const ablage = useAblegenNachHaken(ablegenNachHaken);
   const { oeffne } = useAufgabenDetail();
   const [todos, setTodos] = useState(initialTodos);
   const [formOpen, setFormOpen] = useState(false);
@@ -105,8 +110,18 @@ export function TodoManager({
     });
   }
 
-  function handleToggleErledigt(t: Todo) {
+  function handleToggleErledigt(t: Todo, zeile: Element | null = null) {
     const naechsterStatus = !t.erledigt;
+    const schluessel = `todo-${t.id}`;
+    if (naechsterStatus) {
+      const fachName = faecher.find((f) => f.id === t.fach_id)?.name;
+      ablage.abgehakt(zeile, {
+        schluessel,
+        titel: t.titel,
+        meta: [fachName, "To-do"].filter(Boolean).join(", "),
+        wiederOeffnen: () => handleToggleErledigt({ ...t, erledigt: true }),
+      });
+    } else ablage.geoeffnet(schluessel);
     // Sofort abhaken (Bewegung: Kästchen füllt sich, Zeile tritt zurück); bei Fehler zurücknehmen
     const setzen = (erledigt: boolean) => setTodos((prev) => prev.map((x) => (x.id === t.id ? { ...x, erledigt } : x)));
     setzen(naechsterStatus);
@@ -169,7 +184,7 @@ export function TodoManager({
       )}
 
       <ul className="entry-list" {...listeProps}>
-        {folge.map((t) => {
+        {folge.filter((t) => !ablage.weg.has(`todo-${t.id}`)).map((t) => {
           const fach = faecher.find((f) => f.id === t.fach_id);
           return (
             <li
@@ -180,7 +195,7 @@ export function TodoManager({
                 <input
                   type="checkbox"
                   checked={t.erledigt}
-                  onChange={() => handleToggleErledigt(t)}
+                  onChange={(e) => handleToggleErledigt(t, e.currentTarget.closest("li"))}
                   aria-label="Erledigt"
                 />
                 <div className="entry-info">

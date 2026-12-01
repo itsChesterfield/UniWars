@@ -6,6 +6,7 @@ import { track } from "@/lib/analytics";
 import { AnalyticsNutzer } from "@/components/analytics-nutzer";
 import { NoteManager } from "@/components/note-manager";
 import { NotenNachFach } from "@/components/noten-nach-fach";
+import { AufgabenWoche, HeuteGeschafft } from "@/components/aufgaben-ablage";
 import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
 import { FachMenue } from "@/components/fach-menue";
@@ -196,6 +197,14 @@ export function DashboardContent({
   // Design B3: keine Karte, drei Abschnitte mit Trennlinien. Neu anlegen über „Schnell erfassen“ im Seitenkopf.
   const aufgabenKarte = (klasse: string) => (
         <div className={`aufgaben-seite ${klasse}`}>
+          <AufgabenWoche
+            jetzt={new Date(serverJetzt)}
+            fristen={[
+              ...gefilterteDeadlines.filter((d) => !d.erledigt).map((d) => ({ id: d.id, typ: "deadline" as const, titel: d.titel, wann: d.faellig_am })),
+              ...gefilterteTodos.filter((x) => !x.erledigt && !x.parent_id && x.faellig_am).map((x) => ({ id: x.id, typ: "todo" as const, titel: x.titel, wann: x.faellig_am as string })),
+              ...gefiltertePruefungen.filter((x) => x.status === "ANSTEHEND").map((x) => ({ id: x.id, typ: "pruefung" as const, titel: x.titel, wann: x.datum })),
+            ]}
+          />
           <section aria-labelledby="abschnitt-deadlines">
             <DeadlineManager
               kopf={(offen) => <AbschnittKopf id="abschnitt-deadlines" titel="Deadlines" offen={offen} />}
@@ -205,6 +214,7 @@ export function DashboardContent({
               embedded
               versteckeErstellen
               userId={userId}
+              ablegenNachHaken
             />
 
           </section>
@@ -218,9 +228,11 @@ export function DashboardContent({
               embedded
               versteckeErstellen
               userId={userId}
+              ablegenNachHaken
             />
 
           </section>
+          <HeuteGeschafft />
           <section aria-labelledby="abschnitt-pruefungen">
             <h2 id="abschnitt-pruefungen" className="abschnitt-titel">Prüfungen</h2>
             <PruefungManager
