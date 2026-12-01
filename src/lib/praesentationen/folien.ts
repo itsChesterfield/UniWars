@@ -13,6 +13,10 @@ export type Folie = {
   text2: string;
   /** BILD: Datei-ID aus der Dateiablage */
   bild: string | null;
+  /** Probelauf (Aufgabe 14): geplante Redezeit in Sekunden (ältere Folien haben das Feld nicht) */
+  ziel?: number | null;
+  /** Probelauf: gemessene Zeit im letzten Probelauf in Sekunden */
+  probe?: number | null;
 };
 
 export const LAYOUTS: { wert: Layout; name: string; beschreibung: string }[] = [
@@ -46,6 +50,38 @@ export function duplizieren(f: Folie): Folie {
 
 const LAYOUT_WERTE = new Set(LAYOUTS.map((l) => l.wert));
 
+/** Sekunden für Ziel und Probe: ganze Zahl von 1 bis 3600, sonst null */
+function sekunden(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= 1 ? Math.min(3600, Math.round(v)) : null;
+}
+
+/** Folie gilt im Probelauf als zu lang, wenn sie ein Viertel über ihrem Ziel liegt */
+export const ZU_LANG = 1.25;
+
+export function probeStand(folien: readonly Folie[]): { ziel: number; probe: number; zuLang: string[]; gemessen: boolean } {
+  const ziel = folien.reduce((n, f) => n + (f.ziel ?? 0), 0);
+  const probe = folien.reduce((n, f) => n + (f.probe ?? 0), 0);
+  const zuLang = folien.filter((f) => f.ziel && f.probe && f.probe > f.ziel * ZU_LANG).map((f) => f.id);
+  return { ziel, probe, zuLang, gemessen: folien.some((f) => f.probe) };
+}
+
+/** „2:30“ aus Sekunden */
+export function zeitText(sek: number | null | undefined): string {
+  if (!sek) return "0:00";
+  return `${Math.floor(sek / 60)}:${String(Math.round(sek % 60)).padStart(2, "0")}`;
+}
+
+/** „2:30“, „2,5“ oder „150“ (Sekunden) lesen; leer heißt kein Ziel */
+export function zeitLesen(text: string): number | null {
+  const t = text.trim().replace(",", ".");
+  if (!t) return null;
+  const m = t.match(/^(\d{1,2}):(\d{1,2})$/);
+  if (m) return sekunden(Number(m[1]) * 60 + Number(m[2]));
+  const z = Number(t);
+  if (!Number.isFinite(z)) return null;
+  return sekunden(z <= 30 ? z * 60 : z);
+}
+
 /** Robust einlesen (Server und Client). */
 export function folienLesen(roh: unknown): Folie[] {
   if (!Array.isArray(roh)) return [];
@@ -62,6 +98,8 @@ export function folienLesen(roh: unknown): Folie[] {
         text: text(o.text, 5000),
         text2: text(o.text2, 5000),
         bild: typeof o.bild === "string" && /^[0-9a-f-]{36}$/.test(o.bild) ? o.bild : null,
+        ziel: sekunden(o.ziel),
+        probe: sekunden(o.probe),
       },
     ];
   });
