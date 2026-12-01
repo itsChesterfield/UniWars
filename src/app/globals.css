@@ -5584,7 +5584,20 @@ dialog.dat-vorschau::backdrop {
     overflow: visible;
   }
 
-  .dat-spalte-material {
+  /* Einträge behalten ihre Breite, die Leiste scrollt (vorher schrumpften sie zu „K 13“, „Lesel…“, Testbefund 1.12.) */
+  .dat-ordner .kliste > li {
+    flex: none;
+  }
+
+  .dat-ordner .dat-ordner-knopf .n {
+    max-width: none;
+    text-overflow: clip;
+  }
+
+  /* Größe am Handy weglassen: der Dateiname braucht den Platz */
+  .dat-spalte-material,
+  .dat-spalte-groesse,
+  .dat-tabelle th.dat-spalte-groesse {
     display: none;
   }
 
@@ -9137,40 +9150,36 @@ button.pdf-pfad-teil:hover {
   color: var(--text-3);
 }
 
+/* Ordner als Zeilen mit Trennlinien wie die PDFs darunter (Testbefund 1.12.: Karten mit vier Zeilen Silbentrennung).
+   Klassen heißen weiter „kachel“, damit Ziehen und Ablegen unverändert bleiben. */
 .pdf-ordner-raster {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-6);
+  border-top: 1px solid var(--linie);
 }
 
-/* Ordner als leise Flächen mit Ring statt Karten mit Rand */
 .pdf-ordner-kachel {
   position: relative;
   display: flex;
-  flex-direction: column;
-  min-height: 112px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding-right: var(--space-1);
   border: 0;
-  border-radius: var(--radius-m);
-  background: var(--flaeche-2);
-  box-shadow: inset 0 0 0 1px var(--linie);
-  transition:
-    background-color var(--dur-micro) var(--ease-out),
-    box-shadow var(--dur-micro) var(--ease-out);
+  border-bottom: 1px solid var(--linie);
+  border-radius: 0;
+  background: none;
+  transition: background-color var(--dur-micro) var(--ease-out);
 }
 
 .pdf-ordner-kachel:hover {
-  background: var(--flaeche-3);
-}
-
-.pdf-ordner-kachel .drei-punkte {
-  position: absolute;
-  top: 6px;
-  right: 6px;
+  background: var(--hover);
 }
 
 .pdf-ordner-kachel > .pdf-ordner-icon,
 .pdf-ordner-kachel > .pdf-ordner-feld {
-  margin: 12px 14px 0;
+  margin: 0 0 0 var(--space-2);
 }
 
 .pdf-ordner-kachel > .pdf-ordner-feld .field {
@@ -9179,53 +9188,61 @@ button.pdf-pfad-teil:hover {
 
 .pdf-ordner-oeffnen {
   flex: 1;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 14px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
   border: none;
   background: none;
   font: inherit;
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
+}
+
+.pdf-ordner-oeffnen .pdf-ordner-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
 }
 
 .pdf-ordner-name {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--text-md);
   overflow-wrap: break-word;
   hyphens: auto;
-  max-width: 100%;
-  padding-right: 18px;
 }
 
 .pdf-ordner-zahl {
+  flex: none;
   font-size: var(--text-xs);
   color: var(--text-3);
 }
 
 .pdf-ordner-neu {
-  border: 1px dashed var(--linie-2);
-  box-shadow: none;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: var(--muted);
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  color: var(--text-2);
   font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
 .pdf-ordner-neu .pdf-ordner-name {
-  font-weight: 600;
+  flex: none;
+  font-weight: 500;
 }
 
 .pdf-ordner-plus {
-  font-size: 28px;
-  line-height: 1;
-  color: var(--accent-strong);
+  display: inline-flex;
+  width: 22px;
+  justify-content: center;
+  color: var(--akzent-text);
 }
 
 .pdf-ordner-ziel,
