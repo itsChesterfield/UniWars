@@ -19120,6 +19120,17 @@ html[data-bewegung="reduziert"] .bk-unter {
   border-top: 1px solid var(--linie-2);
 }
 
+/* PDF-Reader (Aufgabe 14): Lesefortschritt als Goldlinie, Markierung wird Karteikarte */
+.pdf-fortschritt {
+  height: 2px;
+  border-radius: 0;
+}
+
+.pdf-als-karte {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
 .bue-trenn {
   height: 1px;
   margin-top: var(--space-10);

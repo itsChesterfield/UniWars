@@ -60,6 +60,7 @@ export function MarkierungMenue({
   onFarbe,
   onNotiz,
   onLoeschen,
+  onKarte,
   onSchliessen,
 }: {
   markierung: Markierung;
@@ -67,6 +68,8 @@ export function MarkierungMenue({
   onFarbe: (f: Farbe) => void;
   onNotiz: (notiz: string) => void;
   onLoeschen: () => void;
+  /** Aufgabe 14: Markierung als Karteikarte; die Notiz (falls da) wird zur Frage */
+  onKarte?: (notiz: string) => void;
   onSchliessen: () => void;
 }) {
   const [notizOffen, setNotizOffen] = useState(Boolean(markierung.notiz));
@@ -117,6 +120,12 @@ export function MarkierungMenue({
           </button>
         </span>
       </div>
+      {onKarte && (
+        <button type="button" className="knopf neben klein pdf-als-karte" onClick={() => onKarte(notiz)}>
+          <Icon name="karteikarten" groesse={16} />
+          Als Karteikarte
+        </button>
+      )}
       {notizOffen && (
         <textarea
           className="field pdf-notiz"

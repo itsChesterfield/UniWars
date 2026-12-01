@@ -51,6 +51,8 @@ export async function ablegen(quelle: Element | null, ziel: Element | null, { ve
   kopie.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
   kopie.setAttribute("aria-hidden", "true");
   kopie.inert = true;
+  // Eigene Lage der Quelle (z. B. ein Menü mit position: fixed und left/top) gilt in der Ebene nicht mehr
+  Object.assign(kopie.style, { position: "relative", inset: "auto", left: "0", top: "0", transform: "none", margin: "0", width: "100%", height: "100%", animation: "none" });
   const ebene = document.createElement("div");
   ebene.className = "bewegung-flug ablegen";
   ebene.setAttribute("aria-hidden", "true");
