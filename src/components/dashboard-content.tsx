@@ -6,6 +6,7 @@ import { track } from "@/lib/analytics";
 import { AnalyticsNutzer } from "@/components/analytics-nutzer";
 import { NoteManager } from "@/components/note-manager";
 import { NotenNachFach } from "@/components/noten-nach-fach";
+import { TermineZeitband } from "@/components/termine-zeitband";
 import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
 import { FachMenue } from "@/components/fach-menue";
@@ -161,6 +162,20 @@ export function DashboardContent({
           key={searchParams.get("vorlesung") ? "direkte-vorlesung" : "termine"}
           startSegment={searchParams.get("vorlesung") ? "plan" : undefined}
           segments={[
+            {
+              key: "woche",
+              label: "Woche",
+              content: (
+                <TermineZeitband
+                  stundenplan={gefilterteStundenplan}
+                  deadlines={gefilterteDeadlines}
+                  pruefungen={gefiltertePruefungen}
+                  todos={todos}
+                  faecher={faecher}
+                  serverJetzt={serverJetzt}
+                />
+              ),
+            },
             {
               key: "heute",
               label: "Heute",
