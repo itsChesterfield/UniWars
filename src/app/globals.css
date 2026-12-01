@@ -1730,6 +1730,253 @@ html[data-bewegung="reduziert"] .meldung {
 
 /* --- Heute-Timeline --- */
 
+/* Termine „Woche als Zeitband“ (Aufgabe 14): fünf Werktage 8 bis 20 Uhr, Jetzt-Linie, Seitenpanel */
+.tz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.tz-band {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-8) repeat(5, minmax(0, 1fr));
+  column-gap: var(--space-2);
+}
+
+.tz-stunden {
+  position: relative;
+  grid-row: 1;
+  grid-column: 1;
+  margin-top: var(--space-10);
+  height: 520px;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.tz-stunden span {
+  position: absolute;
+  inset: 0 0 auto;
+  transform: translateY(calc(var(--lage) * 520px - 50%));
+}
+
+.tz-tag {
+  grid-row: 1;
+  min-width: 0;
+}
+
+.tz-tag-kopf {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  height: var(--space-10);
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 550;
+  color: var(--text-2);
+}
+
+.tz-tag.heute .tz-tag-kopf {
+  color: var(--akzent-text);
+}
+
+.tz-spalte {
+  position: relative;
+  height: 520px;
+  border-radius: var(--radius-s);
+  background: var(--flaeche-2);
+  background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(520px / 6 - 1px), var(--linie) calc(520px / 6 - 1px), var(--linie) calc(520px / 6));
+}
+
+.tz-tag.heute .tz-spalte {
+  background-color: color-mix(in srgb, var(--akzent) 5%, var(--flaeche-2));
+}
+
+.tz-termin {
+  position: absolute;
+  left: var(--space-1);
+  right: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  min-height: var(--space-6);
+  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--c) 18%, var(--flaeche));
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.tz-termin:hover {
+  background: color-mix(in srgb, var(--c) 26%, var(--flaeche));
+}
+
+.tz-termin[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--c) 32%, var(--flaeche));
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+
+.tz-termin:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.tz-termin.frist {
+  justify-content: center;
+  background: color-mix(in srgb, var(--akzent) 16%, var(--flaeche));
+}
+
+.tz-termin.frist .zahl {
+  color: var(--akzent-text);
+}
+
+.tz-termin.pruefung {
+  box-shadow: inset 0 0 0 1px var(--color-error);
+}
+
+.tz-termin-titel {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 550;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tz-termin-zeit {
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+.tz-jetzt {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  transform: translateY(calc(var(--lage) * 520px));
+  pointer-events: none;
+}
+
+.tz-jetzt i {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: var(--akzent);
+}
+
+.tz-panel {
+  position: sticky;
+  top: var(--space-16);
+  padding-top: var(--space-10);
+}
+
+.tz-panel-inhalt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  animation: tz-panel-ein var(--dur-long) var(--ease-out) both;
+}
+
+.tz-panel-art {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--akzent-text);
+}
+
+.tz-panel-titel {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 650;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.tz-panel-zeit,
+.tz-panel-ort {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--text-2);
+}
+
+.tz-panel-dazu {
+  width: 100%;
+  margin: var(--space-3) 0;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--linie);
+  border-bottom: 1px solid var(--linie);
+}
+
+.tz-panel-dazu dt {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+.tz-panel-dazu dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-md);
+}
+
+.tz-panel-leer {
+  margin: 0;
+  color: var(--text-2);
+}
+
+@keyframes tz-panel-ein {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-3));
+  }
+}
+
+@media (max-width: 1100px) {
+  .tz {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tz-panel {
+    position: static;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .tz-band {
+    grid-template-columns: var(--space-6) repeat(5, minmax(0, 1fr));
+    column-gap: var(--space-1);
+  }
+
+  .tz-termin {
+    left: 0;
+    right: 0;
+    padding: var(--space-1);
+  }
+
+  .tz-termin-zeit {
+    display: none;
+  }
+
+  .tz-termin-titel {
+    white-space: normal;
+    font-size: var(--text-xs);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tz-panel-inhalt {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .tz-panel-inhalt {
+  animation: none;
+}
+
 .heute-liste {
   list-style: none;
   display: flex;
@@ -19118,253 +19365,6 @@ html[data-bewegung="reduziert"] .bk-unter {
   margin-top: var(--space-12);
   padding-top: var(--space-6);
   border-top: 1px solid var(--linie-2);
-}
-
-/* Termine „Woche als Zeitband“ (Aufgabe 14): fünf Werktage 8 bis 20 Uhr, Jetzt-Linie, Seitenpanel */
-.tz {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: var(--space-8);
-  align-items: start;
-}
-
-.tz-band {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--space-8) repeat(5, minmax(0, 1fr));
-  column-gap: var(--space-2);
-}
-
-.tz-stunden {
-  position: relative;
-  grid-row: 1;
-  grid-column: 1;
-  margin-top: var(--space-10);
-  height: 520px;
-  font-size: var(--text-xs);
-  color: var(--text-3);
-}
-
-.tz-stunden span {
-  position: absolute;
-  inset: 0 0 auto;
-  transform: translateY(calc(var(--lage) * 520px - 50%));
-}
-
-.tz-tag {
-  grid-row: 1;
-  min-width: 0;
-}
-
-.tz-tag-kopf {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  height: var(--space-10);
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 550;
-  color: var(--text-2);
-}
-
-.tz-tag.heute .tz-tag-kopf {
-  color: var(--akzent-text);
-}
-
-.tz-spalte {
-  position: relative;
-  height: 520px;
-  border-radius: var(--radius-s);
-  background: var(--flaeche-2);
-  background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(520px / 6 - 1px), var(--linie) calc(520px / 6 - 1px), var(--linie) calc(520px / 6));
-}
-
-.tz-tag.heute .tz-spalte {
-  background-color: color-mix(in srgb, var(--akzent) 5%, var(--flaeche-2));
-}
-
-.tz-termin {
-  position: absolute;
-  left: var(--space-1);
-  right: var(--space-1);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
-  min-height: var(--space-6);
-  padding: var(--space-1) var(--space-2);
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--c) 18%, var(--flaeche));
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--dur-micro) var(--ease-out);
-}
-
-.tz-termin:hover {
-  background: color-mix(in srgb, var(--c) 26%, var(--flaeche));
-}
-
-.tz-termin[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--c) 32%, var(--flaeche));
-  box-shadow: inset 0 0 0 2px var(--c);
-}
-
-.tz-termin:focus-visible {
-  outline: 2px solid var(--fokus);
-  outline-offset: 2px;
-}
-
-.tz-termin.frist {
-  justify-content: center;
-  background: color-mix(in srgb, var(--akzent) 16%, var(--flaeche));
-}
-
-.tz-termin.frist .zahl {
-  color: var(--akzent-text);
-}
-
-.tz-termin.pruefung {
-  box-shadow: inset 0 0 0 1px var(--color-error);
-}
-
-.tz-termin-titel {
-  overflow: hidden;
-  font-size: var(--text-sm);
-  font-weight: 550;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tz-termin-zeit {
-  font-size: var(--text-xs);
-  color: var(--text-2);
-}
-
-.tz-jetzt {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 0;
-  transform: translateY(calc(var(--lage) * 520px));
-  pointer-events: none;
-}
-
-.tz-jetzt i {
-  position: absolute;
-  inset: -1px 0 auto;
-  height: 2px;
-  background: var(--akzent);
-}
-
-.tz-panel {
-  position: sticky;
-  top: var(--space-16);
-  padding-top: var(--space-10);
-}
-
-.tz-panel-inhalt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  animation: tz-panel-ein var(--dur-long) var(--ease-out) both;
-}
-
-.tz-panel-art {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--akzent-text);
-}
-
-.tz-panel-titel {
-  margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: 650;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.tz-panel-zeit,
-.tz-panel-ort {
-  margin: 0;
-  font-size: var(--text-md);
-  color: var(--text-2);
-}
-
-.tz-panel-dazu {
-  width: 100%;
-  margin: var(--space-3) 0;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--linie);
-  border-bottom: 1px solid var(--linie);
-}
-
-.tz-panel-dazu dt {
-  font-size: var(--text-sm);
-  color: var(--text-3);
-}
-
-.tz-panel-dazu dd {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-md);
-}
-
-.tz-panel-leer {
-  margin: 0;
-  color: var(--text-2);
-}
-
-@keyframes tz-panel-ein {
-  from {
-    opacity: 0;
-    transform: translateX(var(--space-3));
-  }
-}
-
-@media (max-width: 1100px) {
-  .tz {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tz-panel {
-    position: static;
-    padding-top: 0;
-  }
-}
-
-@media (max-width: 760px) {
-  .tz-band {
-    grid-template-columns: var(--space-6) repeat(5, minmax(0, 1fr));
-    column-gap: var(--space-1);
-  }
-
-  .tz-termin {
-    left: 0;
-    right: 0;
-    padding: var(--space-1);
-  }
-
-  .tz-termin-zeit {
-    display: none;
-  }
-
-  .tz-termin-titel {
-    white-space: normal;
-    font-size: var(--text-xs);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tz-panel-inhalt {
-    animation: none;
-  }
-}
-
-html[data-bewegung="reduziert"] .tz-panel-inhalt {
-  animation: none;
 }
 
 .bue-trenn {
