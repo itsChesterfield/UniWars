@@ -19120,6 +19120,117 @@ html[data-bewegung="reduziert"] .bk-unter {
   border-top: 1px solid var(--linie-2);
 }
 
+/* Transkription (Aufgabe 14): Wellenform beim Aufnehmen, „Wichtig“, Marken springen an ihren Absatz */
+.tra-welle {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--space-10);
+  overflow: hidden;
+}
+
+.tra-welle i {
+  flex: 0 0 3px;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--akzent);
+  opacity: 0.8;
+  transform-origin: 50% 50%;
+  transition: transform var(--dur-micro) linear;
+}
+
+.tra-laeuft-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tra-marken-live {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tra-marken-live li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--space-6);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--akzent) 14%, transparent);
+  color: var(--akzent-text);
+  font-size: var(--text-sm);
+}
+
+.tra-marken {
+  margin-bottom: var(--space-6);
+}
+
+.tra-marken ol {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linie);
+}
+
+.tra-marke {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--space-10);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.tra-marke:hover {
+  background: var(--hover);
+}
+
+.tra-marke:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.tra-marke .zahl {
+  flex: none;
+  color: var(--akzent-text);
+}
+
+.tra-marke-text {
+  overflow: hidden;
+  font-size: var(--text-md);
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tra-absatz.wichtig {
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--akzent) 8%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tra-welle i {
+    transition: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .tra-welle i {
+  transition: none;
+}
+
 .bue-trenn {
   height: 1px;
   margin-top: var(--space-10);

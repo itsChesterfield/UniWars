@@ -2,7 +2,10 @@
 
 import { positionLesen, positionMerken } from "@/lib/dateiablage/fortsetzen";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { MARKEN_PREFIX, absatzFuerMarke, markenLesen } from "@/lib/transkription/marken";
+import { angekommen } from "@/lib/bewegung/ablegen";
+import { bewegungReduziert } from "@/lib/personalisierung-store";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -47,6 +50,11 @@ const TEIL_TEXT: Record<TeilStatus, string> = {
   fehler: "Fehler",
 };
 
+const markenAbonnieren = (h: () => void) => {
+  window.addEventListener("storage", h);
+  return () => window.removeEventListener("storage", h);
+};
+
 export function TranskriptAnsicht({
   userId,
   transkript,
@@ -84,6 +92,22 @@ export function TranskriptAnsicht({
   const speicherTimer = useRef<number | null>(null);
   const absaetzeRef = useRef<Absatz[]>(startStand.absaetze);
   const absaetze = bearbeitet ?? stand.absaetze;
+  // Aufgabe 14: beim Aufnehmen markierte Stellen (im Browser gespeichert) springen an ihren Absatz
+  const markenRoh = useSyncExternalStore(
+    markenAbonnieren,
+    () => {
+      try {
+        return localStorage.getItem(`${MARKEN_PREFIX}${transkript.id}`);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const marken = markenLesen(markenRoh)
+    .sort((a, b) => a - b)
+    .map((s) => ({ s, absatz: absatzFuerMarke(absaetze, s) }));
+  const markiert = new Set(marken.map((m) => m.absatz));
 
   const status = gesamtStatus(stand.teile);
   const fertig = status === "fertig";
@@ -481,6 +505,37 @@ export function TranskriptAnsicht({
             </span>
           </div>
 
+          {marken.length > 0 && absaetze.length > 0 && (
+            <section className="tra-marken" aria-labelledby="tra-marken-titel">
+              <h2 id="tra-marken-titel" className="abschnitt-titel">
+                Deine Markierungen
+              </h2>
+              <ol>
+                {marken.map((m) => {
+                  const a = absaetze[m.absatz];
+                  return (
+                    <li key={m.s}>
+                      <button
+                        type="button"
+                        className="tra-marke"
+                        onClick={() => {
+                          if (!a) return;
+                          const el = document.querySelectorAll<HTMLElement>(".tra-absatz")[m.absatz];
+                          el?.scrollIntoView({ behavior: bewegungReduziert() ? "auto" : "smooth", block: "center" });
+                          angekommen(el ?? null);
+                          if (a.start !== null) void springen(a.teil, a.start, true);
+                        }}
+                      >
+                        <span className="zahl">{zeitText(m.s)}</span>
+                        <span className="tra-marke-text">{a ? a.text.slice(0, 90) : "Absatz nicht gefunden"}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
           {leer ? (
             <Zustand art="leer" icon="mikrofon" titel="In der Aufnahme wurde keine Sprache erkannt." region ebene={2} />
           ) : absaetze.length === 0 ? (
@@ -488,7 +543,7 @@ export function TranskriptAnsicht({
           ) : (
             <section className="tra-text" aria-label="Transkript">
               {absaetze.map((a, i) => (
-                <div key={i} className={`tra-absatz ${aktiv === i ? "aktiv" : ""}`}>
+                <div key={i} className={`tra-absatz ${aktiv === i ? "aktiv" : ""}${markiert.has(i) ? " wichtig" : ""}`}>
                   {a.start !== null ? (
                     <button
                       type="button"

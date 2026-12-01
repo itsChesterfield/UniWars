@@ -9,6 +9,7 @@ import type { FachOption } from "@/lib/fach-option";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { aufnahmeFormat, aufnahmeName, MAX_AUFNAHME_SEKUNDEN, TEIL_SEKUNDEN, zeitText } from "@/lib/transkription/transkript";
 import { Icon } from "@/components/nav-icon";
+import { MARKEN_PREFIX, wellePlus } from "@/lib/transkription/marken";
 
 type Phase = "bereit" | "laeuft" | "speichert";
 type Teil = { nr: number; sekunden: number; blob: Blob; status: "laedt" | "fertig" | "fehler"; anteil: number; dateiId?: string };
@@ -34,6 +35,11 @@ export function Aufnahme({ faecher }: { faecher: FachOption[]; verfuegbar: boole
   const [sprache, setSprache] = useState<"de" | "en">("de");
   const [sekunden, setSekunden] = useState(0);
   const [pegel, setPegel] = useState(0);
+  // Aufgabe 14: Wellenform der letzten Sekunden und markierte wichtige Stellen (Sekunden seit Beginn)
+  const [welle, setWelle] = useState<number[]>([]);
+  const [marken, setMarken] = useState<number[]>([]);
+  const markenRef = useRef<number[]>([]);
+  const welleTakt = useRef(0);
   const [teile, setTeile] = useState<Teil[]>([]);
   const [fehler, setFehler] = useState<string | null>(null);
 
@@ -130,6 +136,9 @@ export function Aufnahme({ faecher }: { faecher: FachOption[]; verfuegbar: boole
       return;
     }
     fachRef.current = fachId || null;
+    markenRef.current = [];
+    setMarken([]);
+    setWelle([]);
     teileRef.current = [];
     setTeile([]);
     uploads.current = Promise.resolve();
@@ -147,7 +156,14 @@ export function Aufnahme({ faecher }: { faecher: FachOption[]; verfuegbar: boole
         analyse.getByteTimeDomainData(werte);
         let summe = 0;
         for (const w of werte) summe += ((w - 128) / 128) ** 2;
-        setPegel(Math.min(1, Math.sqrt(summe / werte.length) * 3));
+        const p = Math.min(1, Math.sqrt(summe / werte.length) * 3);
+        setPegel(p);
+        // Wellenform etwa zehnmal pro Sekunde fortschreiben
+        const t = performance.now();
+        if (t - welleTakt.current > 100) {
+          welleTakt.current = t;
+          setWelle((w) => wellePlus(w, p));
+        }
         bild.current = requestAnimationFrame(zeichnen);
       };
       zeichnen();
@@ -216,8 +232,27 @@ export function Aufnahme({ faecher }: { faecher: FachOption[]; verfuegbar: boole
       setFehler(a && !a.ok ? a.fehler : "Speichern hat nicht geklappt. Bitte versuch es noch einmal.");
       return;
     }
+    if (markenRef.current.length) {
+      try {
+        localStorage.setItem(`${MARKEN_PREFIX}${a.daten.id}`, JSON.stringify(markenRef.current));
+      } catch {
+        // ohne Speicher gehen nur die Marken verloren, die Aufnahme nicht
+      }
+    }
     setPhase("bereit");
     router.push(`/transkription/${a.daten.id}`);
+  }
+
+  /** „Wichtig“: Stelle merken; doppelte Klicks innerhalb von 3 Sekunden zählen einmal */
+  function markieren() {
+    const s = start.current;
+    if (!s) return;
+    const jetzt = Math.round((Date.now() - s.zeit) / 1000);
+    const letzte = markenRef.current[markenRef.current.length - 1];
+    if (letzte !== undefined && jetzt - letzte < 3) return;
+    markenRef.current = [...markenRef.current, jetzt];
+    setMarken(markenRef.current);
+    track("aufnahme_markiert", { anzahl: markenRef.current.length });
   }
 
   function erneutHochladen() {
@@ -281,11 +316,22 @@ export function Aufnahme({ faecher }: { faecher: FachOption[]; verfuegbar: boole
             <div className="tra-pegel" role="meter" aria-label="Lautstärke" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pegel * 100)}>
               <span style={{ width: `${Math.round(pegel * 100)}%` }} />
             </div>
+            <div className="tra-welle" aria-hidden="true">
+              {welle.map((w, i) => (
+                <i key={i} style={{ transform: `scaleY(${Math.max(0.06, w)})` }} />
+              ))}
+            </div>
             {phase === "laeuft" ? (
-              <button type="button" className="knopf gefahr tra-stopp" onClick={() => void stoppen()}>
-                <Icon name="stopp" groesse={16} />
-                Stopp
-              </button>
+              <div className="tra-laeuft-knoepfe">
+                <button type="button" className="knopf neben tra-wichtig" onClick={markieren}>
+                  <Icon name="flagge" groesse={16} />
+                  Wichtig
+                </button>
+                <button type="button" className="knopf gefahr tra-stopp" onClick={() => void stoppen()}>
+                  <Icon name="stopp" groesse={16} />
+                  Stopp
+                </button>
+              </div>
             ) : (
               <p className="tra-info" aria-live="polite">
                 {fehlgeschlagen ? "Speichern unterbrochen." : `Aufnahme wird gespeichert … (${hochgeladen} von ${teile.length} Teilen)`}
@@ -294,6 +340,17 @@ export function Aufnahme({ faecher }: { faecher: FachOption[]; verfuegbar: boole
           </>
         )}
       </div>
+
+      {marken.length > 0 && (
+        <ol className="tra-marken-live" aria-label="Markierte Stellen">
+          {marken.map((m) => (
+            <li key={m} className="angekommen">
+              <Icon name="flagge" groesse={14} />
+              <span className="zahl">{zeitText(m)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       {fehler && (
         <div className="tra-fehler">
