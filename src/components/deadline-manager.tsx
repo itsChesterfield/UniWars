@@ -15,6 +15,7 @@ import { restMillisekunden, restzeitGross, absolutesDatum } from "@/lib/countdow
 import { DeadlineTeilen } from "@/components/deadline-teilen";
 import { DreiPunkteMenue, type MenuePunkt } from "@/components/hubs/drei-punkte-menue";
 import { Unteraufgaben, unteraufgabeAnlegen } from "@/components/unteraufgaben";
+import { useAblegenNachHaken } from "@/components/aufgaben-ablage";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import { Zustand } from "@/components/zustand";
 import { ErfassenKnopf } from "@/components/erfassen-knopf";
@@ -64,6 +65,7 @@ export function DeadlineManager({
   versteckeErstellen = false,
   userId,
   kopf,
+  ablegenNachHaken = false,
 }: {
   initialDeadlines: Deadline[];
   faecher: FachOption[];
@@ -72,7 +74,10 @@ export function DeadlineManager({
   userId?: string;
   /** Abschnittskopf mit der Zahl offener Deadlines (rollt beim Abhaken) */
   kopf?: (offen: number | null) => React.ReactNode;
+  /** Aufgabenseite (Aufgabe 14): Abgehaktes fliegt nach kurzer Pause nach „Heute geschafft“ */
+  ablegenNachHaken?: boolean;
 }) {
+  const ablage = useAblegenNachHaken(ablegenNachHaken);
   const { oeffne } = useAufgabenDetail();
 
   // Unteraufgaben werden unter ihrem Todo/ihrer Prüfung angezeigt – außer man ist
@@ -144,8 +149,18 @@ export function DeadlineManager({
     });
   }
 
-  function handleToggleErledigt(d: Deadline) {
+  function handleToggleErledigt(d: Deadline, zeile: Element | null = null) {
     const naechsterStatus = !d.erledigt;
+    const schluessel = `deadline-${d.id}`;
+    if (naechsterStatus) {
+      const fachName = faecher.find((f) => f.id === d.fach_id)?.name;
+      ablage.abgehakt(zeile, {
+        schluessel,
+        titel: d.titel,
+        meta: [fachName, "Abgabe"].filter(Boolean).join(", "),
+        wiederOeffnen: () => handleToggleErledigt({ ...d, erledigt: true }),
+      });
+    } else ablage.geoeffnet(schluessel);
     // Sofort abhaken (Bewegung: Kästchen füllt sich, Zeile tritt zurück); bei Fehler zurücknehmen
     const setzen = (erledigt: boolean) => setDeadlines((prev) => prev.map((x) => (x.id === d.id ? { ...x, erledigt } : x)));
     setzen(naechsterStatus);
@@ -208,7 +223,7 @@ export function DeadlineManager({
       )}
 
       <ul className="entry-list" {...listeProps}>
-        {folge.map((d) => {
+        {folge.filter((d) => !ablage.weg.has(`deadline-${d.id}`)).map((d) => {
           const dringend = istDringend(d);
           const fach = faecher.find((f) => f.id === d.fach_id);
           return (
@@ -220,7 +235,7 @@ export function DeadlineManager({
                 <input
                   type="checkbox"
                   checked={d.erledigt}
-                  onChange={() => handleToggleErledigt(d)}
+                  onChange={(e) => handleToggleErledigt(d, e.currentTarget.closest("li"))}
                   aria-label="Erledigt"
                 />
                 <div className="entry-info">
