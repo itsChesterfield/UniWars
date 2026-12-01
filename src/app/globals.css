@@ -1702,6 +1702,224 @@ html[data-bewegung="reduziert"] .meldung {
 }
 
 /* Kopf der Notenseite: Schnitt groß in Mono */
+/* Noten „Rechner an der Note“ (Aufgabe 14): Skala mit wandernder Gesamtnote, Regler an offenen Noten */
+.na {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-bottom: var(--space-10);
+}
+
+.na-kopf {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.na-kopf .abschnitt-titel {
+  margin: 0;
+}
+
+.na-kopf .abschnitt-info {
+  display: block;
+  margin-top: var(--space-1);
+  max-width: 52ch;
+}
+
+.na-wert {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--akzent-text);
+}
+
+.na-skala {
+  position: relative;
+  height: var(--space-10);
+}
+
+.na-skala-spur {
+  position: absolute;
+  inset: var(--space-2) 0 auto;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--linie-2);
+}
+
+/* Die Marke wandert über transform: das Laufband ist so breit wie die Skala und wird um die Lage verschoben */
+.na-skala-lauf {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-5);
+  transform: translateX(calc(var(--lage, 0) * 100%));
+  transition: transform var(--dur-spur) var(--ease-out);
+  pointer-events: none;
+}
+
+.na-skala-lauf i {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--space-2));
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--akzent);
+  box-shadow: 0 0 0 3px var(--flaeche);
+}
+
+.na-skala-lauf.ziel i {
+  left: -1px;
+  top: calc(-1 * var(--space-1));
+  width: 2px;
+  height: var(--space-6);
+  border-radius: 1px;
+  background: var(--text-2);
+  box-shadow: none;
+}
+
+.na-skala-zahlen {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.na-ziel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.na-satz {
+  margin: 0;
+  font-size: var(--text-lead);
+}
+
+.na-satz b {
+  color: var(--akzent-text);
+}
+
+.na-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linie);
+}
+
+.na-liste li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 4ch;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+.na-name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  font-size: var(--text-md);
+  font-weight: 550;
+  color: var(--text);
+}
+
+.na-name small {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.na-annahme {
+  text-align: right;
+  font-size: var(--text-lg);
+  color: var(--text-2);
+}
+
+.na-liste li.im-blick .na-annahme {
+  color: var(--akzent-text);
+}
+
+/* Eigener Regler statt Browser-Bauteil: Spur in Linienfarbe, Füllung im Akzent bis zur Annahme */
+.na-liste input[type="range"] {
+  width: 100%;
+  height: var(--space-6);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.na-liste input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--akzent) calc(var(--anteil, 0) * 100%), var(--linie-2) 0);
+}
+
+.na-liste input[type="range"]::-moz-range-track {
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--akzent) calc(var(--anteil, 0) * 100%), var(--linie-2) 0);
+}
+
+.na-liste input[type="range"]::-webkit-slider-thumb {
+  width: var(--space-5);
+  height: var(--space-5);
+  margin-top: calc(-1 * var(--space-2) - 0.5px);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--akzent);
+  box-shadow: 0 0 0 3px var(--flaeche);
+  appearance: none;
+}
+
+.na-liste input[type="range"]::-moz-range-thumb {
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--akzent);
+  box-shadow: 0 0 0 3px var(--flaeche);
+}
+
+.na-liste input[type="range"]:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .na-kopf {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .na-liste li {
+    grid-template-columns: minmax(0, 1fr) 4ch;
+  }
+
+  .na-liste input[type="range"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .na-skala-lauf {
+    transition: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .na-skala-lauf {
+  transition: none;
+}
+
 .noten-kopf {
   display: flex;
   align-items: baseline;
@@ -19118,224 +19336,6 @@ html[data-bewegung="reduziert"] .bk-unter {
   margin-top: var(--space-12);
   padding-top: var(--space-6);
   border-top: 1px solid var(--linie-2);
-}
-
-/* Noten „Rechner an der Note“ (Aufgabe 14): Skala mit wandernder Gesamtnote, Regler an offenen Noten */
-.na {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  margin-bottom: var(--space-10);
-}
-
-.na-kopf {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: var(--space-4);
-}
-
-.na-kopf .abschnitt-titel {
-  margin: 0;
-}
-
-.na-kopf .abschnitt-info {
-  display: block;
-  margin-top: var(--space-1);
-  max-width: 52ch;
-}
-
-.na-wert {
-  margin: 0;
-  font-size: var(--text-3xl);
-  font-weight: 600;
-  line-height: 1;
-  color: var(--akzent-text);
-}
-
-.na-skala {
-  position: relative;
-  height: var(--space-10);
-}
-
-.na-skala-spur {
-  position: absolute;
-  inset: var(--space-2) 0 auto;
-  height: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--linie-2);
-}
-
-/* Die Marke wandert über transform: das Laufband ist so breit wie die Skala und wird um die Lage verschoben */
-.na-skala-lauf {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--space-5);
-  transform: translateX(calc(var(--lage, 0) * 100%));
-  transition: transform var(--dur-spur) var(--ease-out);
-  pointer-events: none;
-}
-
-.na-skala-lauf i {
-  position: absolute;
-  top: 0;
-  left: calc(-1 * var(--space-2));
-  width: var(--space-4);
-  height: var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--akzent);
-  box-shadow: 0 0 0 3px var(--flaeche);
-}
-
-.na-skala-lauf.ziel i {
-  left: -1px;
-  top: calc(-1 * var(--space-1));
-  width: 2px;
-  height: var(--space-6);
-  border-radius: 1px;
-  background: var(--text-2);
-  box-shadow: none;
-}
-
-.na-skala-zahlen {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--text-xs);
-  color: var(--text-3);
-}
-
-.na-ziel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--text-2);
-}
-
-.na-satz {
-  margin: 0;
-  font-size: var(--text-lead);
-}
-
-.na-satz b {
-  color: var(--akzent-text);
-}
-
-.na-liste {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--linie);
-}
-
-.na-liste li {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 4ch;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--linie);
-}
-
-.na-name {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
-  font-size: var(--text-md);
-  font-weight: 550;
-  color: var(--text);
-}
-
-.na-name small {
-  font-size: var(--text-sm);
-  font-weight: 400;
-  color: var(--text-2);
-}
-
-.na-annahme {
-  text-align: right;
-  font-size: var(--text-lg);
-  color: var(--text-2);
-}
-
-.na-liste li.im-blick .na-annahme {
-  color: var(--akzent-text);
-}
-
-/* Eigener Regler statt Browser-Bauteil: Spur in Linienfarbe, Füllung im Akzent bis zur Annahme */
-.na-liste input[type="range"] {
-  width: 100%;
-  height: var(--space-6);
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  appearance: none;
-}
-
-.na-liste input[type="range"]::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--akzent) calc(var(--anteil, 0) * 100%), var(--linie-2) 0);
-}
-
-.na-liste input[type="range"]::-moz-range-track {
-  height: 3px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--akzent) calc(var(--anteil, 0) * 100%), var(--linie-2) 0);
-}
-
-.na-liste input[type="range"]::-webkit-slider-thumb {
-  width: var(--space-5);
-  height: var(--space-5);
-  margin-top: calc(-1 * var(--space-2) - 0.5px);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--akzent);
-  box-shadow: 0 0 0 3px var(--flaeche);
-  appearance: none;
-}
-
-.na-liste input[type="range"]::-moz-range-thumb {
-  width: var(--space-5);
-  height: var(--space-5);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--akzent);
-  box-shadow: 0 0 0 3px var(--flaeche);
-}
-
-.na-liste input[type="range"]:focus-visible {
-  outline: 2px solid var(--fokus);
-  outline-offset: 2px;
-}
-
-@media (max-width: 760px) {
-  .na-kopf {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .na-liste li {
-    grid-template-columns: minmax(0, 1fr) 4ch;
-  }
-
-  .na-liste input[type="range"] {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .na-skala-lauf {
-    transition: none;
-  }
-}
-
-html[data-bewegung="reduziert"] .na-skala-lauf {
-  transition: none;
 }
 
 .bue-trenn {
