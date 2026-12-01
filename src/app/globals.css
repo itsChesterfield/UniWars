@@ -11390,6 +11390,40 @@ html[data-bewegung="reduziert"][data-notch-richtung] .bereich-ein > .seitenkopf 
   align-items: start;
 }
 
+/* Notizen, Schreibmodus (Aufgabe 14): alles außer Titel und Text tritt zurück, nichts verschwindet.
+   Wer mit Maus oder Tastatur hinkommt, sieht es wieder voll. Nur opacity, Symbol- und Kopfleiste stehen still. */
+:is(.rail, .kopfleiste, .kontext, .notiz-editor-leiste > *, .notiz-editor .wz, .notiz-seite),
+html[data-schreibmodus="an"] :is(.bk, .notiz-reiter) {
+  transition: opacity var(--dur-long) var(--ease-out);
+}
+
+html[data-schreibmodus="an"] :is(.rail, .kopfleiste, .kontext, .bk, .notiz-reiter):not(:hover, :focus-within) {
+  opacity: 0.08;
+}
+
+html[data-schreibmodus="an"] .notiz-editor .wz:not(:hover, :focus-within) {
+  opacity: 0.2;
+}
+
+html[data-schreibmodus="an"] .notiz-seite:not(:hover, :focus-within) {
+  opacity: 0.35;
+}
+
+/* In der Leiste über dem Text tritt alles zurück außer dem Knopf selbst, damit man den Modus wiederfindet */
+html[data-schreibmodus="an"] .notiz-editor-leiste:not(:hover, :focus-within) > :not(.notiz-schreibmodus) {
+  opacity: 0.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.rail, .kopfleiste, .kontext, .bk, .notiz-reiter, .notiz-editor-leiste > *, .notiz-editor .wz, .notiz-seite) {
+    transition: none;
+  }
+}
+
+html[data-bewegung="reduziert"] :is(.rail, .kopfleiste, .kontext, .bk, .notiz-reiter, .notiz-editor-leiste > *, .notiz-editor .wz, .notiz-seite) {
+  transition: none;
+}
+
 .notiz-seite {
   position: sticky;
   top: var(--space-4);

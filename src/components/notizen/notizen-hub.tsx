@@ -618,6 +618,22 @@ function NotizEditor({
   const [editorVersion] = useState(0);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [gliederung, setGliederung] = useState<Ueberschrift[]>([]);
+  // Aufgabe 14: Schreibmodus. Alles außer Titel und Text tritt zurück; Escape oder der Knopf beendet ihn.
+  const [schreiben, setSchreiben] = useState(false);
+  useEffect(() => {
+    if (!schreiben) return;
+    const html = document.documentElement;
+    html.dataset.schreibmodus = "an";
+    const taste = (e: KeyboardEvent) => {
+      // Offene Menüs und Dialoge schließen zuerst, dann erst endet der Schreibmodus
+      if (e.key === "Escape" && !document.querySelector("dialog[open], .wz-feld")) setSchreiben(false);
+    };
+    window.addEventListener("keydown", taste);
+    return () => {
+      delete html.dataset.schreibmodus;
+      window.removeEventListener("keydown", taste);
+    };
+  }, [schreiben]);
   const { status, aendern } = useAutoSpeichern<{ titel: string; inhalt: string }>(async (aenderung) => {
     const ergebnis = await notizSpeichern(notiz.id, aenderung);
     onLokal({ geaendert_am: ergebnis.geaendertAm });
@@ -685,6 +701,16 @@ function NotizEditor({
           </select>
         </label>
         <SpeicherStatusAnzeige status={status} />
+        <button
+          type="button"
+          className="knopf leise klein notiz-schreibmodus"
+          aria-pressed={schreiben}
+          title={schreiben ? "Schreibmodus beenden (Esc)" : "Alles außer dem Text ausblenden"}
+          onClick={() => setSchreiben((s) => !s)}
+        >
+          <Icon name="stift" groesse={16} />
+          {schreiben ? "Schreibmodus an" : "Schreibmodus"}
+        </button>
         <button
           type="button"
           className="knopf leise klein nur-symbol"
