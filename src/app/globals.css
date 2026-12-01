@@ -3986,6 +3986,103 @@ kbd {
   background: var(--flug-farbe);
 }
 
+/* ==========================================================================
+   Aufgabe 14: zwei gemeinsame Bewegungen für alle Bereiche (DESIGN.md Abschnitt 7)
+   1. „Gold füllt sich“ = Fortschritt (components/bewegung/gold-fuellung.tsx)
+   2. „Es fliegt an seinen Platz“ = Ablegen und Erledigen (lib/bewegung/ablegen.ts)
+   Gleiche Dauer und Kurve überall. Reduzierte Bewegung: kein Weg, der neue Zustand steht sofort.
+   ========================================================================== */
+.gold-linie {
+  position: relative;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--linie);
+  overflow: hidden;
+}
+
+.gold-linie > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--akzent);
+  transform: scaleX(var(--wert, 0));
+  transform-origin: 0 50%;
+  transition: transform var(--dur-spur) var(--ease-out);
+}
+
+.gold-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.gold-ring > svg {
+  grid-area: 1 / 1;
+  transform: rotate(-90deg);
+}
+
+.gold-ring-spur {
+  fill: none;
+  stroke: var(--linie-2);
+}
+
+.gold-ring-wert {
+  fill: none;
+  stroke: var(--akzent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--dur-spur) var(--ease-out);
+}
+
+.gold-ring-mitte {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.bewegung-flug.ablegen {
+  transform-origin: 50% 50%;
+  overflow: hidden;
+}
+
+.bewegung-flug.ablegen > * {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Das Ziel nimmt an: kurzes Nicken, nur transform */
+.angekommen {
+  animation: angekommen var(--dur-long) var(--ease-out);
+}
+
+@keyframes angekommen {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-linie > i,
+  .gold-ring-wert {
+    transition: none;
+  }
+
+  .angekommen {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .gold-linie > i,
+html[data-bewegung="reduziert"] .gold-ring-wert {
+  transition: none;
+}
+
+html[data-bewegung="reduziert"] .angekommen {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kk-fach-linien i,
   .kk-ring-bogen,
