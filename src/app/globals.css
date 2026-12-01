@@ -5590,6 +5590,117 @@ dialog.dat-vorschau::backdrop {
   margin-bottom: var(--space-4);
 }
 
+/* Literatur „Quelle einwerfen“ (Aufgabe 14): Felder füllen sich nacheinander, Zitat kopierbereit */
+.lit-einwerfen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
+}
+
+.lit-einwerfen-zeile {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 720px;
+}
+
+.lit-einwerfen-zeile .lit-suche {
+  flex: 1;
+  min-width: 0;
+}
+
+.lit-einwerfen-karte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 720px;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  box-shadow: inset 0 0 0 1px var(--linie);
+}
+
+.lit-einwerfen-karte dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.lit-einwerfen-karte dl div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: var(--space-4);
+  font-size: var(--text-md);
+}
+
+.lit-einwerfen-karte dt {
+  color: var(--text-3);
+}
+
+.lit-einwerfen-karte dd {
+  margin: 0;
+  color: var(--text-3);
+}
+
+.lit-einwerfen-karte dl div.voll dd {
+  color: var(--text);
+  animation: lit-feld-ein var(--dur-long) var(--ease-out) calc(var(--i, 0) * 160ms) both;
+}
+
+.lit-einwerfen-zitat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--linie);
+  animation: lit-feld-ein var(--dur-long) var(--ease-out) calc(var(--i, 0) * 160ms) both;
+}
+
+.lit-einwerfen-zitat p {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.lit-einwerfen-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@keyframes lit-feld-ein {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
+}
+
+@media (max-width: 760px) {
+  .lit-einwerfen-zeile {
+    flex-direction: column;
+  }
+
+  .lit-einwerfen-zeile .lit-suche {
+    flex: none;
+  }
+
+  .lit-einwerfen-karte dl div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lit-einwerfen-karte dl div.voll dd,
+  .lit-einwerfen-zitat {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] :is(.lit-einwerfen-karte dl div.voll dd, .lit-einwerfen-zitat) {
+  animation: none;
+}
+
 .lit-suche {
   flex: 1 1 240px;
   max-width: 400px;
@@ -19118,117 +19229,6 @@ html[data-bewegung="reduziert"] .bk-unter {
   margin-top: var(--space-12);
   padding-top: var(--space-6);
   border-top: 1px solid var(--linie-2);
-}
-
-/* Literatur „Quelle einwerfen“ (Aufgabe 14): Felder füllen sich nacheinander, Zitat kopierbereit */
-.lit-einwerfen {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-8);
-}
-
-.lit-einwerfen-zeile {
-  display: flex;
-  gap: var(--space-2);
-  max-width: 720px;
-}
-
-.lit-einwerfen-zeile .lit-suche {
-  flex: 1;
-  min-width: 0;
-}
-
-.lit-einwerfen-karte {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 720px;
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-l);
-  background: var(--flaeche-2);
-  box-shadow: inset 0 0 0 1px var(--linie);
-}
-
-.lit-einwerfen-karte dl {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.lit-einwerfen-karte dl div {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: var(--space-4);
-  font-size: var(--text-md);
-}
-
-.lit-einwerfen-karte dt {
-  color: var(--text-3);
-}
-
-.lit-einwerfen-karte dd {
-  margin: 0;
-  color: var(--text-3);
-}
-
-.lit-einwerfen-karte dl div.voll dd {
-  color: var(--text);
-  animation: lit-feld-ein var(--dur-long) var(--ease-out) calc(var(--i, 0) * 160ms) both;
-}
-
-.lit-einwerfen-zitat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--linie);
-  animation: lit-feld-ein var(--dur-long) var(--ease-out) calc(var(--i, 0) * 160ms) both;
-}
-
-.lit-einwerfen-zitat p {
-  margin: 0;
-  font-size: var(--text-md);
-  line-height: 1.5;
-}
-
-.lit-einwerfen-knoepfe {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-@keyframes lit-feld-ein {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-1));
-  }
-}
-
-@media (max-width: 760px) {
-  .lit-einwerfen-zeile {
-    flex-direction: column;
-  }
-
-  .lit-einwerfen-zeile .lit-suche {
-    flex: none;
-  }
-
-  .lit-einwerfen-karte dl div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lit-einwerfen-karte dl div.voll dd,
-  .lit-einwerfen-zitat {
-    animation: none;
-  }
-}
-
-html[data-bewegung="reduziert"] :is(.lit-einwerfen-karte dl div.voll dd, .lit-einwerfen-zitat) {
-  animation: none;
 }
 
 .bue-trenn {
