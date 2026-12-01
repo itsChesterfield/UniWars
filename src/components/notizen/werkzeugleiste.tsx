@@ -16,14 +16,15 @@ const EINGEKLAPPT_SCHLUESSEL = "uniwars-notiz-leiste-zu";
 const SCHRIFTFARBEN = ["#1f2937", "#6b7280", "#b91c1c", "#c2410c", "#a16207", "#15803d", "#0369a1", "#1d4ed8", "#7e22ce", "#be185d"];
 const MARKERFARBEN = ["#fef08a", "#bbf7d0", "#bae6fd", "#fbcfe8", "#fed7aa", "#ddd6fe", "#e5e7eb"];
 const SCHRIFTGROESSEN = [
-  { wert: "", name: "Normal" },
+  // Selbsterklärende Grundwerte statt „Standard, Standard, Normal“ nebeneinander (Testbefund 1.12.)
+  { wert: "", name: "Normale Größe" },
   { wert: "0.8em", name: "Klein" },
   { wert: "1.2em", name: "Groß" },
   { wert: "1.5em", name: "Sehr groß" },
   { wert: "2em", name: "Riesig" },
 ];
 const SCHRIFTARTEN = [
-  { wert: "", name: "Standard" },
+  { wert: "", name: "Standardschrift" },
   { wert: "Georgia, serif", name: "Serif" },
   { wert: "ui-monospace, monospace", name: "Monospace" },
   { wert: "'Comic Sans MS', 'Comic Neue', cursive", name: "Handschrift" },
@@ -31,7 +32,7 @@ const SCHRIFTARTEN = [
 
 type Absatz = "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "zitat" | "code";
 const ABSATZFORMATE: { wert: Absatz; name: string }[] = [
-  { wert: "p", name: "Standard" },
+  { wert: "p", name: "Fließtext" },
   { wert: "h1", name: "Überschrift 1" },
   { wert: "h2", name: "Überschrift 2" },
   { wert: "h3", name: "Überschrift 3" },
