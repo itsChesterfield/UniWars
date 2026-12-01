@@ -39,6 +39,8 @@ import type { FachVorschlag } from "@/lib/work-station/kontext";
 import type { FachOption } from "@/lib/fach-option";
 import { track } from "@/lib/analytics";
 import { Bereichskopf } from "@/components/hubs/bereichskopf";
+import { ablegen } from "@/lib/bewegung/ablegen";
+import { rundenLesen, rundenMeta, rundenSchluessel, type ZielErgebnis, type ZielRunde } from "@/lib/work-station/runden";
 
 export type TagesEintrag = { fachId: string | null; name: string; farbe: string | null; minuten: number };
 
@@ -98,6 +100,39 @@ const hilfeLesen = () => {
   }
 };
 
+/** Runden des Tages mit Ziel (nur in diesem Browser, bis die Datenbank sie speichert) */
+const RUNDEN_EVENT = "universe-ws-runden";
+const rundenAbonnieren = (h: () => void) => {
+  window.addEventListener(RUNDEN_EVENT, h);
+  window.addEventListener("storage", h);
+  return () => {
+    window.removeEventListener(RUNDEN_EVENT, h);
+    window.removeEventListener("storage", h);
+  };
+};
+const rundenRoh = () => {
+  try {
+    return localStorage.getItem(rundenSchluessel(new Date()));
+  } catch {
+    return null;
+  }
+};
+function rundeSpeichern(runde: ZielRunde) {
+  try {
+    const schluessel = rundenSchluessel(new Date(runde.um));
+    localStorage.setItem(schluessel, JSON.stringify([...rundenLesen(localStorage.getItem(schluessel)), runde]));
+  } catch {
+    // ohne Speicher bleibt nur die Lernzeit
+  }
+  window.dispatchEvent(new Event(RUNDEN_EVENT));
+}
+
+const ZIEL_ANTWORTEN: { ergebnis: ZielErgebnis; text: string; klasse: string }[] = [
+  { ergebnis: "ja", text: "Ja", klasse: "knopf haupt" },
+  { ergebnis: "teilweise", text: "Teilweise", klasse: "knopf neben" },
+  { ergebnis: "nein", text: "Noch nicht", klasse: "knopf leise" },
+];
+
 const RADIUS = 108;
 const UMFANG = 2 * Math.PI * RADIUS;
 
@@ -142,6 +177,10 @@ export function WorkStation({
   const zug = useRef<{ winkel: number; roh: number } | null>(null);
   const speicherTimer = useRef<number | null>(null);
   const raumWahl = useFokusraum();
+  const zielFrageRef = useRef<HTMLElement>(null);
+  const rundenZielRef = useRef<HTMLHeadingElement>(null);
+  const rundenRohWert = useSyncExternalStore(rundenAbonnieren, rundenRoh, () => null);
+  const runden = rundenLesen(rundenRohWert);
 
   // „Fokus starten“ aus dem Aufgaben-Detail: Aufgabe übernehmen, mit den eigenen Einstellungen
   useEffect(() => {
@@ -219,6 +258,21 @@ export function WorkStation({
     timerSchreiben({ ...zustand, fachId: fachId || null });
   }
 
+  function zielSetzen(ziel: string) {
+    timerSchreiben({ ...(timerLesen() ?? zustand), ziel: ziel.slice(0, 200) });
+  }
+
+  /** „Hast du geschafft …?“: die Antwort fliegt in die Liste „Heute“ (Bewegung „Es fliegt an seinen Platz“) */
+  async function zielAntworten(ergebnis: ZielErgebnis) {
+    const frage = zustand.zielFrage;
+    if (!frage) return;
+    track("fokus_ziel_antwort", { ergebnis });
+    const flug = ablegen(zielFrageRef.current, rundenZielRef.current);
+    timerSchreiben({ ...(timerLesen() ?? zustand), zielFrage: null });
+    await flug;
+    rundeSpeichern({ ziel: frage.ziel, fachId: frage.fachId, minuten: frage.minuten, ergebnis, um: Date.now() });
+  }
+
   function aufgabeWaehlen(wert: string) {
     const a = aufgaben.find((x) => `${x.typ}:${x.id}` === wert);
     // Fach der Aufgabe übernehmen, damit die Lernzeit beim richtigen Fach landet
@@ -294,6 +348,9 @@ export function WorkStation({
   const gesamtHeute = heute.reduce((s, e) => s + e.minuten, 0);
   const maxMinuten = Math.max(1, ...heute.map((e) => e.minuten));
   const unberuehrt = !zustand.laeuft && rest === zustand.dauerMs;
+  // Während einer laufenden Fokus-Runde tritt alles außer dem Timer zurück
+  const imFokus = zustand.laeuft && zustand.modus === "fokus";
+  const fachName = (id: string | null) => faecher.find((f) => f.id === id)?.name ?? null;
 
   return (
     <>
@@ -320,7 +377,7 @@ export function WorkStation({
         />
       )}
 
-      <div className="ws-raster">
+      <div className="ws-raster" data-fokus={imFokus ? "an" : undefined}>
         {/* Design-Update 1.12.: Einstellen rechts als ruhige Spalte, gleich breite Felder mit Beschriftung darüber */}
         <section className="ws-sitzung" aria-labelledby="ws-sitzung-titel">
           <div className="abschnitt-kopf">
@@ -333,6 +390,16 @@ export function WorkStation({
               Dauer und Runden
             </button>
           </div>
+          <label className="ws-feld">
+            <span>Was schaffst du in dieser Runde?</span>
+            <input
+              type="text"
+              value={zustand.ziel ?? ""}
+              maxLength={200}
+              placeholder="Zum Beispiel Kapitel 3 bis Seite 48 lesen"
+              onChange={(e) => zielSetzen(e.target.value)}
+            />
+          </label>
           <label className="ws-feld">
             <span>Woran arbeitest du?</span>
             <select value={gewaehlt ? `${gewaehlt.typ}:${gewaehlt.id}` : ""} onChange={(e) => aufgabeWaehlen(e.target.value)}>
@@ -446,8 +513,29 @@ export function WorkStation({
             </div>
           </div>
 
+          {zustand.ziel?.trim() && zustand.modus === "fokus" && (
+            <p className="ws-ziel-anzeige">
+              <span>Ziel</span> {zustand.ziel.trim()}
+            </p>
+          )}
+
+          {zustand.zielFrage && (
+            <section ref={zielFrageRef} className="ws-zielfrage" aria-labelledby="ws-zielfrage-titel">
+              <h2 id="ws-zielfrage-titel">Hast du geschafft, was du dir vorgenommen hast?</h2>
+              <p>{zustand.zielFrage.ziel}</p>
+              <div className="ws-zielfrage-knoepfe">
+                {ZIEL_ANTWORTEN.map((a) => (
+                  <button key={a.ergebnis} type="button" className={a.klasse} onClick={() => void zielAntworten(a.ergebnis)}>
+                    {a.text}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           <div className="ws-knoepfe">
-            <button type="button" className="knopf haupt ws-haupt" onClick={startPause}>
+            {/* Ein Hauptknopf je Bildschirm: solange die Rückfrage offen ist, gehört er ihr */}
+            <button type="button" className={`knopf ${zustand.zielFrage ? "neben" : "haupt"} ws-haupt`} onClick={startPause}>
               <Icon name={zustand.laeuft ? "pause" : "abspielen"} groesse={16} />
               {zustand.laeuft ? "Pause" : unberuehrt ? "Start" : "Weiter"}
             </button>
@@ -476,10 +564,21 @@ export function WorkStation({
         {/* Die Summe steht schon groß im Kopf: hier nur die Verteilung, alles in Minuten wie oben (Testbefund 6) */}
         <section className="ws-heute" aria-labelledby="ws-heute-titel">
           <div className="abschnitt-kopf">
-            <h2 id="ws-heute-titel" className="abschnitt-titel">
-              Heute nach Fach
+            <h2 id="ws-heute-titel" ref={rundenZielRef} className="abschnitt-titel">
+              Heute
             </h2>
           </div>
+          {runden.length > 0 && (
+            <ul className="ws-runden" aria-label="Runden mit Ziel">
+              {runden.map((r) => (
+                <li key={r.um} data-ergebnis={r.ergebnis}>
+                  <span className="ws-runden-marke" aria-hidden />
+                  <span className="ws-runden-ziel">{r.ziel}</span>
+                  <span className="ws-runden-meta">{rundenMeta(r, fachName(r.fachId))}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {heuteFehler ? (
             <Zustand
               art="fehler"
