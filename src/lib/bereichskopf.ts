@@ -6,7 +6,10 @@ import { alsNaechstes, kuerzen, uhrAus, wannKurz, woche } from "./hub-buehne.ts"
 import { berlinDatum, berlinUhrzeit } from "./zeit.ts";
 import { wochenTage } from "./hub-texte.ts";
 
-export type Kopf = { zahl: number | string | null; einheit: string; lage: { text: string; betont: string[] } | null };
+export type Kopf = { zahl: number | string | null; einheit: string; lage: { text: string; betont: string[]; href?: string } | null };
+
+/** Ab so vielen Einträgen lohnt „Zuletzt bearbeitet“ im Kopf; darunter steht derselbe Eintrag ohnehin oben in der Liste */
+export const ZULETZT_AB = 4;
 
 type Deadline = Parameters<typeof alsNaechstes>[0]["deadlines"][number];
 type Todo = Parameters<typeof alsNaechstes>[0]["todos"][number];
@@ -70,13 +73,19 @@ export function kopfFortschritt(streak: number, minutenWoche: number): Kopf {
 }
 
 /** Listen-Bereiche (Notizen, Dokumente, Tabellen …): Anzahl und das zuletzt Bearbeitete */
-export function kopfListe(eintraege: { titel: string | null; geaendert: string | null }[], ohneTitel: string, einheit: [string, string]): Kopf {
+export function kopfListe(
+  eintraege: { titel: string | null; geaendert: string | null; href?: string }[],
+  ohneTitel: string,
+  einheit: [string, string],
+): Kopf {
   const neuester = [...eintraege].filter((e) => e.geaendert).sort((a, b) => (b.geaendert as string).localeCompare(a.geaendert as string))[0];
   // Keine große Zahl: „1 Tabelle“ sagt nichts (Aufgabe 4, A1). Groß steht dann der Name des Bereichs.
+  // „Zuletzt bearbeitet“ erst ab ZULETZT_AB Einträgen und dann als Link (Testbefund 1.12.: stand sonst über demselben Eintrag)
+  const lage = neuester && eintraege.length >= ZULETZT_AB ? mitName("Zuletzt bearbeitet:", neuester.titel?.trim() || ohneTitel) : null;
   return {
     zahl: null,
     einheit: eintraege.length === 1 ? einheit[0] : einheit[1],
-    lage: neuester ? mitName("Zuletzt bearbeitet:", neuester.titel?.trim() || ohneTitel) : null,
+    lage: lage && neuester?.href ? { ...lage, href: neuester.href } : lage,
   };
 }
 
@@ -94,8 +103,9 @@ export function kartenLage(stapel: { name: string; faellig: number }[]): { text:
 }
 
 /** PDF Reader: zuletzt gelesenes PDF mit Seite */
-export function pdfLage(zuletzt: { name: string; letzteSeite: number | null } | undefined): { text: string; betont: string[] } | null {
+export function pdfLage(zuletzt: { id?: string; name: string; letzteSeite: number | null } | undefined): { text: string; betont: string[]; href?: string } | null {
   if (!zuletzt) return null;
   const name = zuletzt.name.replace(/\.pdf$/i, "");
-  return zuletzt.letzteSeite && zuletzt.letzteSeite > 1 ? mitName("Weiterlesen:", name, `, Seite ${zuletzt.letzteSeite}.`) : mitName("Zuletzt geöffnet:", name);
+  const satz = zuletzt.letzteSeite && zuletzt.letzteSeite > 1 ? mitName("Weiterlesen:", name, `, Seite ${zuletzt.letzteSeite}.`) : mitName("Zuletzt geöffnet:", name);
+  return zuletzt.id ? { ...satz, href: `/pdf-reader/${zuletzt.id}` } : satz;
 }

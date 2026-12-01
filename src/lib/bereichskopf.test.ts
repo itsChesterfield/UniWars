@@ -42,11 +42,13 @@ test("Fortschritt: Serie und Lernzeit der Woche", () => {
   assert.equal(kopfFortschritt(1, 0).einheit, "Tag in Folge");
 });
 
-test("Liste: keine Anzahl, zuletzt Bearbeitetes, ohne Titel mit Ersatz", () => {
+test("Liste: keine Anzahl, zuletzt Bearbeitetes als Link, ohne Titel mit Ersatz", () => {
   const k = kopfListe(
     [
-      { titel: "Alt", geaendert: "2026-11-01T10:00:00Z" },
-      { titel: "", geaendert: "2026-11-18T10:00:00Z" },
+      { titel: "Alt", geaendert: "2026-11-01T10:00:00Z", href: "/a" },
+      { titel: "", geaendert: "2026-11-18T10:00:00Z", href: "/b" },
+      { titel: "C", geaendert: "2026-11-02T10:00:00Z" },
+      { titel: "D", geaendert: "2026-11-03T10:00:00Z" },
     ],
     "Unbenannt",
     ["Dokument", "Dokumente"],
@@ -54,7 +56,13 @@ test("Liste: keine Anzahl, zuletzt Bearbeitetes, ohne Titel mit Ersatz", () => {
   assert.equal(k.zahl, null);
   assert.equal(k.einheit, "Dokumente");
   assert.equal(k.lage?.text, "Zuletzt bearbeitet: Unbenannt.");
+  assert.equal(k.lage?.href, "/b");
   assert.equal(kopfListe([], "x", ["Dokument", "Dokumente"]).lage, null);
+});
+
+test("Liste: unter vier Einträgen kein Zuletzt-Satz (der Eintrag steht oben in der Liste)", () => {
+  const drei = [1, 2, 3].map((i) => ({ titel: `T${i}`, geaendert: `2026-11-0${i}T10:00:00Z` }));
+  assert.equal(kopfListe(drei, "x", ["Dokument", "Dokumente"]).lage, null);
 });
 
 test("Lernminuten: nur die laufende Woche zählt", () => {

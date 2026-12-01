@@ -95,6 +95,19 @@ export function NotizenHub({
   const [vorlagenOffen, setVorlagenOffen] = useState(false);
 
   const tabs = tabsLesen(useBrowserWert(TABS_SCHLUESSEL, "[]")).filter((id) => notizen.some((n) => n.id === id));
+
+  // Am Laptop gleich die zuletzt bearbeitete Notiz zeigen statt einer leeren Fläche (Testbefund 1.12.).
+  // Nur einmal beim Öffnen des Bereichs: wer alle Tabs schließt, sieht danach bewusst die leere Fläche.
+  const automatischGeoeffnet = useRef(false);
+  useEffect(() => {
+    if (automatischGeoeffnet.current) return;
+    automatischGeoeffnet.current = true;
+    if (auswahlId || notizen.length === 0 || !window.matchMedia("(min-width: 761px)").matches) return;
+    const neueste = [...notizen].sort((a, b) => b.geaendert_am.localeCompare(a.geaendert_am))[0];
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("id", neueste.id);
+    router.replace(`${pfad}?${params.toString()}`, { scroll: false });
+  }, [auswahlId, notizen, pfad, router, searchParams]);
   const listeOffen = useBrowserWert(LISTE_SCHLUESSEL, "0") === "1";
   const listeUmschalten = () => browserWertSchreiben(LISTE_SCHLUESSEL, listeOffen ? null : "1");
 
@@ -271,7 +284,7 @@ export function NotizenHub({
       <Bereichskopf
         titel="Notizen"
         untertitel="Mitschriften mit Formatierungen wie in Word und Verlinkungen zwischen Notizen und PDFs."
-        {...(notizen.length ? kopfListe(notizen.map((n) => ({ titel: n.titel, geaendert: n.geaendert_am })), "Unbenannte Notiz", ["Notiz", "Notizen"]) : {})}
+        {...(notizen.length ? kopfListe(notizen.map((n) => ({ titel: n.titel, geaendert: n.geaendert_am, href: `/notizen?id=${n.id}` })), "Unbenannte Notiz", ["Notiz", "Notizen"]) : {})}
         aktionen={notizen.length > 0 && (
           <>
             {/* Ein Knopf statt drei: Vorlage und Suche im Menü daneben (Aufgabe 4, B7) */}

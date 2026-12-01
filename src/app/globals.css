@@ -3668,6 +3668,22 @@ kbd {
   color: var(--text-2);
 }
 
+/* Mit Tastatur der Hinweis auf Strg+J, auf Touch-Geräten stattdessen ein Knopf */
+.knopf.kk-erklaeren {
+  display: none;
+  align-self: center;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .kk-tipp-tastatur {
+    display: none;
+  }
+
+  .knopf.kk-erklaeren {
+    display: inline-flex;
+  }
+}
+
 /* Vier Bewertungen (Spaced Repetition): Pillen, nur „Gut“ im Akzent, die anderen neutral */
 .kk-antworten {
   display: grid;
@@ -18619,6 +18635,32 @@ html:has(.buehne-strecke.buehne) {
   line-height: 1.15;
   letter-spacing: -0.03em;
   overflow-wrap: break-word;
+}
+
+/* Lage-Satz als Link (Zuletzt bearbeitet, Weiterlesen): sieht aus wie der Satz, Pfeil zeigt, dass er öffnet */
+.bk-lage-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-s);
+}
+
+/* Der Pfeil hängt im letzten Wort (überlauf versteckt), darum ohne Bewegung; Hover unterstreicht */
+.bk-lage-link svg {
+  margin-left: var(--space-2);
+  vertical-align: -0.1em;
+  color: var(--akzent-text);
+}
+
+.bk-lage-link:hover .steig-wort,
+.bk-lage-link:focus-visible .steig-wort {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.15em;
+}
+
+.bk-lage-link:focus-visible {
+  outline: 2px solid var(--akzent);
+  outline-offset: var(--space-1);
 }
 
 .bk-unter {

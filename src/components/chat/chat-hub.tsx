@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Bereichskopf, kurzTitel } from "@/components/hubs/bereichskopf";
@@ -114,6 +114,17 @@ export function ChatHub({
 
   const ungelesen = chats.reduce((summe, c) => summe + (c.ungelesen ?? 0), 0);
   const zuletzt = chats.length ? [...chats].sort((x, y) => y.letzte_nachricht_am.localeCompare(x.letzte_nachricht_am))[0] : null;
+
+  // Am Laptop gleich den letzten Chat zeigen statt „Wähle links einen Chat aus“ (Testbefund 1.12.), nur beim Öffnen
+  const automatischGeoeffnet = useRef(false);
+  useEffect(() => {
+    if (automatischGeoeffnet.current) return;
+    automatischGeoeffnet.current = true;
+    if (aktivId || !zuletzt || !window.matchMedia("(min-width: 761px)").matches) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("c", zuletzt.chat_id);
+    router.replace(`${pfad}?${params.toString()}`, { scroll: false });
+  }, [aktivId, zuletzt, pfad, router, searchParams]);
   const chatName = (c: Uebersicht) => (c.typ === "DIREKT" ? `@${c.name}` : (c.name ?? "Gruppe"));
 
   const knoepfe = (
@@ -136,9 +147,14 @@ export function ChatHub({
         untertitel="Absprachen mit Kommilitonen, vor allem für Gruppenarbeiten."
         {...(zuletzt
           ? {
-              zahl: ungelesen,
-              einheit: "ungelesen",
-              lage: { text: `Zuletzt: ${kurzTitel(chatName(zuletzt), 36)}.`, betont: kurzTitel(chatName(zuletzt), 36).split(" ") },
+              // Große Zahl nur, wenn etwas ungelesen ist; „0 ungelesen“ sagt nichts (Aufgabe 4, A1)
+              ...(ungelesen > 0 ? { zahl: ungelesen, einheit: "ungelesen" } : {}),
+              // „Zuletzt mit lena.“ statt „Zuletzt: @lena.“ (las sich wie ein Benutzername mit Punkt), als Link zum Chat
+              lage: {
+                text: `${zuletzt.typ === "DIREKT" ? "Zuletzt mit" : "Zuletzt in"} ${kurzTitel(zuletzt.name ?? "Gruppe", 36)}.`,
+                betont: kurzTitel(zuletzt.name ?? "Gruppe", 36).split(" "),
+                href: `${pfad}?c=${zuletzt.chat_id}`,
+              },
             }
           : {})}
         aktionen={chats.length > 0 ? knoepfe : undefined}
