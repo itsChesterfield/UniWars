@@ -19255,6 +19255,95 @@ html[data-bewegung="reduziert"] .bk-unter {
   border-top: 1px solid var(--linie-2);
 }
 
+/* Tagesbogen (Aufgabe 14): Goldlinie statt Trennlinie, Abendansicht wenn alles erledigt ist */
+.bue-tageslinie {
+  margin-top: var(--space-12);
+}
+
+.bue-liste.mit-linie {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.bue-abend {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+  max-width: 760px;
+  margin-top: var(--space-12);
+  animation: bue-abend-ein var(--dur-spur) var(--ease-out) both;
+}
+
+.bue-abend-marke {
+  margin: 0;
+  font-size: var(--text-md);
+  color: var(--akzent-text);
+}
+
+.bue-abend-titel {
+  margin: calc(-1 * var(--space-4)) 0 0;
+  font-size: var(--text-buehne);
+  font-weight: 650;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.bue-abend-morgen {
+  max-width: 560px;
+  margin: 0;
+  font-size: var(--text-lead);
+  color: var(--text-2);
+}
+
+.bue-abend-morgen b {
+  font-weight: 550;
+  color: var(--text);
+}
+
+.bue-abend-zahlen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  margin: 0;
+  border-top: 1px solid var(--linie);
+}
+
+.bue-abend-zahlen div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-1);
+  padding: var(--space-5) 0;
+}
+
+.bue-abend-zahlen dt {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+.bue-abend-zahlen dd {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+}
+
+@keyframes bue-abend-ein {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bue-abend {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .bue-abend {
+  animation: none;
+}
+
 .bue-trenn {
   height: 1px;
   margin-top: var(--space-10);
