@@ -35,8 +35,15 @@ export function GoldRing({
   className,
   groesse = 48,
   staerke = 3,
+  einfuellen = false,
   children,
-}: Gemeinsam & { groesse?: number; staerke?: number; children?: React.ReactNode }) {
+}: Gemeinsam & {
+  groesse?: number;
+  staerke?: number;
+  /** Beim ersten Erscheinen von leer bis zum Wert füllen (sonst nur bei Änderungen) */
+  einfuellen?: boolean;
+  children?: React.ReactNode;
+}) {
   const w = begrenzen(wert);
   const r = (groesse - staerke) / 2;
   const umfang = 2 * Math.PI * r;
@@ -49,7 +56,8 @@ export function GoldRing({
       <svg width={groesse} height={groesse} viewBox={`0 0 ${groesse} ${groesse}`} aria-hidden="true">
         <circle className="gold-ring-spur" cx={groesse / 2} cy={groesse / 2} r={r} strokeWidth={staerke} />
         <circle
-          className="gold-ring-wert"
+          className={`gold-ring-wert${einfuellen ? " einfuellen" : ""}`}
+          style={{ "--umfang": umfang } as React.CSSProperties}
           cx={groesse / 2}
           cy={groesse / 2}
           r={r}
