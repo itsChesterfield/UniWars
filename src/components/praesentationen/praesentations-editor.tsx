@@ -17,7 +17,11 @@ import {
   MAX_FOLIEN,
   duplizieren,
   neueFolie,
+  probeStand,
   verschieben,
+  zeitLesen,
+  zeitText,
+  ZU_LANG,
   type Design,
   type Folie,
   type Layout,
@@ -27,6 +31,7 @@ import { fehlerMelden, track } from "@/lib/analytics";
 import { SpeicherStatusAnzeige } from "@/components/bewegung/speicher-status";
 import { inDenPapierkorb, rueckfrage } from "@/components/rueckfrage";
 import { meldung } from "@/components/meldung";
+import { GoldLinie } from "@/components/bewegung/gold-fuellung";
 
 type Aenderung = { titel: string; design: Design; folien: Folie[] };
 
@@ -74,6 +79,9 @@ export function PraesentationsEditor({
   const [ziel, setZiel] = useState<number | null>(null);
   const [bildFuer, setBildFuer] = useState<string | null>(null);
   const [praesentieren, setPraesentieren] = useState<number | null>(null);
+  // Aufgabe 14: Probelauf mit Zeit pro Folie, danach die Zeitplan-Tabelle
+  const [probelauf, setProbelauf] = useState(false);
+  const [zeitplan, setZeitplan] = useState(false);
   const { status, aendern } = useAutoSpeichern<Aenderung>((a) => praesentationSpeichern(id, a));
 
   const aktivIndex = Math.max(0, folien.findIndex((f) => f.id === aktivId));
@@ -202,8 +210,18 @@ export function PraesentationsEditor({
           </select>
           <button
             type="button"
+            className="knopf neben klein"
+            aria-pressed={zeitplan}
+            onClick={() => setZeitplan((z) => !z)}
+          >
+            <Icon name="uhr" groesse={16} />
+            Zeitplan
+          </button>
+          <button
+            type="button"
             className="knopf haupt klein"
             onClick={() => {
+              setProbelauf(false);
               setPraesentieren(0);
               track("praesentation_gestartet", { folien: folien.length });
             }}
@@ -354,11 +372,35 @@ export function PraesentationsEditor({
         />
       )}
 
+      {zeitplan && (
+        <Zeitplan
+          folien={folien}
+          onAendern={folienAendern}
+          onProbe={() => {
+            setProbelauf(true);
+            setPraesentieren(0);
+            track("praesentation_probelauf", { folien: folien.length });
+          }}
+        />
+      )}
+
       {praesentieren !== null && (
-        <Vollbild folien={folien} design={design} start={praesentieren} onEnde={(letzte) => {
-          setPraesentieren(null);
-          setAktivId(folien[letzte]?.id ?? aktiv.id);
-        }} />
+        <Vollbild
+          folien={folien}
+          design={design}
+          start={praesentieren}
+          probe={probelauf}
+          onEnde={(letzte, zeiten) => {
+            setPraesentieren(null);
+            setAktivId(folien[letzte]?.id ?? aktiv.id);
+            if (probelauf && zeiten) {
+              // Gemessene Zeiten speichern; Folien ohne Messung behalten den alten Wert
+              folienAendern(folien.map((f) => (zeiten[f.id] ? { ...f, probe: Math.max(1, Math.round(zeiten[f.id] / 1000)) } : f)));
+              setZeitplan(true);
+            }
+            setProbelauf(false);
+          }}
+        />
       )}
 
       {/* PRÄ-07: nur für den Druck/PDF-Export sichtbar */}
@@ -374,29 +416,65 @@ export function PraesentationsEditor({
 }
 
 /** PRÄ-06: Vollbild, Pfeiltasten/Klick = weiter, Esc = beenden. */
-function Vollbild({ folien, design, start, onEnde }: { folien: Folie[]; design: Design; start: number; onEnde: (letzte: number) => void }) {
+function Vollbild({
+  folien,
+  design,
+  start,
+  probe = false,
+  onEnde,
+}: {
+  folien: Folie[];
+  design: Design;
+  start: number;
+  /** Probelauf: Zeit pro Folie messen und beim Beenden zurückgeben (ms je Folien-ID) */
+  probe?: boolean;
+  onEnde: (letzte: number, zeiten?: Record<string, number>) => void;
+}) {
   const [index, setIndex] = useState(start);
   const ref = useRef<HTMLDivElement>(null);
   const indexRef = useRef(start);
+  const zeiten = useRef<Record<string, number>>({});
+  const seit = useRef(0);
+  /** Sekunden auf der aktuellen Folie, nur für die Anzeige im Probelauf */
+  const [laufzeit, setLaufzeit] = useState(0);
   useEffect(() => {
+    // Beim Folienwechsel die Zeit der vorigen Folie gutschreiben
+    const nun = performance.now();
+    if (seit.current) {
+      const alt = folien[indexRef.current]?.id;
+      if (alt) zeiten.current[alt] = (zeiten.current[alt] ?? 0) + (nun - seit.current);
+    }
+    seit.current = nun;
     indexRef.current = index;
-  }, [index]);
+  }, [index, folien]);
+  useEffect(() => {
+    if (!probe) return;
+    const t = window.setInterval(() => setLaufzeit(seit.current ? (performance.now() - seit.current) / 1000 : 0), 250);
+    return () => window.clearInterval(t);
+  }, [probe]);
+
+  const abschluss = useCallback(() => {
+    const id = folien[indexRef.current]?.id;
+    if (id && seit.current) zeiten.current[id] = (zeiten.current[id] ?? 0) + (performance.now() - seit.current);
+    seit.current = 0;
+    onEnde(indexRef.current, probe ? zeiten.current : undefined);
+  }, [folien, onEnde, probe]);
 
   const beenden = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    onEnde(indexRef.current);
-  }, [onEnde]);
+    abschluss();
+  }, [abschluss]);
 
   useEffect(() => {
     const el = ref.current;
     el?.requestFullscreen?.().catch(() => undefined);
     el?.focus();
     const weg = () => {
-      if (!document.fullscreenElement) onEnde(indexRef.current);
+      if (!document.fullscreenElement) abschluss();
     };
     document.addEventListener("fullscreenchange", weg);
     return () => document.removeEventListener("fullscreenchange", weg);
-  }, [onEnde]);
+  }, [abschluss]);
 
   function taste(e: React.KeyboardEvent) {
     if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) {
@@ -431,10 +509,130 @@ function Vollbild({ folien, design, start, onEnde }: { folien: Folie[]; design: 
         <span>
           {index + 1} von {folien.length}
         </span>
+        {probe && (
+          <span className={`prae-probe-uhr${folien[index]?.ziel && laufzeit > (folien[index].ziel ?? 0) * ZU_LANG ? " zu-lang" : ""}`}>
+            Probelauf <span className="zahl">{zeitText(Math.floor(laufzeit))}</span>
+            {folien[index]?.ziel ? (
+              <>
+                {" "}
+                von <span className="zahl">{zeitText(folien[index].ziel)}</span>
+              </>
+            ) : null}
+          </span>
+        )}
         <button type="button" className="knopf leise klein" onClick={beenden}>
           Beenden (Esc)
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Zeitplan (Aufgabe 14): Ziel- und Probezeit pro Folie, zu lange Folien markiert, Reihenfolge per Pfeil.
+ * Die Summe der Probe füllt eine Goldlinie bis zur Summe der Ziele.
+ */
+function Zeitplan({ folien, onAendern, onProbe }: { folien: Folie[]; onAendern: (f: Folie[]) => void; onProbe: () => void }) {
+  const stand = probeStand(folien);
+  const setzen = (id: string, teil: Partial<Folie>) => onAendern(folien.map((f) => (f.id === id ? { ...f, ...teil } : f)));
+  const ueber = stand.ziel > 0 && stand.probe > stand.ziel;
+  return (
+    <section className="prae-zeitplan" aria-labelledby="prae-zeitplan-titel">
+      <div className="prae-zeitplan-kopf">
+        <div>
+          <h2 id="prae-zeitplan-titel" className="abschnitt-titel">
+            Zeitplan
+          </h2>
+          <p className={`prae-zeitplan-summe${ueber ? " zu-lang" : ""}`}>
+            {stand.gemessen ? (
+              <>
+                Probe <span className="zahl">{zeitText(stand.probe)}</span>
+                {stand.ziel ? (
+                  <>
+                    {" "}
+                    von <span className="zahl">{zeitText(stand.ziel)}</span> Minuten
+                  </>
+                ) : null}
+                {stand.zuLang.length ? `, ${stand.zuLang.length === 1 ? "eine Folie ist" : `${stand.zuLang.length} Folien sind`} zu lang` : ""}
+              </>
+            ) : stand.ziel ? (
+              <>
+                Geplant <span className="zahl">{zeitText(stand.ziel)}</span> Minuten. Starte einen Probelauf und sprich frei, die Zeit läuft pro Folie mit.
+              </>
+            ) : (
+              "Trag pro Folie ein, wie lange du sprechen willst, dann starte einen Probelauf."
+            )}
+          </p>
+        </div>
+        <button type="button" className="knopf neben klein" onClick={onProbe}>
+          <Icon name="abspielen" groesse={16} />
+          {stand.gemessen ? "Noch ein Probelauf" : "Probelauf starten"}
+        </button>
+      </div>
+      {stand.ziel > 0 && stand.gemessen && <GoldLinie wert={stand.probe / stand.ziel} label={`Probe ${zeitText(stand.probe)} von ${zeitText(stand.ziel)}`} />}
+      <table className="prae-zeitplan-tabelle">
+        <thead>
+          <tr>
+            <th scope="col">Folie</th>
+            <th scope="col">Ziel</th>
+            <th scope="col">Probe</th>
+            <th scope="col">
+              <span className="sr-only">Reihenfolge</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {folien.map((f, i) => {
+            const zuLang = stand.zuLang.includes(f.id);
+            return (
+              <tr key={f.id} className={zuLang ? "zu-lang" : undefined}>
+                <th scope="row">
+                  <span className="zahl prae-zeitplan-nr">{i + 1}</span> {f.titel || "Ohne Titel"}
+                </th>
+                <td>
+                  <ZielFeld wert={f.ziel ?? null} titel={f.titel || `Folie ${i + 1}`} onWert={(ziel) => setzen(f.id, { ziel })} />
+                </td>
+                <td className="prae-zeitplan-probe">
+                  {f.probe ? <span className="zahl">{zeitText(f.probe)}</span> : "noch nicht"}
+                  {zuLang && <span className="prae-zu-lang">zu lang</span>}
+                </td>
+                <td className="prae-zeitplan-pfeile">
+                  <button type="button" className="knopf leise klein nur-symbol" aria-label={`${f.titel || `Folie ${i + 1}`} nach oben`} disabled={i === 0} onClick={() => onAendern(verschieben(folien, i, i - 1))}>
+                    <Icon name="hoch" groesse={16} />
+                  </button>
+                  <button type="button" className="knopf leise klein nur-symbol" aria-label={`${f.titel || `Folie ${i + 1}`} nach unten`} disabled={i === folien.length - 1} onClick={() => onAendern(verschieben(folien, i, i + 1))}>
+                    <Icon name="runter" groesse={16} />
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+/** Ziel als „m:ss“ eingeben; übernommen beim Verlassen oder mit Enter */
+function ZielFeld({ wert, titel, onWert }: { wert: number | null; titel: string; onWert: (sek: number | null) => void }) {
+  const [text, setText] = useState(wert ? zeitText(wert) : "");
+  const uebernehmen = () => {
+    const neu = zeitLesen(text);
+    if (neu !== wert) onWert(neu);
+    setText(neu ? zeitText(neu) : "");
+  };
+  return (
+    <input
+      className="prae-ziel-feld zahl"
+      inputMode="numeric"
+      placeholder="2:30"
+      aria-label={`Ziel für ${titel} in Minuten und Sekunden`}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={uebernehmen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") uebernehmen();
+      }}
+    />
   );
 }
