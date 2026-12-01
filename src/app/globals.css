@@ -19120,6 +19120,49 @@ html[data-bewegung="reduziert"] .bk-unter {
   border-top: 1px solid var(--linie-2);
 }
 
+/* Mindmap (Aufgabe 14): Äste wachsen aus der Mitte, beim Öffnen nach Tiefe versetzt, neue Äste sofort */
+.mm-ast {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mm-ast-waechst var(--dur-spur) var(--ease-out) calc(var(--verzug, 0) * 160ms) forwards;
+}
+
+.mm-knoten-waechst {
+  animation: mm-knoten-ein var(--dur-long) var(--ease-out) calc(var(--verzug, 0) * 160ms + var(--nach, 0ms)) both;
+}
+
+@keyframes mm-ast-waechst {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mm-knoten-ein {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-ast {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .mm-knoten-waechst {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .mm-ast {
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+html[data-bewegung="reduziert"] .mm-knoten-waechst {
+  animation: none;
+}
+
 .bue-trenn {
   height: 1px;
   margin-top: var(--space-10);
