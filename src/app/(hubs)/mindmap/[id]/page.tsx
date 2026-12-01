@@ -14,7 +14,7 @@ export default async function MindmapEditorSeite({ params }: { params: Promise<{
   ]);
 
   if (tabelleFehlt(error)) {
-    return <Einrichtung bereich="MindMap" />;
+    return <Einrichtung bereich="Mindmap" />;
   }
   if (error?.code === "22P02") notFound();
   if (error) throw new Error(error.message);

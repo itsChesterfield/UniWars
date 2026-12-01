@@ -47,7 +47,7 @@ export const ERSTELLEN: { art: ErstellArt; name: string; icon: IconName; woerter
   { art: "quiz", name: "Quiz", icon: "frage", woerter: ["quiz", "abfragen"] },
   { art: "podcast", name: "Lern-Podcast", icon: "kopfhoerer", woerter: ["podcast", "anhören"] },
   { art: "whiteboard", name: "Whiteboard", icon: "whiteboard", woerter: ["whiteboard", "zeichnen", "board"] },
-  { art: "mindmap", name: "MindMap", icon: "mindmap", woerter: ["mindmap", "mind map"] },
+  { art: "mindmap", name: "Mindmap", icon: "mindmap", woerter: ["mindmap", "mind map"] },
   { art: "dokument", name: "Dokument", icon: "text", woerter: ["dokument", "text", "word"] },
   { art: "tabelle", name: "Tabelle", icon: "tabelle", woerter: ["tabelle", "excel", "sheet"] },
   { art: "praesentation", name: "Präsentation", icon: "praesentation", woerter: ["präsentation", "praesentation", "folien", "powerpoint"] },

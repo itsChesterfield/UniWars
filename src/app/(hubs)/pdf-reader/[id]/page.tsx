@@ -45,8 +45,8 @@ export default async function PdfAnsehenSeite({
   if (tabelleFehlt(error)) {
     return (
       <>
-        <HubKopf titel="PDF Reader" />
-        <EinrichtungHinweis hub="Der PDF Reader" />
+        <HubKopf titel="PDF-Reader" />
+        <EinrichtungHinweis hub="Der PDF-Reader" />
       </>
     );
   }

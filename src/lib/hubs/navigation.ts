@@ -23,7 +23,7 @@ export const WEITERE_HUBS: { name: string; icon: string; href?: string }[] = [
     icon: ICONS.karteikarten,
   },
   {
-    name: "PDF Reader",
+    name: "PDF-Reader",
     href: "/pdf-reader",
     icon: ICONS.pdf,
   },
@@ -38,7 +38,7 @@ export const WEITERE_HUBS: { name: string; icon: string; href?: string }[] = [
     icon: ICONS.fokus,
   },
   {
-    name: "MindMap",
+    name: "Mindmap",
     href: "/mindmap",
     icon: ICONS.mindmap,
   },
@@ -131,6 +131,6 @@ export const KURZNAMEN: Record<string, string> = {
   textverarbeitung: "Text",
   tabellen: "Tabellen",
   praesentationen: "Folien",
-  mindmap: "MindMap",
+  mindmap: "Mindmap",
   whiteboard: "Board",
 };

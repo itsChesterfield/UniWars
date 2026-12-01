@@ -230,7 +230,7 @@ export function Quiz({ fragen, quellen }: { fragen: QuizFrage[]; quellen: QuellI
   );
 }
 
-const OBJEKT_NAME: Record<string, string> = { pdf: "PDF", notiz: "Notiz", stapel: "Stapel", dokument: "Dokument", transkript: "Transkript", praesentation: "Präsentation", tabelle: "Tabelle", mindmap: "MindMap" };
+const OBJEKT_NAME: Record<string, string> = { pdf: "PDF", notiz: "Notiz", stapel: "Stapel", dokument: "Dokument", transkript: "Transkript", praesentation: "Präsentation", tabelle: "Tabelle", mindmap: "Mindmap" };
 
 /** Zeigt, worauf sich Studio gerade bezieht („Sieht gerade …“), und eine mitgenommene Markierung */
 export function KontextLeiste({ kontext, onMarkierungEntfernen }: { kontext: KontextEingabe; onMarkierungEntfernen?: () => void }) {

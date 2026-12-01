@@ -65,10 +65,10 @@ const SEITEN_ICONS: Record<string, IconName> = {
   Dateiablage: "dateiablage",
   Notizen: "notizen",
   Karteikarten: "karteikarten",
-  "PDF Reader": "pdf",
+  "PDF-Reader": "pdf",
   Lernraum: "lernraum",
   "Work Station": "fokus",
-  MindMap: "mindmap",
+  Mindmap: "mindmap",
   Whiteboard: "whiteboard",
   Literatur: "literatur",
   Textverarbeitung: "text",
@@ -119,10 +119,10 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
     track("befehle_geoeffnet");
   }, []);
 
-  // Strg/⌘+O überall; in der zweiten Ansicht öffnet das Hauptfenster die Palette
+  // Strg/⌘+K (wie in Notion, Slack, Discord) und Strg/⌘+O überall; in der zweiten Ansicht öffnet das Hauptfenster die Palette
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "o") {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key.toLowerCase() === "k" || e.key.toLowerCase() === "o")) {
         e.preventDefault();
         if (eingebettet) window.parent.postMessage({ typ: NACHRICHT }, window.location.origin);
         else if (offen) schliessen();

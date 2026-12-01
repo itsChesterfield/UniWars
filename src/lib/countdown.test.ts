@@ -13,8 +13,10 @@ test("Restzeit: Minuten, Stunden, Tage", () => {
 test("Restzeit: überfällig zeigt die Zeit seitdem, nie 0", () => {
   assert.deepEqual(restzeitGross("2026-11-20T09:40:00Z", jetzt), { wert: "20", einheit: "Minuten", ueberfaellig: true });
   assert.deepEqual(restzeitGross("2026-11-18T10:00:00Z", jetzt), { wert: "2", einheit: "Tage", ueberfaellig: true });
-  assert.equal(restzeitText("2026-11-19T09:00:00Z", jetzt), "25 Stunden überfällig");
-  assert.equal(restzeitText("2026-11-21T10:00:00Z", jetzt), "24 Stunden übrig");
+  assert.equal(restzeitText("2026-11-19T09:00:00Z", jetzt), "1 Tag überfällig");
+  assert.equal(restzeitText("2026-11-21T10:00:00Z", jetzt), "1 Tag übrig");
+  assert.equal(restzeitText("2026-11-21T18:00:00Z", jetzt), "1 Tag übrig");
+  assert.equal(restzeitText("2026-11-21T08:00:00Z", jetzt), "22 Stunden übrig");
 });
 
 test("Datum: ein Format, Berliner Zeit, Jahr nur wenn anders", () => {
