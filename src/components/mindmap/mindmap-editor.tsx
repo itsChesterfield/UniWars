@@ -251,6 +251,28 @@ export function MindmapEditor({
   }, [farbMenue]);
 
   const nachId = useMemo(() => new Map(daten.knoten.map((k) => [k.id, k])), [daten]);
+  // Aufgabe 14: Äste wachsen aus der Mitte. Beim Öffnen nach Tiefe versetzt, später angelegte Äste sofort.
+  const tiefe = useMemo(() => {
+    const t = new Map<string, number>();
+    const von = (k: mm.Knoten, n = 0): number => {
+      if (t.has(k.id)) return t.get(k.id)!;
+      const p = k.parent_id ? nachId.get(k.parent_id) : undefined;
+      const wert = p && n < 50 ? von(p, n + 1) + 1 : 0;
+      t.set(k.id, wert);
+      return wert;
+    };
+    daten.knoten.forEach((k) => von(k));
+    return t;
+  }, [daten, nachId]);
+  const [aufbau, setAufbau] = useState(true);
+  useEffect(() => {
+    if (!imBrowser) return;
+    const z = window.setTimeout(() => setAufbau(false), 1600);
+    return () => window.clearTimeout(z);
+  }, [imBrowser]);
+  // Beim Aufbau erscheint der Knoten nach seinem Ast; ein neu angelegter sofort, damit man gleich tippen kann
+  const verzug = (id: string): React.CSSProperties =>
+    aufbau ? ({ "--verzug": Math.min(6, (tiefe.get(id) ?? 1) - 1), "--nach": "320ms" } as React.CSSProperties) : ({ "--verzug": 0 } as React.CSSProperties);
   const ausgewaehlt = auswahl ? nachId.get(auswahl) : undefined;
 
   return (
@@ -378,6 +400,9 @@ export function MindmapEditor({
               return (
                 <path
                   key={`l-${k.id}`}
+                  className="mm-ast"
+                  style={verzug(k.id)}
+                  pathLength={1}
                   d={`M ${p.x} ${p.y} C ${mx} ${p.y}, ${mx} ${k.y}, ${k.x} ${k.y}`}
                   fill="none"
                   stroke={k.farbe}
@@ -396,7 +421,8 @@ export function MindmapEditor({
                 <g
                   key={k.id}
                   transform={`translate(${k.x - b / 2} ${k.y - h / 2})`}
-                  className="zf-knoten"
+                  className={`zf-knoten${istWurzel ? "" : " mm-knoten-waechst"}`}
+                  style={verzug(k.id)}
                   data-id={k.id}
                   onPointerDown={(e) => knotenRunter(e, k)}
                   onDoubleClick={(e) => {
