@@ -4799,6 +4799,16 @@ kbd {
   transition: stroke-dashoffset var(--dur-spur) var(--ease-out);
 }
 
+.gold-ring-wert.einfuellen {
+  animation: gold-ring-ein var(--dur-spur) var(--ease-out) both;
+}
+
+@keyframes gold-ring-ein {
+  from {
+    stroke-dashoffset: var(--umfang);
+  }
+}
+
 .gold-ring-mitte {
   grid-area: 1 / 1;
   display: grid;
@@ -4832,6 +4842,7 @@ kbd {
   .gold-linie > i,
   .gold-ring-wert {
     transition: none;
+    animation: none;
   }
 
   .angekommen {
@@ -4842,6 +4853,7 @@ kbd {
 html[data-bewegung="reduziert"] .gold-linie > i,
 html[data-bewegung="reduziert"] .gold-ring-wert {
   transition: none;
+  animation: none;
 }
 
 html[data-bewegung="reduziert"] .angekommen {
@@ -12265,6 +12277,179 @@ html[data-eingebettet] .dashboard-main:has(.notiz-layout[data-ansicht="inhalt"])
 /* =====================================================================
    Lernraum (wie NotebookLM): Quellen | Chat | Studio
    ===================================================================== */
+
+/* Lernraum „jedes Fach ein Raum“ (Aufgabe 14): Ring, genau ein nächster Schritt, offener Raum, die anderen treten zurück */
+.lr-raeume {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linie);
+}
+
+.lr-raum {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  column-gap: var(--space-8);
+  align-items: center;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+/* Die anderen Räume treten zurück, ohne dass Text unter AA fällt: Ring blass, Name und Schritt in der Nebenfarbe */
+.lr-raum :is(.gold-ring, .lr-raum-schritt .knopf, .lr-raum-schritt p) {
+  transition: opacity var(--dur-long) var(--ease-out);
+}
+
+.lr-raeume[data-offen] .lr-raum:not(.auf):not(:hover, :focus-within) .gold-ring {
+  opacity: 0.35;
+}
+
+.lr-raeume[data-offen] .lr-raum:not(.auf):not(:hover, :focus-within) :is(.lr-raum-name > span, .lr-raum-schritt p) {
+  color: var(--text-2);
+}
+
+.lr-raum-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-2);
+  margin: calc(-1 * var(--space-2));
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.lr-raum-kopf:hover {
+  background: var(--hover);
+}
+
+.lr-raum-kopf:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.lr-raum .gold-ring-wert {
+  stroke: var(--c);
+}
+
+.lr-raum-prozent {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.lr-raum-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-half);
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: 550;
+}
+
+.lr-raum-name small {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.lr-raum-pfeil {
+  flex: none;
+  color: var(--text-3);
+}
+
+.lr-raum-schritt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  align-items: center;
+}
+
+.lr-raum-schritt-titel {
+  grid-column: 1 / -1;
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.lr-raum-schritt p {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.lr-raum-inhalt {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--linie);
+  animation: lr-raum-auf var(--dur-long) var(--ease-out) both;
+}
+
+.lr-raum-inhalt dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, max-content));
+  column-gap: var(--space-10);
+  row-gap: var(--space-2);
+  margin: 0;
+}
+
+.lr-raum-inhalt dt {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+
+.lr-raum-inhalt dd {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+@keyframes lr-raum-auf {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
+}
+
+@media (max-width: 760px) {
+  .lr-raum {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-3);
+  }
+
+  .lr-raum-inhalt dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lr-raum :is(.gold-ring, .lr-raum-schritt .knopf, .lr-raum-schritt p) {
+    transition: none;
+  }
+
+  .lr-raum-inhalt {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .lr-raum :is(.gold-ring, .lr-raum-schritt .knopf, .lr-raum-schritt p) {
+  transition: none;
+}
+
+html[data-bewegung="reduziert"] .lr-raum-inhalt {
+  animation: none;
+}
 
 .lr-klein {
   font-size: 12px;
