@@ -303,15 +303,9 @@ export function WorkStation({
         einheit={gesamtHeute === 1 ? "Minute heute gelernt" : "Minuten heute gelernt"}
         untertitel="Konzentriert lernen. Jede Fokus-Runde zählt für deine Lernzeit."
         aktionen={
-          <>
-            <Link href="/work-station/raum" className="knopf neben">
-              {raumWahl ? `Fokusraum: ${raumWahl.titel}` : "Fokusraum"}
-            </Link>
-            <button type="button" className="knopf leise" onClick={() => setEinstellungenOffen((o) => !o)} aria-expanded={einstellungenOffen}>
-              <Icon name="einstellungen" groesse={16} />
-              Einstellungen
-            </button>
-          </>
+          <Link href="/work-station/raum" className="knopf neben">
+            {raumWahl ? `Fokusraum: ${raumWahl.titel}` : "Fokusraum"}
+          </Link>
         }
       />
 
@@ -327,8 +321,19 @@ export function WorkStation({
       )}
 
       <div className="ws-raster">
-        <section className="ws-timer-karte" data-modus={zustand.modus} aria-label="Fokus-Timer">
-          <label className="ws-fach">
+        {/* Design-Update 1.12.: Einstellen rechts als ruhige Spalte, gleich breite Felder mit Beschriftung darüber */}
+        <section className="ws-sitzung" aria-labelledby="ws-sitzung-titel">
+          <div className="abschnitt-kopf">
+            <h2 id="ws-sitzung-titel" className="abschnitt-titel">
+              Diese Sitzung
+            </h2>
+            {/* Dauer und Runden gehören zum Timer, nicht in den Seitenkopf */}
+            <button type="button" className="knopf leise klein rechts" onClick={() => setEinstellungenOffen((o) => !o)} aria-expanded={einstellungenOffen}>
+              <Icon name="einstellungen" groesse={16} />
+              Dauer und Runden
+            </button>
+          </div>
+          <label className="ws-feld">
             <span>Woran arbeitest du?</span>
             <select value={gewaehlt ? `${gewaehlt.typ}:${gewaehlt.id}` : ""} onChange={(e) => aufgabeWaehlen(e.target.value)}>
               <option value="">Keine bestimmte Aufgabe</option>
@@ -344,7 +349,7 @@ export function WorkStation({
             </select>
           </label>
           {gewaehlt && <BisherGearbeitet aufgabe={gewaehlt} />}
-          <label className="ws-fach">
+          <label className="ws-feld">
             <span>Fach</span>
             <select value={zustand.fachId ?? ""} onChange={(e) => fachWaehlen(e.target.value)}>
               <option value="">Allgemein</option>
@@ -361,7 +366,9 @@ export function WorkStation({
               {vorschlag.grund}
             </p>
           )}
+        </section>
 
+        <section className="ws-buehne" data-modus={zustand.modus} aria-label="Fokus-Timer">
           {zustand.modus === "fokus" && (
             <div className="segment ws-art" role="group" aria-label="Art des Fokus">
               <button type="button" aria-pressed={!flow} disabled={!unberuehrt && flow} onClick={() => flow && artWaehlen(false)}>
@@ -466,12 +473,12 @@ export function WorkStation({
           </p>
         </section>
 
+        {/* Die Summe steht schon groß im Kopf: hier nur die Verteilung, alles in Minuten wie oben (Testbefund 6) */}
         <section className="ws-heute" aria-labelledby="ws-heute-titel">
           <div className="abschnitt-kopf">
             <h2 id="ws-heute-titel" className="abschnitt-titel">
-              Heute gelernt
+              Heute nach Fach
             </h2>
-            {!heuteFehler && <span className="abschnitt-info zahl">{dauerText(gesamtHeute)}</span>}
           </div>
           {heuteFehler ? (
             <Zustand
@@ -504,7 +511,7 @@ export function WorkStation({
                         <i style={{ width: `${(e.minuten / maxMinuten) * 100}%` }} />
                       </span>
                     </div>
-                    <span className="fortschritt-wert zahl">{dauerText(e.minuten)}</span>
+                    <span className="fortschritt-wert zahl">{Math.round(e.minuten)} min</span>
                   </li>
                 );
               })}
