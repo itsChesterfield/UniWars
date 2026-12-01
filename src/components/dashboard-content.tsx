@@ -12,6 +12,7 @@ import { KalenderButton } from "@/components/kalender-button";
 import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
 import { NaechsterTermin } from "@/components/naechster-termin";
+import { TermineZeitband } from "@/components/termine-zeitband";
 import { FachManager } from "@/components/fach-manager";
 import { StundenplanManager } from "@/components/stundenplan-manager";
 import { DeadlineManager } from "@/components/deadline-manager";
@@ -163,6 +164,20 @@ export function DashboardContent({
           key={searchParams.get("vorlesung") ? "direkte-vorlesung" : "termine"}
           startSegment={searchParams.get("vorlesung") ? "plan" : undefined}
           segments={[
+            {
+              key: "woche",
+              label: "Woche",
+              content: (
+                <TermineZeitband
+                  stundenplan={gefilterteStundenplan}
+                  deadlines={gefilterteDeadlines}
+                  pruefungen={gefiltertePruefungen}
+                  todos={todos}
+                  faecher={faecher}
+                  serverJetzt={serverJetzt}
+                />
+              ),
+            },
             {
               key: "heute",
               label: "Heute",

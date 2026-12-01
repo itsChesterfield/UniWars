@@ -1,0 +1,39 @@
+/**
+ * Termine „Woche als Zeitband“ (Aufgabe 14): fünf Werktage ab heute, 8 bis 20 Uhr, goldene Jetzt-Linie.
+ * Reine Rechnung, getestet in termine-zeitband.test.ts.
+ */
+import { woche, type Wochentag } from "./hub-buehne.ts";
+
+export const ZEITBAND = { von: 8, bis: 20 } as const;
+
+type Quelle = Parameters<typeof woche>[0];
+
+/** Die nächsten fünf Werktage ab heute (heute zählt mit, wenn es ein Werktag ist) */
+export function fuenfWerktage(d: Quelle, jetzt: Date): Wochentag[] {
+  const naechste = new Date(jetzt.getTime() + 7 * 86_400_000);
+  const alle = [...woche(d, jetzt), ...woche(d, naechste)];
+  const heute = alle.find((t) => t.heute)?.datum ?? "";
+  return alle.filter((t) => t.datum >= heute && t.kurz !== "Sa" && t.kurz !== "So").slice(0, 5);
+}
+
+/** Lage im Band in Prozent: oben und Höhe (mindestens 6 %, damit kurze Fristen lesbar bleiben) */
+export function bandOben(von: number, bis: number): { oben: number; hoehe: number } {
+  const span = ZEITBAND.bis - ZEITBAND.von;
+  const a = Math.max(ZEITBAND.von, Math.min(ZEITBAND.bis - 0.5, von));
+  const b = Math.max(a, Math.min(ZEITBAND.bis, bis));
+  const oben = ((a - ZEITBAND.von) / span) * 100;
+  const hoehe = Math.max(6, ((b - a) / span) * 100);
+  return { oben: Math.round(Math.min(oben, 100 - hoehe) * 100) / 100, hoehe: Math.round(hoehe * 100) / 100 };
+}
+
+/** Lage der Jetzt-Linie (0 bis 1) oder null außerhalb von 8 bis 20 Uhr */
+export function jetztImBand(stunde: number): number | null {
+  if (stunde < ZEITBAND.von || stunde > ZEITBAND.bis) return null;
+  return (stunde - ZEITBAND.von) / (ZEITBAND.bis - ZEITBAND.von);
+}
+
+/** „10:00 bis 11:30“ aus Kommastunden */
+export function zeitSpanne(von: number, bis: number): string {
+  const z = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+  return `${z(von)} bis ${z(bis)}`;
+}
