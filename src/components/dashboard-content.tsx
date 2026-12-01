@@ -6,6 +6,7 @@ import { track } from "@/lib/analytics";
 import { AnalyticsNutzer } from "@/components/analytics-nutzer";
 import { NoteManager } from "@/components/note-manager";
 import { NotenNachFach } from "@/components/noten-nach-fach";
+import { NotenAnnahmen } from "@/components/noten-annahmen";
 import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
 import { FachMenue } from "@/components/fach-menue";
@@ -266,6 +267,17 @@ export function DashboardContent({
             fachName={filterFach?.name}
             fachNamen={(id) => faecher.find((f) => f.id === id)?.name ?? "ein archiviertes Fach"}
             pruefungen={gefiltertePruefungen}
+          />
+        )}
+        {!fachId && (
+          <NotenAnnahmen
+            key={notes.filter((n) => n.wert === null).map((n) => n.id).join()}
+            noten={notes.map((n) => ({ id: n.id, fach_id: n.fach_id, wert: n.wert, gewicht: n.gewicht }))}
+            offen={notes.filter((n) => n.wert === null && faecher.some((f) => f.id === n.fach_id)).map((n) => ({ id: n.id, titel: n.titel, fachId: n.fach_id, datum: n.datum }))}
+            faecher={faecher}
+            ectsVon={ectsVon}
+            modulNote={(id) => gesamt.module.find((m) => m.fachId === id)?.note ?? null}
+            gesamt={gesamt.wert}
           />
         )}
         <section aria-labelledby="abschnitt-noten">
