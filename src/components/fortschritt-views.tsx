@@ -1,21 +1,21 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
+import { useState, useTransition, type CSSProperties } from "react";
 import Link from "next/link";
 import { fehltageAendern } from "@/app/fach/actions";
 import type { Tables } from "@/lib/supabase/types";
 import { track } from "@/lib/analytics";
 import { Zustand } from "@/components/zustand";
 import { Icon } from "@/components/nav-icon";
-import { WOCHENTAGE_KURZ, dauerText, minutenProFach, minutenProTag, wochenbeginn } from "@/lib/fortschritt";
+import { dauerText, minutenProFach } from "@/lib/fortschritt";
 import { PfeilText } from "@/components/bewegung/pfeil-text";
+import { Wochenblatt } from "@/components/wochenblatt";
 
 type Fach = Tables<"fach">;
 type Settings = Tables<"settings">;
 type LernSession = Tables<"lern_session">;
 
 const ECTS_BACHELOR = 120;
-const keinAbo = () => () => {};
 
 /** Design B3, Fortschritt: drei Abschnitte untereinander wie im Dummy (Lernzeit, Anwesenheit, Bachelorarbeit). */
 export function FortschrittSeite({
@@ -29,6 +29,7 @@ export function FortschrittSeite({
 }) {
   return (
     <div className="fortschritt-seite">
+      <Wochenblatt sitzungen={lernSessions} />
       <LernzeitWoche lernSessions={lernSessions} faecher={faecher} settings={settings} />
       <AnwesenheitUebersicht faecher={faecher} />
       <BachelorStand faecher={faecher} />
@@ -45,12 +46,7 @@ function LernzeitWoche({
   faecher: Fach[];
   settings: Settings;
 }) {
-  // Woche und Wochentag gelten in der Ortszeit: erst im Browser rechnen, damit Server- und Browser-HTML gleich sind
-  const imBrowser = useSyncExternalStore(keinAbo, () => true, () => false);
-  const jetzt = imBrowser ? new Date() : null;
-  const tage = jetzt ? minutenProTag(lernSessions, wochenbeginn(jetzt)) : [0, 0, 0, 0, 0, 0, 0];
-  const heute = jetzt ? (jetzt.getDay() + 6) % 7 : -1;
-  const hoechster = Math.max(...tage, 1);
+  // Die Woche nach Tagen steht im Wochenblatt darüber (Aufgabe 14), hier nur die Fächer
   const proFach = minutenProFach(lernSessions);
   const fachMax = Math.max(...proFach.map((f) => f.minuten), 1);
 
@@ -58,7 +54,7 @@ function LernzeitWoche({
     <section aria-labelledby="abschnitt-lernzeit">
       <div className="abschnitt-kopf">
         <h2 id="abschnitt-lernzeit" className="abschnitt-titel">
-          Lernzeit diese Woche
+          Lernzeit pro Fach, insgesamt
         </h2>
         {/* Lernzeit und Tage in Folge stehen schon im Kopf (Testbefund 1.12.): hier nur, was neu ist */}
         {settings.streak_freezes > 0 && (
@@ -85,19 +81,6 @@ function LernzeitWoche({
         </Zustand>
       ) : (
         <>
-          <div
-            className="wochenbalken"
-            role="img"
-            aria-label={`Lernminuten pro Tag: ${tage.map((m, i) => `${WOCHENTAGE_KURZ[i]} ${m}`).join(", ")}`}
-          >
-            {tage.map((m, i) => (
-              <div key={WOCHENTAGE_KURZ[i]} className={i === heute ? "heute" : undefined}>
-                <i style={{ height: `${Math.max((m / hoechster) * 100, 2)}%` }} />
-                {WOCHENTAGE_KURZ[i]}
-              </div>
-            ))}
-          </div>
-          <h3 className="unter-titel">Pro Fach, insgesamt</h3>
           <ul className="entry-list">
             {proFach.map(({ fachId, minuten }) => {
               const fach = faecher.find((f) => f.id === fachId);
