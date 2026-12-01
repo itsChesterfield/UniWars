@@ -12,6 +12,28 @@ Z = {"modus": "voll", "theme": "DUNKEL", "ms": 0, "e401": set()}
 WS = {}
 # Eigene Bilder: Dateien im Speicher, Spalte settings.hintergrund (Schalter /__bilder?w=an|aus|leer, /__bildspalte?w=an|aus)
 DATEIEN = {}
+
+def probe_pdf():
+    """Kleines Skript mit echter Textebene für den PDF-Reader (Aufgabe 14)."""
+    import io
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+    b = io.BytesIO(); c = canvas.Canvas(b, pagesize=A4)
+    absaetze = ["3.2 Gütekriterien psychologischer Tests",
+                "Objektivität bezeichnet das Ausmaß, in dem ein Testergebnis unabhängig von der Person ist.",
+                "Reliabilität ist die Messgenauigkeit eines Tests.",
+                "Validität gibt an, ob ein Test misst, was er messen soll."]
+    for s in range(1, 5):
+        y = 760
+        for z in absaetze:
+            c.setFont("Helvetica", 13); c.drawString(72, y, z); y -= 40
+        c.drawString(72, 60, f"Seite {s}"); c.showPage()
+    c.save(); return b.getvalue()
+DATEIEN["dateiablage/x/da5.pdf"] = probe_pdf()
+DATEIEN["dateiablage/x/da1.pdf"] = DATEIEN["dateiablage/x/da5.pdf"]
+PDF_ID = "00000000-0000-4000-8000-0000000000d5"
+Z.setdefault("neu", {})["datei"] = [{"id": PDF_ID, "user_id": "00000000-0000-4000-8000-000000000001", "name": "Skript Diagnostik, Gütekriterien.pdf", "fach_id": "f1", "groesse": 3658,
+    "mime_typ": "application/pdf", "speicher_pfad": "x/da5.pdf", "pdf_ordner_id": None, "erstellt_am": "2026-11-20T10:00:00Z", "geaendert_am": "2026-11-20T10:00:00Z"}]
 Z["hintergrund"] = {}
 Z["bildspalte"] = True
 
@@ -116,7 +138,7 @@ def daten(tabelle):
         "mindmap": [{"id": "mm1", "user_id": UID, "name": "Angststörungen", "fach_id": "f1", "ki_erzeugt": False, "daten": {"knoten": [], "kanten": []}, "erstellt_am": "2026-11-05T10:00:00Z", "geaendert_am": "2026-11-13T10:00:00Z"}],
         "whiteboard": [{"id": "wb1", "user_id": UID, "name": "Skizze Lernplan", "fach_id": None, "daten": {}, "erstellt_am": "2026-11-05T10:00:00Z", "geaendert_am": "2026-11-11T10:00:00Z"}],
         "transkript": [{"id": "tr1", "user_id": UID, "titel": "Vorlesung 5: Angststörungen im Jugendalter", "fach_id": "f1", "quelle": "aufnahme", "sprache": "de", "erstellt_am": "2026-11-18T10:00:00Z", "geaendert_am": "2026-11-18T11:30:00Z",
-                        "text": "Heute geht es um Angststörungen. Zuerst die Panikstörung.", "absaetze": [{"start": 0, "text": "Heute geht es um Angststörungen."}, {"start": 65, "text": "Zuerst die Panikstörung, dann Agoraphobie."}],
+                        "text": "Heute geht es um Angststörungen. Zuerst die Panikstörung.", "absaetze": [{"teil": 1, "start": 0, "ende": 64, "text": "Heute geht es um Angststörungen. Wir beginnen mit der Einordnung im ICD-11 und der Abgrenzung zur normalen Angst."}, {"teil": 1, "start": 65, "ende": 250, "text": "Zuerst die Panikstörung, dann Agoraphobie. Für die Klausur wichtig: Exposition ist die Methode der Wahl."}, {"teil": 1, "start": 251, "ende": 400, "text": "Zum Schluss die soziale Angststörung und das Sicherheitsverhalten."}],
                         "transkript_teil": [{"nr": 1, "status": "fertig", "sekunden": 2700, "gestartet_am": "2026-11-18T10:00:00Z"}]},
                        {"id": "tr2", "user_id": UID, "titel": "Sprechstunde Methodenlehre", "fach_id": None, "quelle": "datei", "sprache": "de", "erstellt_am": "2026-11-12T10:00:00Z", "geaendert_am": "2026-11-12T10:30:00Z",
                         "text": "", "absaetze": [], "transkript_teil": [{"nr": 1, "status": "laeuft", "sekunden": 600, "gestartet_am": "2026-11-12T10:00:00Z"}]}],
@@ -132,7 +154,7 @@ def daten(tabelle):
         "benachrichtigung": [{"id": "b1", "user_id": UID, "text": "Hausarbeit abgeben ist heute fällig", "gelesen": False, "ref_id": "d1", "erstellt_am": f"{heute}T07:00:00Z"},
                              {"id": "b2", "user_id": UID, "text": "Gliederung schicken ist in fünf Tagen fällig", "gelesen": True, "ref_id": "d3", "erstellt_am": "2026-11-18T12:00:00Z"}],
     }
-    return D.get(tabelle, [])
+    return D.get(tabelle, []) + Z.setdefault("neu", {}).get(tabelle, [])
 
 def chats():
     heute = time.strftime("%Y-%m-%d")
@@ -180,6 +202,13 @@ class H(BaseHTTPRequestHandler):
             else: Z["hintergrund"] = {}
             return self.antwort(200, {"ok": 1})
         if u.path == "/__bildspalte": Z["bildspalte"] = q["w"][0] == "an"; return self.antwort(200, {"ok": 1})
+        if u.path.startswith("/crossref/works/"):
+            # Ersatz für api.crossref.org (Aufgabe 14, Literatur): eine bekannte DOI, sonst 404
+            if "61532" in u.path:
+                return self.antwort(200, {"status": "ok", "message": {"type": "book", "title": ["Psychologische Diagnostik"], "DOI": "10.1007/978-3-662-61532-4",
+                    "author": [{"given": "Lothar", "family": "Schmidt-Atzert"}, {"given": "Stefan", "family": "Krumm"}, {"given": "Manfred", "family": "Amelang"}],
+                    "issued": {"date-parts": [[2021]]}, "publisher": "Springer", "edition-number": "6"}})
+            return self.antwort(404, {"status": "error"})
         if u.path.startswith("/storage/v1/"): return self.speicher(methode, u)
         if u.path.startswith("/realtime"): return self.antwort(404, {})
         m = re.match(r"/rest/v1/(rpc/)?([\w]+)", u.path)
@@ -206,6 +235,13 @@ class H(BaseHTTPRequestHandler):
             except ValueError: pass
         if methode != "GET" and tabelle == "settings":
             return self.antwort(200, settings() if "pgrst.object" in (self.headers.get("Accept") or "") else [settings()])
+        if methode == "POST" and tabelle in ("pdf_markierung", "kk_stapel", "literatur_quelle", "datei"):
+            import uuid
+            try: neu = json.loads(self.koerper or b"{}")
+            except ValueError: neu = {}
+            zeile = {"id": str(uuid.uuid4()), "notiz": None, "user_id": UID, "erstellt_am": "2026-12-01T12:00:00Z", **(neu if isinstance(neu, dict) else neu[0])}
+            Z.setdefault("neu", {}).setdefault(tabelle, []).append(zeile)
+            return self.antwort(201, zeile if "pgrst.object" in (self.headers.get("Accept") or "") else [zeile])
         if methode != "GET":
             return self.antwort(201 if methode == "POST" else 200, [])
         zeilen = [z for z in daten(tabelle) if all(passt(z, k, v[0]) for k, v in q.items() if k not in ("select", "order", "limit", "offset"))]
@@ -231,6 +267,22 @@ class H(BaseHTTPRequestHandler):
             pre = f"{m.group(1)}/{k.get('prefix', '')}/"
             such = k.get("search", "")
             return self.antwort(200, [{"name": n[len(pre):], "id": n} for n in DATEIEN if n.startswith(pre) and such in n])
+        # Signierter Upload (Dateiablage): erst die URL, dann PUT mit der Datei, danach info
+        m = re.match(r"/object/upload/sign/([\w-]+)/(.+)$", p)
+        if m and methode == "POST":
+            return self.antwort(200, {"url": f"/object/upload/sign/{m.group(1)}/{m.group(2)}?token=t"})
+        if m and methode == "PUT":
+            DATEIEN[f"{m.group(1)}/{m.group(2)}"] = self.koerper
+            return self.antwort(200, {"Key": f"{m.group(1)}/{m.group(2)}"})
+        m = re.match(r"/object/info/(?:authenticated/)?([\w-]+)/(.+)$", p)
+        if m and methode == "GET":
+            d = DATEIEN.get(f"{m.group(1)}/{m.group(2)}")
+            return self.antwort(200, {"size": len(d), "name": m.group(2)}) if d is not None else self.antwort(404, {"error": "not found"})
+        m = re.match(r"/object/(?:authenticated/)?([\w-]+)/(.+)$", p)
+        if m and methode == "GET" and f"{m.group(1)}/{m.group(2)}" in DATEIEN:
+            d = DATEIEN[f"{m.group(1)}/{m.group(2)}"]
+            self.send_response(200); self.send_header("Content-Type", "application/pdf" if m.group(2).endswith(".pdf") else "application/octet-stream")
+            self.send_header("Content-Length", str(len(d))); self.end_headers(); self.wfile.write(d); return
         m = re.match(r"/object/([\w-]+)/(.+)$", p)
         if m and methode in ("POST", "PUT"):
             DATEIEN[f"{m.group(1)}/{m.group(2)}"] = self.koerper

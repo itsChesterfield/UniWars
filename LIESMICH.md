@@ -15,3 +15,9 @@ Ersatz-Server `mock.py` (Supabase-Auth und PostgREST) auf 127.0.0.1:54321. Schal
 
 Nach einem Sandbox-Neustart: `BAUEN=0 bash /home/claude/pruefung/start.sh`.
 Neue oder geänderte Skripte hier einchecken (eigener Commit auf diesem Branch, normaler Push).
+
+## Aufgabe 14 Bereichskonzepte (1.12.)
+- `a14_seiten.py` (Fotos beliebiger Seiten, `PREFIX`, `SEITEN`), je Bereich ein Skript mit Bilderfolge: `a14_fokus.py`, `a14_hub.py`, `a14_noten.py`, `a14_aufgaben.py`, `a14_termine.py`, `a14_mindmap.py`, `a14_notizen.py`, `a14_fortschritt.py`, `a14_lernraum.py`, `a14_pdf.py`, `a14_praes.py`, `a14_literatur.py`, `a14_trans.py` (Fake-Mikrofon), `a14_dateiablage.py`. Bilder in `bilder/a14/`.
+- Ersatz-Server neu: echtes PDF mit Textebene (Datei `00000000-0000-4000-8000-0000000000d5`, Fach f1), Speicher liest Objekte und signierte Uploads, `info`; Einfügen in `pdf_markierung`, `kk_stapel`, `literatur_quelle`, `datei` gibt die Zeile zurück; Crossref-Ersatz unter `/crossref/works/<doi>` (bekannt: 10.1007/978-3-662-61532-4); Transkript tr1 mit Absätzen samt `teil`.
+- `start.sh` setzt `LITERATUR_DOI_BASIS` auf den Crossref-Ersatz.
+- Noch nicht im Ersatz: Ändern (PATCH) gibt keine Zeile zurück, darum meldet Verschieben in der Dateiablage dort einen Fehler.
