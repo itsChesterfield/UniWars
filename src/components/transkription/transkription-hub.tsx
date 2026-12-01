@@ -204,7 +204,7 @@ export function TranskriptionHub({
         untertitel="Vorlesungen aufnehmen und in Text umwandeln, mit Zeitstempeln zum Nachhören."
         {...(eintraege.length
           ? {
-              lage: { text: `Zuletzt: ${kurzTitel(eintraege[0].titel)}.`, betont: kurzTitel(eintraege[0].titel).split(" ") },
+              lage: { text: `Zuletzt: ${kurzTitel(eintraege[0].titel)}.`, betont: kurzTitel(eintraege[0].titel).split(" "), href: `/transkription/${eintraege[0].id}` },
             }
           : {})}
       />

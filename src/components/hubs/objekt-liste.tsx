@@ -132,7 +132,7 @@ export function ObjektListe({
       <Bereichskopf
         titel={hub}
         untertitel={untertitel}
-        {...(eintraege.length ? kopfListe(eintraege.map((e) => ({ titel: e.titel, geaendert: e.geaendert_am })), ohneTitel, einheit) : {})}
+        {...(eintraege.length ? kopfListe(eintraege.map((e) => ({ titel: e.titel, geaendert: e.geaendert_am, href: `${basisPfad}/${e.id}` })), ohneTitel, einheit) : {})}
         aktionen={
           eintraege.length > 0 ? (
             <>

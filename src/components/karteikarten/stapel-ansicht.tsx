@@ -28,14 +28,14 @@ import { meldung } from "@/components/meldung";
 
 const TAG_MS = 86_400_000;
 
-/** "fällig", "gleich", "morgen", "in 5 T." – relativ zu heute (Berlin). */
+/** "fällig", "gleich", "morgen", "in 5 Tagen", relativ zu heute (Berlin). */
 function wannWieder(naechste: string, jetzt: Date, heute0: Date): string {
   const zeit = new Date(naechste).getTime();
   if (zeit <= jetzt.getTime()) return "fällig";
   const tage = Math.round((zeit - heute0.getTime()) / TAG_MS);
   if (tage <= 0) return "gleich";
   if (tage === 1) return "morgen";
-  return `in ${intervallText(tage)}`;
+  return `in ${intervallText(tage, true)}`;
 }
 
 export function StapelAnsicht({ stapel, karten: start, faecher }: { stapel: Stapel; karten: Karte[]; faecher: FachOption[] }) {

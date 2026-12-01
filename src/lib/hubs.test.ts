@@ -151,10 +151,13 @@ test("Berlin-Kalendertage zwischen zwei Zeitpunkten", () => {
 
 test("Spaced Repetition: Anzeige-Texte, Reife und alte Box", () => {
   assert.equal(intervallText(0), "10 Min.");
-  assert.equal(intervallText(3), "3 T.");
-  assert.equal(intervallText(21), "3 Wo.");
-  assert.equal(intervallText(90), "3 Mon.");
-  assert.equal(intervallText(540), "1,5 J.");
+  assert.equal(intervallText(1), "1 Tag");
+  assert.equal(intervallText(3), "3 Tage");
+  assert.equal(intervallText(3, true), "3 Tagen");
+  assert.equal(intervallText(21), "3 Wochen");
+  assert.equal(intervallText(90), "3 Monate");
+  assert.equal(intervallText(90, true), "3 Monaten");
+  assert.equal(intervallText(540), "1,5 Jahre");
   assert.equal(reife({ intervall_tage: 0, zuletzt_gelernt: null }), "neu");
   assert.equal(reife({ intervall_tage: 0, zuletzt_gelernt: "2026-11-13T10:00:00Z" }), "lernen");
   assert.equal(reife({ intervall_tage: 5, zuletzt_gelernt: null }), "jung");

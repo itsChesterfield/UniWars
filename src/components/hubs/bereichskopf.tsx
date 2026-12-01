@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { SteigText } from "@/components/bewegung/steig-text";
+import { Icon } from "@/components/nav-icon";
 
 export type Lage = {
   /** Ein Satz, was in diesem Bereich gerade zählt, z. B. „Heute dran: Testgütekriterien.“ */
   text: string;
   /** Wörter aus `text`, die in der Akzentfarbe stehen (wie im Hub) */
   betont?: string[];
+  /** Gesetzt: der Satz ist ein Link dorthin („Zuletzt bearbeitet: X.“ öffnet X, Testbefund 1.12.) */
+  href?: string;
 };
 
 /**
@@ -58,7 +62,13 @@ export function Bereichskopf({
       <div className="bk-text">
         {lage && (
           <p className="bk-lage">
-            <SteigText text={lage.text} start={mitZahl ? 220 : 160} schritt={12} akzent={lage.betont} />
+            {lage.href ? (
+              <Link href={lage.href} className="bk-lage-link">
+                <SteigText text={lage.text} start={mitZahl ? 220 : 160} schritt={12} akzent={lage.betont} danach={<Icon name="pfeil-rechts" groesse={20} />} />
+              </Link>
+            ) : (
+              <SteigText text={lage.text} start={mitZahl ? 220 : 160} schritt={12} akzent={lage.betont} />
+            )}
           </p>
         )}
         {/* Der erklärende Satz nur, solange der Bereich noch nichts zu sagen hat (Aufgabe 4, A2) */}

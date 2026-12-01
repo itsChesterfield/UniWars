@@ -92,13 +92,18 @@ export function bewerten(stand: KartenStand, bewertung: Bewertung, tageSeit: num
   };
 }
 
-/** Kurztext für die Knöpfe: "10 Min.", "1 T.", "3 Wo.", "2 Mon.", "1,5 J." */
-export function intervallText(tage: number): string {
+/**
+ * Text für die Knöpfe: "10 Min.", "1 Tag", "3 Wochen", "2 Monate", "1,5 Jahre" (ausgeschrieben, Testbefund 1.12.:
+ * „1 T.“ verstand man nicht). Mit `dativ` für „in 5 Tagen“.
+ */
+export function intervallText(tage: number, dativ = false): string {
+  const wort = (n: number, eins: string, viele: string, vieleDativ: string) =>
+    `${n.toLocaleString("de-DE")} ${n === 1 ? eins : dativ ? vieleDativ : viele}`;
   if (tage <= 0) return `${NOCHMAL_MINUTEN} Min.`;
-  if (tage < 14) return `${tage} T.`;
-  if (tage < 60) return `${Math.round(tage / 7)} Wo.`;
-  if (tage < 365) return `${Math.round(tage / 30)} Mon.`;
-  return `${(Math.round((tage / 365) * 10) / 10).toLocaleString("de-DE")} J.`;
+  if (tage < 14) return wort(tage, "Tag", "Tage", "Tagen");
+  if (tage < 60) return wort(Math.round(tage / 7), "Woche", "Wochen", "Wochen");
+  if (tage < 365) return wort(Math.round(tage / 30), "Monat", "Monate", "Monaten");
+  return wort(Math.round((tage / 365) * 10) / 10, "Jahr", "Jahre", "Jahren");
 }
 
 /** Lernstand für die Anzeige im Stapel. */
@@ -110,11 +115,12 @@ export function reife(stand: { intervall_tage: number; zuletzt_gelernt: string |
   return "sicher";
 }
 
+/** Alltagswörter statt der Anki-Begriffe „Lernen, Jung, Sicher“ (Testbefund 1.12.) */
 export const REIFE_TEXT: Record<Reife, string> = {
   neu: "Neu",
-  lernen: "Lernen",
-  jung: "Jung",
-  sicher: "Sicher",
+  lernen: "Im Lernen",
+  jung: "Frisch gelernt",
+  sicher: "Sitzt",
 };
 
 /** Altes Leitner-Feld "Box" (1–5) für bestehende Anzeigen/Abfragen weiterpflegen. */

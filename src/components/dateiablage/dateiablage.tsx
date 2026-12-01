@@ -560,7 +560,7 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
     <>
       <Bereichskopf
         titel="Dateiablage"
-        {...(serverDateien.length ? kopfListe(serverDateien.map((d) => ({ titel: d.name, geaendert: d.geaendert_am })), "Datei", ["Datei", "Dateien"]) : {})}
+        {...(serverDateien.length ? kopfListe(serverDateien.map((d) => ({ titel: d.name.replace(/\.[a-z0-9]{2,4}$/i, ""), geaendert: d.geaendert_am })), "Datei", ["Datei", "Dateien"]) : {})}
         aktionen={hochladenKnopf}
       />
       {linkOffen && (

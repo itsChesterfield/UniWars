@@ -50,11 +50,9 @@ function LernzeitWoche({
   const jetzt = imBrowser ? new Date() : null;
   const tage = jetzt ? minutenProTag(lernSessions, wochenbeginn(jetzt)) : [0, 0, 0, 0, 0, 0, 0];
   const heute = jetzt ? (jetzt.getDay() + 6) % 7 : -1;
-  const summe = tage.reduce((s, m) => s + m, 0);
   const hoechster = Math.max(...tage, 1);
   const proFach = minutenProFach(lernSessions);
   const fachMax = Math.max(...proFach.map((f) => f.minuten), 1);
-  const streak = settings.streak_count;
 
   return (
     <section aria-labelledby="abschnitt-lernzeit">
@@ -62,16 +60,12 @@ function LernzeitWoche({
         <h2 id="abschnitt-lernzeit" className="abschnitt-titel">
           Lernzeit diese Woche
         </h2>
-        <span className="abschnitt-info">
-          <span className="zahl">{dauerText(summe)}</span>
-          {streak > 0 && (
-            <>
-              , <Icon name="serie" groesse={14} /> <span className="zahl">{streak}</span> {streak === 1 ? "Tag" : "Tage"} in Folge
-            </>
-          )}
-          {settings.streak_freezes > 0 &&
-            `, ${settings.streak_freezes} ${settings.streak_freezes === 1 ? "Streak-Freeze" : "Streak-Freezes"} übrig`}
-        </span>
+        {/* Lernzeit und Tage in Folge stehen schon im Kopf (Testbefund 1.12.): hier nur, was neu ist */}
+        {settings.streak_freezes > 0 && (
+          <span className="abschnitt-info">
+            {settings.streak_freezes} {settings.streak_freezes === 1 ? "Streak-Freeze" : "Streak-Freezes"} übrig
+          </span>
+        )}
       </div>
 
       {lernSessions.length === 0 ? (

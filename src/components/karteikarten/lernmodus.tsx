@@ -9,7 +9,7 @@ import { Icon } from "@/components/nav-icon";
 import { Zustand } from "@/components/zustand";
 import { bewegungReduziert } from "@/lib/personalisierung-store";
 import { linieFlug, linieVon, papierFlug, type Linie } from "@/lib/bewegung/fluege";
-import { studioMelden } from "@/lib/ki/studio-kontext";
+import { studioMelden, studioOeffnen } from "@/lib/ki/studio-kontext";
 import {
   BEWERTUNGEN,
   bewerten,
@@ -424,10 +424,21 @@ export function Lernmodus({
             </div>
           )}
 
+          {/* Tastenkürzel nur mit Tastatur; am Handy ein Knopf (Testbefund 1.12.: „Strg + J“ gibt es dort nicht) */}
           {runde.umgedreht && (
-            <p className="kk-tipp">
+            <p className="kk-tipp kk-tipp-tastatur">
               Nicht verstanden? <kbd>Strg</kbd> + <kbd>J</kbd>, dann erklärt dir UniVerse Studio diese Karte.
             </p>
+          )}
+          {runde.umgedreht && kiVerfuegbar && (
+            <button
+              type="button"
+              className="knopf leise klein kk-erklaeren"
+              onClick={() => studioOeffnen(`Erklär mir diese Karteikarte. Vorderseite: ${karte.vorderseite} Rückseite: ${karte.rueckseite}`)}
+            >
+              <Icon name="studio" groesse={16} />
+              Erklären lassen
+            </button>
           )}
 
           {runde.umgedreht ? (
