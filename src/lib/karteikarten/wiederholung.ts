@@ -106,12 +106,15 @@ export function intervallText(tage: number, dativ = false): string {
   return wort(Math.round((tage / 365) * 10) / 10, "Jahr", "Jahre", "Jahren");
 }
 
-/** Lernstand für die Anzeige im Stapel. */
+/** Lernstand für die Anzeige im Stapel, im Himmel und für die Abrufleiter. */
 export type Reife = "neu" | "lernen" | "jung" | "sicher";
+
+/** Ab diesem Abstand (Tage) gilt eine Karte als „Sitzt“ (Didi 2.12., vorher 21 wie bei Anki). */
+export const SITZT_AB_TAGEN = 7;
 
 export function reife(stand: { intervall_tage: number; zuletzt_gelernt: string | null }): Reife {
   if (stand.intervall_tage < 1) return stand.zuletzt_gelernt ? "lernen" : "neu";
-  if (stand.intervall_tage < 21) return "jung";
+  if (stand.intervall_tage < SITZT_AB_TAGEN) return "jung";
   return "sicher";
 }
 

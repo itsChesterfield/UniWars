@@ -23,6 +23,7 @@ import { inDenPapierkorb, rueckfrage } from "@/components/rueckfrage";
 import type { FachOption } from "@/lib/fach-option";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { intervallText, reife, REIFE_TEXT, type Reife } from "@/lib/karteikarten/wiederholung";
+import { AbrufartMenue } from "@/components/karteikarten/abrufart-wahl";
 import { berlinDatum, berlinMitternacht } from "@/lib/zeit";
 import { meldung } from "@/components/meldung";
 
@@ -136,6 +137,10 @@ export function StapelAnsicht({ stapel, karten: start, faecher }: { stapel: Stap
             <span className="abschnitt-info">
               fällig: <span className="zahl">{faellig}</span> jetzt, <span className="zahl">{morgen}</span> morgen,{" "}
               <span className="zahl">{woche}</span> in den nächsten 7 Tagen
+            </span>
+            {/* Abrufart je Stapel (Aufgabe 15), gilt für jede Runde mit diesem Stapel */}
+            <span className="rechts">
+              <AbrufartMenue stapelId={stapel.id} />
             </span>
           </div>
           <ul className="kk-reife-zahlen">
