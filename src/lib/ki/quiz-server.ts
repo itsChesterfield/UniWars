@@ -4,7 +4,7 @@ import type { KiAntwort, KiOptionen } from "@/lib/ki/anfrage";
 import { KiEingabe } from "@/lib/ki/fehler";
 import { kontextBauen, type LernQuelle } from "@/lib/ki/lernraum";
 import { lernraumSichern, quellenListe, quellenTexte, type QuellenEintrag } from "@/lib/ki/lernraum-server";
-import { podcastLesen, podcastPrompt, quizLesen, quizPrompt, type PodcastLaenge, type PodcastSegment, type QuizEinstellungen, type QuizFrage } from "@/lib/ki/quiz";
+import { fragenZusammenfuehren, podcastLesen, podcastPrompt, quizLesen, quizPrompt, type PodcastLaenge, type PodcastSegment, type QuizEinstellungen, type QuizFrage } from "@/lib/ki/quiz";
 import { nutzungAbschliessen, textBuchen, textVoraussetzungen, type Supabase } from "@/lib/ki/server";
 import { kiAnfrageGesammelt, type ModellZweck } from "@/lib/ki/anbieter";
 
@@ -50,6 +50,30 @@ export async function materialLaden(
   return { quellen: nummeriert, info: nummeriert.map((q) => ({ nr: q.nr, art: q.art, id: q.id, titel: q.titel })), text: kontext.text, fachName };
 }
 
+/** Höchstens so viele Fragen pro Modell-Anfrage; mehr wird in parallele Teile aufgeteilt. */
+const MAX_PRO_ANFRAGE = 10;
+
+/** Eine Teil-Anfrage ans Modell: Fragen für einen Abschnitt des Materials. */
+async function quizTeil(
+  anfrage: Anfrage,
+  material: { info: QuellInfo[]; text: string },
+  einstellungen: QuizEinstellungen,
+  schwerpunkte: string[],
+  persoenlich: string,
+  teilHinweis: string,
+): Promise<{ titel: string; fragen: QuizFrage[] }> {
+  const p = quizPrompt(einstellungen, material.info, material.text, schwerpunkte, persoenlich, teilHinweis);
+  const a = await anfrage({
+    system: p.system,
+    nutzer: p.nutzer,
+    json: true,
+    temperatur: 0.5,
+    maxTokens: Math.min(24_000, 1500 + einstellungen.anzahl * 900),
+    timeoutMs: 90_000,
+  });
+  return quizLesen(a.text);
+}
+
 export async function quizErzeugen(
   anfrage: Anfrage,
   material: { info: QuellInfo[]; text: string },
@@ -57,18 +81,24 @@ export async function quizErzeugen(
   schwerpunkte: string[] = [],
   persoenlich = "",
 ): Promise<{ titel: string; fragen: QuizFrage[] }> {
-  const p = quizPrompt(einstellungen, material.info, material.text, schwerpunkte, persoenlich);
-  const a = await anfrage({
-    system: p.system,
-    nutzer: p.nutzer,
-    json: true,
-    temperatur: 0.5,
-    maxTokens: Math.min(24_000, 1500 + einstellungen.anzahl * 900),
-    timeoutMs: 60_000,
-  });
-  const ergebnis = quizLesen(a.text);
-  if (ergebnis.fragen.length < 2) throw new KiEingabe("Aus dem Material ließ sich kein Quiz erstellen. Versuch es noch einmal.");
-  return ergebnis;
+  const gesamt = einstellungen.anzahl;
+  const teile = Math.ceil(gesamt / MAX_PRO_ANFRAGE);
+  const proTeil = Math.ceil(gesamt / teile);
+  // Mehr als 10 Fragen: Teile parallel erzeugen, jeder deckt vor allem einen Abschnitt ab.
+  const ergebnisse = await Promise.allSettled(
+    Array.from({ length: teile }, (_, k) => {
+      const hinweis = teile > 1 ? `Teil ${k + 1} von ${teile}: decke vor allem diesen Abschnitt des Materials ab.` : "";
+      return quizTeil(anfrage, material, { ...einstellungen, anzahl: proTeil }, schwerpunkte, persoenlich, hinweis);
+    }),
+  );
+  const erfolge = ergebnisse.filter((r): r is PromiseFulfilledResult<{ titel: string; fragen: QuizFrage[] }> => r.status === "fulfilled");
+  const titel = erfolge.find((r) => r.value.titel)?.value.titel ?? "";
+  const fragen = fragenZusammenfuehren(erfolge.map((r) => r.value.fragen), gesamt);
+  // Scheitert ein Teil, die übrigen trotzdem nutzen – solange mindestens die Hälfte der Fragen da ist.
+  if (fragen.length < Math.max(2, Math.ceil(gesamt / 2))) {
+    throw new KiEingabe("Aus dem Material ließ sich kein Quiz erstellen. Versuch es noch einmal.");
+  }
+  return { titel, fragen };
 }
 
 export async function podcastErzeugen(

@@ -5,9 +5,10 @@ import { materialPapierkorb } from "@/app/(hubs)/dateiablage/workflow-actions";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { persoenlichKontext, themenAktualisieren } from "@/lib/ki/gedaechtnis-server";
-import { KiEingabe } from "@/lib/ki/fehler";
-import { alsFehler, kiNutzer, type KiErgebnis } from "@/lib/ki/server";
+import { KiEingabe, KiFehler } from "@/lib/ki/fehler";
+import { alsFehler, kiNutzer, textVoraussetzungen, type KiErgebnis } from "@/lib/ki/server";
 import { materialLaden, mitBuchung, quizErzeugen, type QuellAuswahl, type QuellInfo } from "@/lib/ki/quiz-server";
+import { createClientMitToken, type TokenClient } from "@/lib/supabase/token-client";
 import {
   alsKarte,
   bewertungLesen,
@@ -17,6 +18,7 @@ import {
   schwaechen,
   versuchAntwortenLesen,
   type Bewertung,
+  type QuizEinstellungen,
   type QuizFrage,
 } from "@/lib/ki/quiz";
 import type { Json } from "@/lib/supabase/types";
@@ -27,7 +29,43 @@ function auswahlPruefen(roh: unknown): QuellAuswahl[] {
     .slice(0, 30);
 }
 
-/** Neues Quiz aus PDFs/Notizen oder einem ganzen Fach (stärkstes Modell) */
+type Material = Awaited<ReturnType<typeof materialLaden>>;
+
+/**
+ * Schreibt die Fragen nach der Antwort (after(), ohne Cookies → Token-Client) und aktualisiert
+ * das Quiz. Bei Fehler bleibt eine Nutzermeldung in der Zeile stehen.
+ */
+async function quizImHintergrund(opts: {
+  token: string;
+  userId: string;
+  quizId: string;
+  material: Material;
+  einstellungen: QuizEinstellungen;
+  fachId: string | null;
+  titelWunsch: string;
+  titelVorab: string;
+}) {
+  const db: TokenClient = createClientMitToken(opts.token);
+  try {
+    const { fragen, titel } = await mitBuchung(db, opts.userId, "quiz", "stark", async (anfrage) => {
+      const persoenlich = await persoenlichKontext(db, opts.material.fachName ?? "", opts.fachId).catch(() => "");
+      return quizErzeugen(anfrage, { info: opts.material.info, text: opts.material.text }, opts.einstellungen, [], persoenlich);
+    });
+    const titel2 = (opts.titelWunsch || titel || opts.titelVorab).slice(0, 200);
+    const { error } = await db.from("quiz").update({ fragen: fragen as unknown as Json, titel: titel2, status: "fertig", fehler: null }).eq("id", opts.quizId);
+    if (error) throw new Error(error.message);
+  } catch (err) {
+    const meldung = err instanceof KiFehler ? err.nutzerMeldung : "Das Quiz ließ sich nicht erstellen. Bitte versuch es noch einmal.";
+    if (!(err instanceof KiFehler)) console.error("[ki] quiz", err instanceof Error ? err.message : err);
+    await db.from("quiz").update({ status: "fehler", fehler: meldung.slice(0, 500) }).eq("id", opts.quizId);
+  }
+  // Kein revalidatePath hier: läuft nach der Antwort; die Liste lädt per router.refresh() alle 4 s nach.
+}
+
+/**
+ * Neues Quiz aus PDFs/Notizen oder einem ganzen Fach (stärkstes Modell). Material wird synchron
+ * geladen (Eingabefehler sofort, ohne Buchung); die Fragen entstehen danach im Hintergrund.
+ */
 export async function quizErstellen(eingabe: {
   quellen: QuellAuswahl[];
   fachId: string | null;
@@ -38,31 +76,60 @@ export async function quizErstellen(eingabe: {
     const { supabase, userId } = await kiNutzer();
     const einstellungen = einstellungenLesen(eingabe.einstellungen);
     const fachId = typeof eingabe.fachId === "string" && eingabe.fachId ? eingabe.fachId : null;
-    const ergebnis = await mitBuchung(supabase, userId, "quiz", "stark", async (anfrage) => {
-      const material = await materialLaden(supabase, userId, auswahlPruefen(eingabe.quellen), fachId);
-      const persoenlich = await persoenlichKontext(supabase, material.fachName ?? "", fachId).catch(() => "");
-      const quiz = await quizErzeugen(anfrage, material, einstellungen, [], persoenlich);
-      return { ...quiz, info: material.info, fachName: material.fachName };
-    });
-    const titel = (eingabe.titel?.trim() || ergebnis.titel || (ergebnis.fachName ? `Quiz ${ergebnis.fachName}` : "Quiz")).slice(0, 200);
+    await textVoraussetzungen(supabase, userId);
+    const material = await materialLaden(supabase, userId, auswahlPruefen(eingabe.quellen), fachId);
+    const token = await zugriffsToken(supabase);
+    const titelVorab = (eingabe.titel?.trim() || (material.fachName ? `Quiz ${material.fachName}` : "Quiz")).slice(0, 200);
     const { data, error } = await supabase
       .from("quiz")
       .insert({
         user_id: userId,
-        titel,
+        titel: titelVorab,
         fach_id: fachId,
-        quellen: ergebnis.info as unknown as Json,
-        fragen: ergebnis.fragen as unknown as Json,
+        quellen: material.info as unknown as Json,
+        fragen: [] as unknown as Json,
         einstellungen: einstellungen as unknown as Json,
+        status: "in_bearbeitung",
+        gestartet_am: new Date().toISOString(),
       })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
+    after(() => quizImHintergrund({ token, userId, quizId: data.id, material, einstellungen, fachId, titelWunsch: eingabe.titel?.trim() || "", titelVorab }));
     revalidatePath("/karteikarten");
     return { ok: true, daten: { id: data.id } };
   } catch (err) {
     return alsFehler(err);
   }
+}
+
+/** Fehlgeschlagenes Quiz noch einmal erstellen (gleiche Quellen und Einstellungen). */
+export async function quizNochmal(quizId: string): Promise<KiErgebnis<{ id: string }>> {
+  try {
+    const { supabase, userId } = await kiNutzer();
+    const { data: quiz } = await supabase.from("quiz").select("fach_id, quellen, einstellungen, titel").eq("id", quizId).maybeSingle();
+    if (!quiz) throw new KiEingabe("Quiz nicht gefunden.");
+    await textVoraussetzungen(supabase, userId);
+    const fachId = quiz.fach_id;
+    const einstellungen = einstellungenLesen(quiz.einstellungen);
+    const auswahl = ((quiz.quellen ?? []) as unknown as QuellInfo[]).map((q) => ({ art: q.art, id: q.id }));
+    const material = await materialLaden(supabase, userId, auswahlPruefen(auswahl), fachId);
+    const token = await zugriffsToken(supabase);
+    const { error } = await supabase.from("quiz").update({ status: "in_bearbeitung", gestartet_am: new Date().toISOString(), fehler: null }).eq("id", quizId);
+    if (error) throw new Error(error.message);
+    after(() => quizImHintergrund({ token, userId, quizId, material, einstellungen, fachId, titelWunsch: "", titelVorab: quiz.titel }));
+    revalidatePath("/karteikarten");
+    return { ok: true, daten: { id: quizId } };
+  } catch (err) {
+    return alsFehler(err);
+  }
+}
+
+/** Access-Token für die Arbeit nach der Antwort (after(), wo keine Cookies mehr gelesen werden). */
+async function zugriffsToken(supabase: Awaited<ReturnType<typeof kiNutzer>>["supabase"]): Promise<string> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new KiEingabe("Bitte melde dich erneut an.");
+  return session.access_token;
 }
 
 /** Adaptiv: neue Fragen zu den Themen, bei denen zuletzt Fehler passiert sind */

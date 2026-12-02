@@ -14,7 +14,7 @@ import { PfeilText } from "@/components/bewegung/pfeil-text";
 import { RollText } from "@/components/bewegung/roll-text";
 
 type Modus = "alle" | "schwaechen";
-type Ergebnis = { frageId: string; punkte: number; bewertung: Bewertung };
+type Ergebnis = { frageId: string; punkte: number; bewertung: Bewertung; tippGenutzt: boolean };
 
 function mischen<T>(liste: T[]): T[] {
   const a = [...liste];
@@ -170,6 +170,7 @@ function Durchgang({
   const [antwort, setAntwort] = useState<Antwort | null>(null);
   const [aktuell, setAktuell] = useState<Bewertung | null>(null);
   const [pruefe, setPruefe] = useState(false);
+  const [tippOffen, setTippOffen] = useState(false);
   const [ergebnisse, setErgebnisse] = useState<Ergebnis[]>([]);
   const [fertig, setFertig] = useState(false);
   const frage = fragen[i];
@@ -195,7 +196,7 @@ function Durchgang({
       setPruefe(false);
     }
     setAktuell(b);
-    setErgebnisse((e) => [...e, { frageId: frage.id, punkte: b.punkte, bewertung: b }]);
+    setErgebnisse((e) => [...e, { frageId: frage.id, punkte: b.punkte, bewertung: b, tippGenutzt: tippOffen }]);
   }
 
   function weiter() {
@@ -203,10 +204,11 @@ function Durchgang({
       setI(i + 1);
       setAntwort(null);
       setAktuell(null);
+      setTippOffen(false);
       return;
     }
     setFertig(true);
-    const antworten = ergebnisse.map((e) => ({ frageId: e.frageId, punkte: e.punkte }));
+    const antworten = ergebnisse.map((e) => ({ frageId: e.frageId, punkte: e.punkte, tippGenutzt: e.tippGenutzt }));
     onFertig(antworten);
     void versuchSpeichern(quiz.id, modus, antworten).catch((err) => fehlerMelden(err, { ort: "quiz_versuch" }));
     track("quiz_beendet", { modus, prozent: Math.round((antworten.reduce((n, a) => n + a.punkte, 0) / Math.max(1, antworten.length)) * 100) });
@@ -258,6 +260,22 @@ function Durchgang({
       </h1>
 
       <Eingabe frage={frage} antwort={antwort} setAntwort={setAntwort} gesperrt={!!aktuell} />
+
+      {/* Optionaler Tipp (FEA-146): vor dem Antworten ein Knopf, danach bleibt der Tipp sichtbar */}
+      {frage.tipp &&
+        (tippOffen ? (
+          <p className="qz-tipp" role="note">
+            <Icon name="tipp" groesse={16} />
+            {frage.tipp}
+          </p>
+        ) : (
+          !aktuell && (
+            <button type="button" className="knopf leise klein qz-tipp-knopf" onClick={() => setTippOffen(true)}>
+              <Icon name="tipp" groesse={16} />
+              Tipp zeigen
+            </button>
+          )
+        ))}
 
       {aktuell && (
         <div className={`qz-feedback ${aktuell.richtig ? "richtig" : aktuell.punkte > 0 ? "teils" : "falsch"}`} role="status">
@@ -312,7 +330,7 @@ function Durchgang({
                 setAntwort(frage.typ === "zuordnen" ? [] : frage.typ === "mc" || frage.typ === "wf" ? -1 : "");
                 const b: Bewertung = { punkte: 0, richtig: false, feedback: "Übersprungen." };
                 setAktuell(b);
-                setErgebnisse((e) => [...e, { frageId: frage.id, punkte: 0, bewertung: b }]);
+                setErgebnisse((e) => [...e, { frageId: frage.id, punkte: 0, bewertung: b, tippGenutzt: tippOffen }]);
               }}
             >
               Weiß ich nicht

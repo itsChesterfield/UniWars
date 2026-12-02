@@ -13380,6 +13380,43 @@ html[data-sidebar-eingeklappt] .studio-hinweis {
   color: var(--text-2);
 }
 
+/* Optionaler Tipp beim Spielen (FEA-146) */
+.qz-tipp-knopf {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
+.qz-tipp {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.qz-tipp svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-3);
+}
+
+/* Quiz wird im Hintergrund erstellt / ist gescheitert (Liste) */
+.qz-erstellt-info {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.qz-fehler-meta {
+  color: var(--fehler-text);
+}
+
 .qz-quellen-liste {
   display: flex;
   flex-direction: column;

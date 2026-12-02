@@ -1841,10 +1841,13 @@ export type Database = {
           einstellungen: Json
           erstellt_am: string
           fach_id: string | null
+          fehler: string | null
           fragen: Json
           geaendert_am: string
+          gestartet_am: string | null
           id: string
           quellen: Json
+          status: string
           titel: string
           user_id: string
         }
@@ -1852,10 +1855,13 @@ export type Database = {
           einstellungen?: Json
           erstellt_am?: string
           fach_id?: string | null
+          fehler?: string | null
           fragen?: Json
           geaendert_am?: string
+          gestartet_am?: string | null
           id?: string
           quellen?: Json
+          status?: string
           titel: string
           user_id?: string
         }
@@ -1863,10 +1869,13 @@ export type Database = {
           einstellungen?: Json
           erstellt_am?: string
           fach_id?: string | null
+          fehler?: string | null
           fragen?: Json
           geaendert_am?: string
+          gestartet_am?: string | null
           id?: string
           quellen?: Json
+          status?: string
           titel?: string
           user_id?: string
         }

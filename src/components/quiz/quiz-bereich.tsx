@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { quizErstellen, quizLoeschen } from "@/app/(hubs)/karteikarten/quiz-actions";
+import { quizErstellen, quizLoeschen, quizNochmal } from "@/app/(hubs)/karteikarten/quiz-actions";
 import { Icon } from "@/components/nav-icon";
 import { Zustand } from "@/components/zustand";
 import { QuellenWahl, type Fach, type QuellOption, type QuellWahl } from "@/components/quiz/quellen-wahl";
 import { inDenPapierkorb } from "@/components/rueckfrage";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
-import { EINSTELLUNGEN_STANDARD, FRAGE_TYPEN, TYP_NAME, type FrageTyp, type QuizEinstellungen } from "@/lib/ki/quiz";
+import { EINSTELLUNGEN_STANDARD, FRAGE_TYPEN, TYP_NAME, type FrageTyp, type QuizEinstellungen, type QuizStatus } from "@/lib/ki/quiz";
 import { fehlerMelden, track } from "@/lib/analytics";
 
 export type QuizKachel = {
@@ -21,13 +21,53 @@ export type QuizKachel = {
   bester: number | null;
   letzter: number | null;
   schwaechen: number;
+  status: QuizStatus;
+  fehler: string | null;
 };
 
 /** Karteikarten-Hub: Quiz wie Quizgecko – mehrere Fragetypen, KI-Bewertung, Schwächen üben */
 export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizze: QuizKachel[]; faecher: Fach[]; optionen: QuellOption[]; kiVerfuegbar: boolean }) {
   const [neu, setNeu] = useState(false);
   const [loeschfehler, setLoeschfehler] = useState("");
+  const [nochmalLaeuft, setNochmalLaeuft] = useState<string | null>(null);
   const router = useRouter();
+
+  // Solange ein Quiz im Hintergrund erstellt wird, die Liste alle 4 s neu laden
+  const laufend = quizze.some((q) => q.status === "in_bearbeitung");
+  useEffect(() => {
+    if (!laufend) return;
+    const id = window.setInterval(() => router.refresh(), 4000);
+    return () => window.clearInterval(id);
+  }, [laufend, router]);
+
+  async function loeschen(q: QuizKachel, direkt = false) {
+    if (!direkt && !(await inDenPapierkorb(`Das Quiz „${q.titel}“`))) return;
+    setLoeschfehler("");
+    const fehler = `„${q.titel}“ konnte nicht in den Papierkorb verschoben werden.`;
+    try {
+      const ergebnis = await quizLoeschen(q.id);
+      if (ergebnis.ok) router.refresh();
+      else setLoeschfehler(fehler);
+    } catch {
+      setLoeschfehler(fehler);
+    }
+  }
+
+  function nochmal(q: QuizKachel) {
+    setNochmalLaeuft(q.id);
+    setLoeschfehler("");
+    quizNochmal(q.id)
+      .then((a) => {
+        setNochmalLaeuft(null);
+        if (a.ok) router.refresh();
+        else setLoeschfehler(a.fehler);
+      })
+      .catch((err) => {
+        setNochmalLaeuft(null);
+        fehlerMelden(err, { ort: "quiz_nochmal" });
+        setLoeschfehler("Das hat nicht geklappt.");
+      });
+  }
 
   // Aus der Befehlspalette (Strg+O): „…?neu=quiz“ öffnet gleich den Dialog
   useEffect(() => {
@@ -77,6 +117,7 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
               q.letzter !== null && `zuletzt ${q.letzter} %`,
               q.schwaechen > 0 && `${q.schwaechen} ${q.schwaechen === 1 ? "Schwäche" : "Schwächen"}`,
             ].filter(Boolean);
+            const meta = q.status === "in_bearbeitung" ? (fach?.name ?? "Ohne Fach") : q.status === "fehler" && q.fehler ? q.fehler : zahlen.join(", ");
             return (
               <li key={q.id} className="entry-row fach-zeile">
                 <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
@@ -84,37 +125,40 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
                   <Link href={`/karteikarten/quiz/${q.id}`} className="entry-title kk-name">
                     {q.titel}
                   </Link>
-                  <span className="entry-meta">{zahlen.join(", ")}</span>
+                  <span className={`entry-meta${q.status === "fehler" ? " qz-fehler-meta" : ""}`}>{meta}</span>
                 </div>
                 <div className="entry-actions">
-                  {q.schwaechen > 0 && (
-                    <Link href={`/karteikarten/quiz/${q.id}?modus=schwaechen`} className="knopf leise klein">
-                      Schwächen üben
-                    </Link>
+                  {q.status === "in_bearbeitung" ? (
+                    <span className="qz-erstellt-info" role="status">
+                      <Icon name="studio" groesse={16} />
+                      wird erstellt …
+                    </span>
+                  ) : q.status === "fehler" ? (
+                    <>
+                      <button type="button" className="knopf neben klein" aria-busy={nochmalLaeuft === q.id} disabled={nochmalLaeuft === q.id} onClick={() => nochmal(q)}>
+                        {nochmalLaeuft === q.id ? "Startet" : "Nochmal versuchen"}
+                      </button>
+                      <button type="button" className="knopf leise klein" onClick={() => void loeschen(q, true)}>
+                        Löschen
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {q.schwaechen > 0 && (
+                        <Link href={`/karteikarten/quiz/${q.id}?modus=schwaechen`} className="knopf leise klein">
+                          Schwächen üben
+                        </Link>
+                      )}
+                      <Link href={`/karteikarten/quiz/${q.id}`} className="knopf neben klein">
+                        {q.versuche ? "Nochmal" : "Starten"}
+                      </Link>
+                      {/* Papierkorb im Menü statt als roter Knopf in jeder Zeile (Aufgabe 4, B3/B4) */}
+                      <DreiPunkteMenue
+                        label={`Weitere Aktionen für Quiz „${q.titel}“`}
+                        punkte={[{ label: "In den Papierkorb", icon: "loeschen", gefahr: true, onClick: () => void loeschen(q) }]}
+                      />
+                    </>
                   )}
-                  <Link href={`/karteikarten/quiz/${q.id}`} className="knopf neben klein">
-                    {q.versuche ? "Nochmal" : "Starten"}
-                  </Link>
-                  {/* Papierkorb im Menü statt als roter Knopf in jeder Zeile (Aufgabe 4, B3/B4) */}
-                  <DreiPunkteMenue
-                    label={`Weitere Aktionen für Quiz „${q.titel}“`}
-                    punkte={[
-                      {
-                        label: "In den Papierkorb",
-                        icon: "loeschen",
-                        gefahr: true,
-                        onClick: async () => {
-                        if (!(await inDenPapierkorb(`Das Quiz „${q.titel}“`))) return;
-                        setLoeschfehler("");
-                        const fehler = `„${q.titel}“ konnte nicht in den Papierkorb verschoben werden.`;
-                        void quizLoeschen(q.id).then((ergebnis) => {
-                          if (ergebnis.ok) router.refresh();
-                          else setLoeschfehler(fehler);
-                        }).catch(() => setLoeschfehler(fehler));
-                        },
-                      },
-                    ]}
-                  />
                 </div>
               </li>
             );
@@ -158,7 +202,9 @@ function QuizNeuDialog({ faecher, optionen, onSchliessen }: { faecher: Fach[]; o
         return;
       }
       track("quiz_erstellt", { anzahl: einst.anzahl, typen: einst.typen.join(","), schwierigkeit: einst.schwierigkeit });
-      router.push(`/karteikarten/quiz/${a.daten.id}`);
+      // Nicht weiterleiten: Quiz entsteht im Hintergrund, Liste zeigt „wird erstellt …“
+      onSchliessen();
+      router.refresh();
     } catch (err) {
       fehlerMelden(err, { ort: "quiz_erstellen" });
       setFehler("Das hat nicht geklappt. Bitte versuch es noch einmal.");
@@ -205,15 +251,27 @@ function QuizNeuDialog({ faecher, optionen, onSchliessen }: { faecher: Fach[]; o
             </button>
           ))}
         </div>
+        {/* Optionaler Schwerpunkt, den die Person üben will (FEA-137) */}
+        <label className="qz-feld-titel" htmlFor="qz-fokus">
+          Was willst du üben? (optional)
+        </label>
+        <input
+          id="qz-fokus"
+          placeholder="z. B. Rekursion, Laufzeitanalyse"
+          value={einst.fokus}
+          maxLength={300}
+          disabled={laeuft}
+          onChange={(e) => setEinst({ ...einst, fokus: e.target.value })}
+        />
         {fehler && (
           <p className="formular-fehler" role="alert">
             {fehler}
           </p>
         )}
-        {laeuft && <p className="qz-hinweis">UniVerse Studio liest dein Material und schreibt die Fragen. Das dauert etwa eine halbe bis ganze Minute.</p>}
+        {laeuft && <p className="qz-hinweis">Dein Material wird vorbereitet. Das Quiz entsteht danach im Hintergrund, du kannst weiterarbeiten.</p>}
         <div className="crud-form-actions">
           <button type="submit" className="knopf haupt" aria-busy={laeuft} disabled={laeuft}>
-            {laeuft ? "Studio schreibt Fragen" : "Quiz erstellen"}
+            {laeuft ? "Wird gestartet" : "Quiz erstellen"}
           </button>
           <button type="button" className="knopf leise" onClick={onSchliessen} disabled={laeuft}>
             Abbrechen

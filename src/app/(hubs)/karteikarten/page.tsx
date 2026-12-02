@@ -8,7 +8,7 @@ import { Einrichtung } from "@/components/zustand";
 import { StapelUebersicht, type StapelKachel } from "@/components/karteikarten/stapel-uebersicht";
 import { QuizBereich, type QuizKachel } from "@/components/quiz/quiz-bereich";
 import type { QuellOption } from "@/components/quiz/quellen-wahl";
-import { fragenLesen, schwaechen, versuchAntwortenLesen } from "@/lib/ki/quiz";
+import { fragenLesen, quizStatus, schwaechen, versuchAntwortenLesen } from "@/lib/ki/quiz";
 import { kiKonfiguriert } from "@/lib/ki/anbieter";
 
 export const maxDuration = 300;
@@ -33,7 +33,7 @@ export default async function KarteikartenSeite() {
     supabase.from("fach").select("id, name, farbe").eq("aktiv", true).order("erstellt_am", { ascending: true }),
     supabase.from("pruefung").select("fach_id, datum, titel").eq("status", "ANSTEHEND"),
     supabase.from("stundenplan_eintrag").select("fach_id, tag, start_zeit"),
-    supabase.from("quiz").select("id, titel, fach_id, fragen").order("geaendert_am", { ascending: false }).limit(60),
+    supabase.from("quiz").select("id, titel, fach_id, fragen, status, fehler, gestartet_am").order("geaendert_am", { ascending: false }).limit(60),
     supabase.from("quiz_versuch").select("quiz_id, punkte, max_punkte, antworten").order("erstellt_am", { ascending: false }).limit(500),
     supabase.from("datei").select("id, name, fach_id").eq("mime_typ", "application/pdf").order("name").limit(500),
     supabase.from("notiz").select("id, titel, fach_id").order("geaendert_am", { ascending: false }).limit(500),
@@ -62,6 +62,7 @@ export default async function KarteikartenSeite() {
     const eigene = (versuche ?? []).filter((v) => v.quiz_id === q.id);
     const prozent = (v: { punkte: number; max_punkte: number }) => (v.max_punkte ? Math.round((Number(v.punkte) / v.max_punkte) * 100) : 0);
     const fragen = fragenLesen(q.fragen);
+    const status = quizStatus(q);
     return {
       id: q.id,
       titel: q.titel,
@@ -71,6 +72,8 @@ export default async function KarteikartenSeite() {
       bester: eigene.length ? Math.max(...eigene.map(prozent)) : null,
       letzter: eigene.length ? prozent(eigene[0]) : null,
       schwaechen: schwaechen(fragen, eigene.slice(0, 5).map((v) => ({ antworten: versuchAntwortenLesen(v.antworten) }))).fragen.length,
+      status,
+      fehler: status === "fehler" ? q.fehler || "Das Quiz ließ sich nicht erstellen." : null,
     };
   });
   const optionen: QuellOption[] = [
