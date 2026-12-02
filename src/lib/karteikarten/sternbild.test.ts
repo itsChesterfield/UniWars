@@ -68,7 +68,7 @@ test("Sternbild: Lernstand und fällig je Stern, schwächster Stand zählt", () 
   assert.equal(bild.sterne[0].faellig, true);
   assert.equal(bild.sterne[1].reife, "sicher");
   assert.equal(bild.sterne[2].reife, "jung");
-  assert.deepEqual(stand(k, jetzt), { anzahl: 3, faellig: 1, sitzt: 1, neu: 1 });
+  assert.deepEqual(stand(k, jetzt), { anzahl: 3, faellig: 1, sitzt: 1, neu: 1, hartnaeckig: 0 });
 });
 
 test("Sternbild: kürzester Baum kreuzt sich nicht", () => {

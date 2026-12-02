@@ -8,7 +8,7 @@
  * - Linien sind der kürzeste Baum über alle Sterne (keine Kreuzungen, keine Kreise).
  * - Helligkeit aus dem Lernstand; ein Stern mit mehreren Karten zeigt den schwächsten Stand.
  */
-import { reife, type Reife } from "./wiederholung.ts";
+import { reife, willNichtSitzen, type Reife } from "./wiederholung.ts";
 
 export const MAX_STERNE = 30;
 
@@ -18,6 +18,8 @@ export type SternKarte = {
   intervall_tage: number;
   zuletzt_gelernt: string | null;
   naechste_abfrage: string;
+  /** Wie oft vergessen (für „will nicht sitzen“), fehlt in älteren Abfragen */
+  fehler?: number;
 };
 
 export type Stern = {
@@ -156,11 +158,13 @@ export function stand(karten: readonly SternKarte[], jetzt: Date = new Date()) {
   let faellig = 0;
   let sitzt = 0;
   let neu = 0;
+  let hartnaeckig = 0;
   for (const k of karten) {
+    if (willNichtSitzen({ fehler: k.fehler ?? 0 })) hartnaeckig++;
     if (new Date(k.naechste_abfrage).getTime() <= t) faellig++;
     const r = reife(k);
     if (r === "sicher") sitzt++;
     else if (r === "neu") neu++;
   }
-  return { anzahl: karten.length, faellig, sitzt, neu };
+  return { anzahl: karten.length, faellig, sitzt, neu, hartnaeckig };
 }
