@@ -4758,14 +4758,9 @@ html[data-bewegung="reduziert"] .kk-sortieren-pfeil {
   color: var(--text-2);
 }
 
-.kk-hartnaeckig-marke {
-  flex-shrink: 0;
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--warnung) 14%, transparent);
+.kk-faellig.kk-hartnaeckig-marke {
+  --farbe: var(--warnung);
   color: var(--text);
-  font-size: var(--text-xs);
-  white-space: nowrap;
 }
 
 .kk-panel-hartnaeckig {
@@ -4773,7 +4768,7 @@ html[data-bewegung="reduziert"] .kk-sortieren-pfeil {
 }
 
 .formular-dialog.kk-verbessern {
-  width: min(720px, calc(100vw - var(--space-8)));
+  width: min(720px, calc(100% - var(--space-8)));
 }
 
 .formular-dialog.kk-verbessern[open] {

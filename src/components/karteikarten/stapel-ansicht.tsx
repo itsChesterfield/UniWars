@@ -237,7 +237,7 @@ export function StapelAnsicht({ stapel, karten: start, faecher }: { stapel: Stap
                       {REIFE_TEXT[reife(k)]}, {wannWieder(k.naechste_abfrage, jetztDatum, heute0)}
                     </span>
                     {willNichtSitzen(k) && (
-                      <span className="kk-hartnaeckig-marke" title={`${k.fehler}-mal vergessen. Teilen oder umformulieren hilft meist mehr als wiederholen.`}>
+                      <span className="kk-faellig kk-hartnaeckig-marke" title={`${k.fehler}-mal vergessen. Teilen oder umformulieren hilft meist mehr als wiederholen.`}>
                         Will nicht sitzen
                       </span>
                     )}
