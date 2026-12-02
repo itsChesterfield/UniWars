@@ -5,8 +5,9 @@ import { materialPapierkorb } from "@/app/(hubs)/dateiablage/workflow-actions";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { persoenlichKontext, themenAktualisieren } from "@/lib/ki/gedaechtnis-server";
-import { KiEingabe, KiFehler } from "@/lib/ki/fehler";
-import { alsFehler, kiNutzer, textVoraussetzungen, type KiErgebnis } from "@/lib/ki/server";
+import { KiEingabe, KiFehler, KiLimitErreicht } from "@/lib/ki/fehler";
+import { alsFehler, kiNutzer, textHeuteGenutzt, textVoraussetzungen, type KiErgebnis } from "@/lib/ki/server";
+import { kiLimits } from "@/lib/ki/limits";
 import { materialLaden, mitBuchung, quizErzeugen, type QuellAuswahl, type QuellInfo } from "@/lib/ki/quiz-server";
 import { createClientMitToken, type TokenClient } from "@/lib/supabase/token-client";
 import {
@@ -77,6 +78,7 @@ export async function quizErstellen(eingabe: {
     const einstellungen = einstellungenLesen(eingabe.einstellungen);
     const fachId = typeof eingabe.fachId === "string" && eingabe.fachId ? eingabe.fachId : null;
     await textVoraussetzungen(supabase, userId);
+    await limitPruefen(supabase);
     const material = await materialLaden(supabase, userId, auswahlPruefen(eingabe.quellen), fachId);
     const token = await zugriffsToken(supabase);
     const titelVorab = (eingabe.titel?.trim() || (material.fachName ? `Quiz ${material.fachName}` : "Quiz")).slice(0, 200);
@@ -110,6 +112,7 @@ export async function quizNochmal(quizId: string): Promise<KiErgebnis<{ id: stri
     const { data: quiz } = await supabase.from("quiz").select("fach_id, quellen, einstellungen, titel").eq("id", quizId).maybeSingle();
     if (!quiz) throw new KiEingabe("Quiz nicht gefunden.");
     await textVoraussetzungen(supabase, userId);
+    await limitPruefen(supabase);
     const fachId = quiz.fach_id;
     const einstellungen = einstellungenLesen(quiz.einstellungen);
     const auswahl = ((quiz.quellen ?? []) as unknown as QuellInfo[]).map((q) => ({ art: q.art, id: q.id }));
@@ -130,6 +133,12 @@ async function zugriffsToken(supabase: Awaited<ReturnType<typeof kiNutzer>>["sup
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new KiEingabe("Bitte melde dich erneut an.");
   return session.access_token;
+}
+
+/** Schon am Tageslimit? Dann sofort melden, statt im Hintergrund ein Fehler-Quiz anzulegen. */
+async function limitPruefen(supabase: Awaited<ReturnType<typeof kiNutzer>>["supabase"]): Promise<void> {
+  const limit = kiLimits().text.limit;
+  if ((await textHeuteGenutzt(supabase)) >= limit) throw new KiLimitErreicht(limit);
 }
 
 /** Adaptiv: neue Fragen zu den Themen, bei denen zuletzt Fehler passiert sind */

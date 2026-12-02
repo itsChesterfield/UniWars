@@ -129,10 +129,17 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
                 </div>
                 <div className="entry-actions">
                   {q.status === "in_bearbeitung" ? (
-                    <span className="qz-erstellt-info" role="status">
-                      <Icon name="studio" groesse={16} />
-                      wird erstellt …
-                    </span>
+                    <>
+                      <span className="qz-erstellt-info" role="status">
+                        <Icon name="studio" groesse={16} />
+                        wird erstellt …
+                      </span>
+                      {/* Auch während der Erstellung löschbar (z. B. wenn es hängt) */}
+                      <DreiPunkteMenue
+                        label={`Weitere Aktionen für Quiz „${q.titel}“`}
+                        punkte={[{ label: "In den Papierkorb", icon: "loeschen", gefahr: true, onClick: () => void loeschen(q) }]}
+                      />
+                    </>
                   ) : q.status === "fehler" ? (
                     <>
                       <button type="button" className="knopf neben klein" aria-busy={nochmalLaeuft === q.id} disabled={nochmalLaeuft === q.id} onClick={() => nochmal(q)}>
