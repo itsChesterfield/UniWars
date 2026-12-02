@@ -21,3 +21,9 @@ Neue oder geänderte Skripte hier einchecken (eigener Commit auf diesem Branch, 
 - Ersatz-Server neu: echtes PDF mit Textebene (Datei `00000000-0000-4000-8000-0000000000d5`, Fach f1), Speicher liest Objekte und signierte Uploads, `info`; Einfügen in `pdf_markierung`, `kk_stapel`, `literatur_quelle`, `datei` gibt die Zeile zurück; Crossref-Ersatz unter `/crossref/works/<doi>` (bekannt: 10.1007/978-3-662-61532-4); Transkript tr1 mit Absätzen samt `teil`.
 - `start.sh` setzt `LITERATUR_DOI_BASIS` auf den Crossref-Ersatz.
 - Noch nicht im Ersatz: Ändern (PATCH) gibt keine Zeile zurück, darum meldet Verschieben in der Dateiablage dort einen Fehler.
+
+## Aufgabe 15 Karteikarten (2.12.)
+- Ersatz-Server: `/__kk?w=viel` schaltet 9 Stapel mit rund 100 Karten in allen Lernständen, zwei Quiz mit Versuchen und eingebettetem Fach je Stapel ein (`w=normal` zurück). Standard bleibt der kleine Satz.
+- `a15.py`: Fotos mit Schritten (`A15_SEITE`, `A15_THEMA`, `A15_BREITE`, `A15_NAME`, `A15_GANZ`, `A15_SCHRITTE` wie `warte:800;taste:Space;klick:.kk-bewert.haupt;serie:12:50;foto;js:...;tippe:...`), Bilder in `bilder/a15/`. Bilderfolge zum GIF: `convert -delay 8 -loop 0 <name>-serie-*.png x.gif`.
+- `a15_hart.py`: sucht in einer Runde die Karte, die nicht sitzen will, und fotografiert Hinweis, Dialog und Stapelansicht.
+- Abrufart vorab setzen: `js:localStorage.setItem('universe-kk-abrufart-k3','luecke');js:location.reload()`.

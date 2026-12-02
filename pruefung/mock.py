@@ -154,7 +154,48 @@ def daten(tabelle):
         "benachrichtigung": [{"id": "b1", "user_id": UID, "text": "Hausarbeit abgeben ist heute fällig", "gelesen": False, "ref_id": "d1", "erstellt_am": f"{heute}T07:00:00Z"},
                              {"id": "b2", "user_id": UID, "text": "Gliederung schicken ist in fünf Tagen fällig", "gelesen": True, "ref_id": "d3", "erstellt_am": "2026-11-18T12:00:00Z"}],
     }
+    if Z.get("kk"): D.update(kk_viel())
     return D.get(tabelle, []) + Z.setdefault("neu", {}).get(tabelle, [])
+
+def kk_viel():
+    """Karteikarten mit vielen Stapeln und Lernständen (Aufgabe 15, Himmel). Einschalten: /__kk?w=viel"""
+    import random
+    r = random.Random(7)
+    STAPEL = [("k1", "Testgütekriterien", "f1", 9, 0.55, 0.25), ("k3", "Angststörungen nach ICD-11", "f1", 14, 0.15, 0.3),
+              ("k5", "Depressive Störungen", "f1", 22, 0.35, 0.2), ("k2", "Methodenlehre Definitionen", "f2", 12, 0.8, 0.2),
+              ("k6", "Inferenzstatistik", "f2", 18, 0.3, 0.15), ("k7", "Regression", "f2", 7, 0.0, 0.5),
+              ("k8", "Bindungstheorie", "f3", 6, 1.0, 0.0), ("k9", "Piaget: Stufen der kognitiven Entwicklung", "f3", 8, 0.7, 0.25),
+              ("k4", "Ohne Fach gemischt", None, 4, 0.25, 0.5)]
+    FR = [("Was kennzeichnet eine Panikattacke?", "Plötzliche intensive Angst mit körperlichen Symptomen, die innerhalb von Minuten ihren Höhepunkt erreicht."),
+          ("Agoraphobie", "Angst vor Situationen, aus denen eine Flucht schwierig wäre oder in denen keine Hilfe verfügbar ist."),
+          ("Was hält eine Angststörung aufrecht?", "Vermeidung: Sie senkt die Angst kurzfristig und verhindert korrigierende Erfahrungen."),
+          ("Was ist Reliabilität?", "Zuverlässigkeit."),
+          ("Generalisierte Angststörung", "Anhaltende, schwer kontrollierbare Sorgen über viele Lebensbereiche, über mindestens mehrere Monate.")]
+    stapel, karten = [], []
+    n = 0
+    for sid, name, fach, anzahl, sitzt, faellig in STAPEL:
+        FN = {"f1": {"name": "Klinische Psychologie", "farbe": "#7FBFB6"}, "f2": {"name": "Methodenlehre", "farbe": "#CFAE7A"}, "f3": {"name": "Entwicklungspsychologie des Kindes- und Jugendalters", "farbe": "#8EA3C9"}}
+        stapel.append({"id": sid, "user_id": UID, "name": name, "fach_id": fach, "fach": FN.get(fach), "erstellt_am": f"2026-11-{10 + len(stapel):02d}T10:00:00Z", "geaendert_am": f"2026-11-{28 - len(stapel):02d}T10:00:00Z"})
+        for i in range(anzahl):
+            n += 1
+            z = r.random()
+            if z < sitzt: iv, wdh = r.choice([8, 12, 30]), 4
+            elif z < sitzt + (1 - sitzt) * 0.4: iv, wdh = r.choice([2, 4, 6]), 2
+            elif z < sitzt + (1 - sitzt) * 0.75: iv, wdh = 0, 1
+            else: iv, wdh = 0, 0
+            f = r.random() < faellig or (iv == 0 and wdh == 1)
+            v, rr = FR[n % len(FR)]
+            k = {"id": f"kv{n:03d}", "user_id": UID, "stapel_id": sid, "vorderseite": v, "rueckseite": rr, "box": 1, "fehler": 3 if n in (3, 17) else 0,
+                 "intervall_tage": iv, "leichtigkeit": 2.5, "wiederholungen": wdh, "ki_erzeugt": False, "quelle_notiz_id": None,
+                 "naechste_abfrage": "2026-11-10T08:00:00Z" if f else "2026-12-30T08:00:00Z",
+                 "zuletzt_gelernt": None if wdh == 0 else "2026-11-25T08:00:00Z", "erstellt_am": f"2026-11-01T{n % 24:02d}:{n % 60:02d}:00Z", "geaendert_am": "2026-11-10T10:00:00Z",
+                 "stapel": {"name": name, "fach_id": fach}}
+            karten.append(k)
+    quiz = [{"id": "q1", "user_id": UID, "titel": "Testgütekriterien", "fach_id": "f1", "fragen": FRAGEN * 5, "einstellungen": {}, "erstellt_am": "2026-11-10T10:00:00Z", "geaendert_am": "2026-11-16T10:00:00Z", "quellen": [], "status": "fertig", "fehler": None, "gestartet_am": None},
+            {"id": "q2", "user_id": UID, "titel": "Signifikanz und Effektstärke", "fach_id": "f2", "fragen": FRAGEN * 6, "einstellungen": {}, "erstellt_am": "2026-11-12T10:00:00Z", "geaendert_am": "2026-11-20T10:00:00Z", "quellen": [], "status": "fertig", "fehler": None, "gestartet_am": None}]
+    versuche = [{"id": "v1", "quiz_id": "q1", "user_id": UID, "punkte": 7, "max_punkte": 10, "antworten": [], "erstellt_am": "2026-11-20T10:00:00Z"},
+                {"id": "v2", "quiz_id": "q2", "user_id": UID, "punkte": 5, "max_punkte": 12, "antworten": [], "erstellt_am": "2026-11-21T10:00:00Z"}]
+    return {"kk_stapel": stapel, "kk_karte": karten, "quiz": quiz, "quiz_versuch": versuche}
 
 def chats():
     heute = time.strftime("%Y-%m-%d")
@@ -201,6 +242,7 @@ class H(BaseHTTPRequestHandler):
             if w == "an": b = probe_bilder(); Z["hintergrund"] = {"bilder": b, "standard": b[0]["id"], "groesse": q.get("g", ["kopf"])[0]}
             else: Z["hintergrund"] = {}
             return self.antwort(200, {"ok": 1})
+        if u.path == "/__kk": Z["kk"] = q["w"][0] == "viel"; return self.antwort(200, {"ok": 1})
         if u.path == "/__bildspalte": Z["bildspalte"] = q["w"][0] == "an"; return self.antwort(200, {"ok": 1})
         if u.path.startswith("/crossref/works/"):
             # Ersatz für api.crossref.org (Aufgabe 14, Literatur): eine bekannte DOI, sonst 404
