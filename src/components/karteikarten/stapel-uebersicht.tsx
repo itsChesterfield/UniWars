@@ -16,6 +16,12 @@ import { inDenPapierkorb } from "@/components/rueckfrage";
 import { kartenLage } from "@/lib/bereichskopf";
 import { nachFachGruppieren } from "@/lib/fach-gruppen";
 import { meldung } from "@/components/meldung";
+import { Himmel, type QuizZeiten } from "@/components/karteikarten/himmel";
+import { Sortierleiste } from "@/components/karteikarten/sortierleiste";
+import type { QuizKachel } from "@/components/quiz/quiz-bereich";
+import { useBrowserWert, browserWertSchreiben } from "@/lib/browser-wert";
+import { sortieren, sortierungLesen, sortierungText, type Sortierung } from "@/lib/karteikarten/sortierung";
+import type { SternKarte } from "@/lib/karteikarten/sternbild";
 
 export type StapelKachel = Stapel & { anzahl: number; faellig: number };
 
@@ -24,24 +30,44 @@ export type KartenVorschlag = { stapelId: string; gruende: string[] };
 const farbe = (f: FachOption | null) => ({ "--c": f?.farbe ?? "var(--text-3)" }) as CSSProperties;
 const karten = (n: number) => `${n} ${n === 1 ? "Karte" : "Karten"}`;
 
+const SORT_SCHLUESSEL = "universe-kk-sortierung";
+
 export function StapelUebersicht({
   stapel,
   faecher,
   vorschlaege = [],
+  kartenJeStapel = {},
+  quizze = [],
+  quizZeiten = {},
+  kiVerfuegbar = false,
 }: {
   stapel: StapelKachel[];
   faecher: FachOption[];
   /** Was sich jetzt zu lernen lohnt (fällig, Prüfung, Vorlesung) */
   vorschlaege?: KartenVorschlag[];
+  /** Lernstand je Karte für die Sternbilder (nur im dunklen Design zu sehen) */
+  kartenJeStapel?: Record<string, SternKarte[]>;
+  quizze?: QuizKachel[];
+  quizZeiten?: QuizZeiten;
+  kiVerfuegbar?: boolean;
 }) {
   const router = useRouter();
   const fachFilter = useSearchParams().get("fachId");
-  const [dialog, setDialog] = useState<{ modus: "neu" } | { modus: "bearbeiten"; stapel: StapelKachel } | null>(null);
+  const [dialog, setDialog] = useState<{ modus: "neu"; fachId?: string | null } | { modus: "bearbeiten"; stapel: StapelKachel } | null>(null);
+  const sortierung = sortierungLesen(useBrowserWert(SORT_SCHLUESSEL, "faellig:ab"));
+  const sortierungSetzen = (s: Sortierung) => {
+    browserWertSchreiben(SORT_SCHLUESSEL, sortierungText(s));
+    track("kk_sortiert", { art: s.art, auf: s.auf });
+  };
 
   const sichtbar = stapel.filter((s) => !fachFilter || s.fach_id === fachFilter);
   // Der Kopf zählt, was gerade zu sehen ist: mit gewähltem Fach nur dessen Karten
   const faellig = sichtbar.reduce((n, s) => n + s.faellig, 0);
   const mitFaelligen = sichtbar.filter((s) => s.faellig > 0).length;
+  // „Runde starten“: der Stapel, der jetzt dran ist (Vorschlag, sonst die meisten fälligen Karten)
+  const naechster =
+    vorschlaege.find((v) => sichtbar.some((s) => s.id === v.stapelId && s.faellig > 0))?.stapelId ??
+    [...sichtbar].sort((a, b) => b.faellig - a.faellig)[0]?.id;
 
   async function loeschen(s: StapelKachel, bestaetigt = false) {
     const hinweis = s.anzahl > 0 ? ` mit ${karten(s.anzahl)}` : "";
@@ -83,14 +109,51 @@ export function StapelUebersicht({
         aktionen={
           stapel.length > 0 ? (
             <>
-              {neu("haupt", "Neuer Stapel")}
+              {faellig > 0 ? (
+                <>
+                  <Link href={`/karteikarten/${naechster}/lernen`} className="knopf haupt">
+                    Runde starten
+                  </Link>
+                </>
+              ) : (
+                neu("haupt", "Neuer Stapel")
+              )}
               <FachMenue faecher={faecher} />
             </>
           ) : undefined
         }
       />
 
-      <section className="kk-abschnitt" aria-labelledby="kk-stapel">
+      {stapel.length > 0 && (
+        <Sortierleiste
+          wert={sortierung}
+          onWahl={sortierungSetzen}
+          mitSegment={stapel.length + quizze.length > 1}
+          rechts={faellig > 0 ? neu("leise klein", "Neuer Stapel") : undefined}
+        />
+      )}
+
+      {/* Dunkles Design: der Himmel; helles Design: die Liste (Aufgabe 15, Didi 2.12.) */}
+      {stapel.length + quizze.length > 0 && (
+        <div className="kk-nur-dunkel">
+          <Himmel
+            stapel={stapel}
+            kartenJeStapel={kartenJeStapel}
+            quizze={quizze}
+            quizZeiten={quizZeiten}
+            faecher={faecher}
+            vorschlaege={vorschlaege}
+            sortierung={sortierung}
+            fachFilter={fachFilter}
+            kiVerfuegbar={kiVerfuegbar}
+            neuerStapel={(fachId) => setDialog({ modus: "neu", fachId })}
+            bearbeiten={(st) => setDialog({ modus: "bearbeiten", stapel: st })}
+            loeschen={(st) => void loeschen(st)}
+          />
+        </div>
+      )}
+
+      <section className={`kk-abschnitt${stapel.length + quizze.length > 0 ? " kk-nur-hell" : ""}`} aria-labelledby="kk-stapel">
         <div className="abschnitt-kopf">
           <h2 id="kk-stapel" className="abschnitt-titel">
             Stapel
@@ -109,6 +172,7 @@ export function StapelUebersicht({
             faecher={faecher}
             gruppiert={!fachFilter}
             rang={rang}
+            sortierung={sortierung}
             vorschlagVon={(id) => (fachFilter ? undefined : vorschlaege.find((v) => v.stapelId === id))}
             bearbeiten={(st) => setDialog({ modus: "bearbeiten", stapel: st })}
             loeschen={(st) => void loeschen(st)}
@@ -121,7 +185,7 @@ export function StapelUebersicht({
           titel="Neuer Stapel"
           knopf="Anlegen"
           faecher={faecher}
-          startFachId={fachFilter}
+          startFachId={dialog.fachId !== undefined ? dialog.fachId : fachFilter}
           onSchliessen={() => setDialog(null)}
           onSpeichern={async (name, fachId) => {
             const neu = await stapelAnlegen(name, fachId);
@@ -159,6 +223,7 @@ function StapelListe({
   faecher,
   gruppiert,
   rang,
+  sortierung,
   vorschlagVon,
   bearbeiten,
   loeschen,
@@ -167,11 +232,19 @@ function StapelListe({
   faecher: FachOption[];
   gruppiert: boolean;
   rang: (id: string) => number;
+  sortierung: Sortierung;
   vorschlagVon: (id: string) => KartenVorschlag | undefined;
   bearbeiten: (s: StapelKachel) => void;
   loeschen: (s: StapelKachel) => void;
 }) {
-  const sortiert = [...stapel].sort((a, b) => rang(a.id) - rang(b.id) || b.faellig - a.faellig || a.name.localeCompare(b.name, "de"));
+  // „Fällig zuerst“: der Vorschlag mit Grund steht oben; sonst die gewählte Sortierung (Aufgabe 15)
+  const sortiert =
+    sortierung.art === "faellig" && !sortierung.auf
+      ? [...stapel].sort((a, b) => rang(a.id) - rang(b.id) || b.faellig - a.faellig || a.name.localeCompare(b.name, "de"))
+      : sortieren(
+          stapel.map((s) => ({ ...s, groesse: s.anzahl })),
+          sortierung,
+        );
   const faelligIn = (liste: StapelKachel[]) => liste.reduce((n, s) => n + s.faellig, 0);
 
   const zeilen = (liste: StapelKachel[]) => (

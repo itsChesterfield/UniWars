@@ -28,6 +28,8 @@ export type QuizKachel = {
 /** Karteikarten-Hub: Quiz wie Quizgecko – mehrere Fragetypen, KI-Bewertung, Schwächen üben */
 export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizze: QuizKachel[]; faecher: Fach[]; optionen: QuellOption[]; kiVerfuegbar: boolean }) {
   const [neu, setNeu] = useState(false);
+  // Fach, mit dem „Neues Quiz“ öffnet (aus einem Band im Himmel, Aufgabe 15)
+  const [neuFach, setNeuFach] = useState<string | null>(null);
   const [loeschfehler, setLoeschfehler] = useState("");
   const [nochmalLaeuft, setNochmalLaeuft] = useState<string | null>(null);
   const router = useRouter();
@@ -79,12 +81,29 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
     return () => window.clearTimeout(id);
   }, [kiVerfuegbar]);
 
+  // Himmel (dunkles Design): „Neues Quiz“ am Ende eines Bandes öffnet diesen Dialog mit dem Fach des Bandes
+  useEffect(() => {
+    const oeffnen = (e: Event) => {
+      setNeuFach((e as CustomEvent<{ fachId: string | null }>).detail?.fachId ?? null);
+      setNeu(true);
+    };
+    window.addEventListener("quiz-neu", oeffnen);
+    return () => window.removeEventListener("quiz-neu", oeffnen);
+  }, []);
+
   // Fach-Filter aus dem Kopf der Karteikarten gilt auch hier
   const fachFilter = useSearchParams().get("fachId");
   const sichtbar = fachFilter ? quizze.filter((q) => q.fach_id === fachFilter) : quizze;
 
   const neuKnopf = kiVerfuegbar && (
-    <button type="button" className="knopf neben klein" onClick={() => setNeu(true)}>
+    <button
+      type="button"
+      className="knopf neben klein"
+      onClick={() => {
+        setNeuFach(null);
+        setNeu(true);
+      }}
+    >
       <Icon name="plus" groesse={16} />
       Neues Quiz
     </button>
@@ -172,15 +191,25 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
           })}
         </ul>
       )}
-      {neu && <QuizNeuDialog faecher={faecher} optionen={optionen} onSchliessen={() => setNeu(false)} />}
+      {neu && <QuizNeuDialog faecher={faecher} optionen={optionen} startFachId={neuFach} onSchliessen={() => setNeu(false)} />}
     </section>
   );
 }
 
-function QuizNeuDialog({ faecher, optionen, onSchliessen }: { faecher: Fach[]; optionen: QuellOption[]; onSchliessen: () => void }) {
+function QuizNeuDialog({
+  faecher,
+  optionen,
+  startFachId = null,
+  onSchliessen,
+}: {
+  faecher: Fach[];
+  optionen: QuellOption[];
+  startFachId?: string | null;
+  onSchliessen: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
-  const [wahl, setWahl] = useState<QuellWahl>({ fachId: null, quellen: [] });
+  const [wahl, setWahl] = useState<QuellWahl>({ fachId: startFachId, quellen: [] });
   const [einst, setEinst] = useState<QuizEinstellungen>(EINSTELLUNGEN_STANDARD);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
