@@ -9,6 +9,7 @@ import { Icon } from "@/components/nav-icon";
 import { Zustand } from "@/components/zustand";
 import { AbrufartMenue, useAbrufart } from "@/components/karteikarten/abrufart-wahl";
 import { SternbildBild } from "@/components/karteikarten/sternbild";
+import { KarteVerbessern } from "@/components/karteikarten/karte-verbessern";
 import { bewegungReduziert } from "@/lib/personalisierung-store";
 import { ablegen } from "@/lib/bewegung/ablegen";
 import { linieFlug, linieVon, papierFlug, type Linie } from "@/lib/bewegung/fluege";
@@ -23,6 +24,7 @@ import {
   NOCHMAL_MINUTEN,
   reife,
   STREAK_MIN_KARTEN,
+  willNichtSitzen,
   type Bewertung,
   type KartenStand,
 } from "@/lib/karteikarten/wiederholung";
@@ -274,6 +276,7 @@ export function Lernmodus({
   const vorschlagKnopf = useRef<HTMLButtonElement>(null);
   const [ringLinien, setRingLinien] = useState<AblageLinie[]>([]);
   const [imFlug, setImFlug] = useState(false);
+  const [verbessern, setVerbessern] = useState(false);
 
   useEffect(() => {
     if (faellige.length > 0) track("kk_lernen_gestartet", { karten: faellige.length, alle: false, stapel: folge.length });
@@ -402,6 +405,7 @@ export function Lernmodus({
   // Leertaste = umdrehen, 1–4 = Nochmal / War schwer / Gewusst / War leicht; im Eingabefeld gilt Enter (Lücke) bzw. Strg+Enter (frei)
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       const feld = e.target instanceof HTMLElement ? e.target.closest<HTMLInputElement | HTMLTextAreaElement>("input, textarea, [contenteditable=true]") : null;
       if (feld && !("readOnly" in feld && feld.readOnly)) return;
       if (e.key === " " && abruf === "umdrehen") {
@@ -698,6 +702,30 @@ export function Lernmodus({
               <Icon name="studio" groesse={16} />
               Erklären lassen
             </button>
+          )}
+
+          {/* Karte, die nicht sitzen will: Teilen oder Umformulieren statt noch einer Wiederholung (Aufgabe 15) */}
+          {gezeigt && willNichtSitzen(k) && (
+            <div className="kk-hartnaeckig" role="note">
+              <p>
+                Diese Karte will nicht sitzen, <span className="zahl">{k.fehler}</span>-mal vergessen. Teilen oder umformulieren?
+              </p>
+              <button type="button" className="knopf leise klein" onClick={() => setVerbessern(true)}>
+                <Icon name="stift" groesse={16} />
+                Karte verbessern
+              </button>
+            </div>
+          )}
+          {verbessern && (
+            <KarteVerbessern
+              karte={k}
+              onSchliessen={() => setVerbessern(false)}
+              onGeaendert={(vorderseite, rueckseite) => {
+                // Neuer Text gilt sofort, auch für spätere „Nochmal“-Durchgänge dieser Karte
+                setRunde((r) => (r ? { ...r, karten: r.karten.map((x) => (x.id === k.id ? { ...x, vorderseite, rueckseite } : x)) } : r));
+                setStaende((st) => ({ ...st, [k.id]: { ...st[k.id], vorderseite, rueckseite } }));
+              }}
+            />
           )}
 
           {gezeigt ? (

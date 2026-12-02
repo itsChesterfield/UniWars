@@ -145,5 +145,12 @@ export function anzahlFaellig(karten: { naechste_abfrage: string }[], jetzt: Dat
   return karten.filter((k) => istFaellig(k.naechste_abfrage, jetzt)).length;
 }
 
+/**
+ * Karten, die nicht sitzen wollen (Aufgabe 15): so oft vergessen, nachdem sie schon gekonnt waren.
+ * Dann hilft meist Teilen oder Umformulieren, nicht noch eine Wiederholung. `fehler` zählt nur echtes Vergessen.
+ */
+export const WILL_NICHT_SITZEN_AB = 3;
+export const willNichtSitzen = (k: { fehler: number }) => k.fehler >= WILL_NICHT_SITZEN_AB;
+
 // KK-06: Ab so vielen Karten zählt eine Lernrunde für den Streak.
 export const STREAK_MIN_KARTEN = 10;

@@ -33,7 +33,7 @@ export default async function KarteikartenSeite() {
     supabase.from("kk_stapel").select("*").order("geaendert_am", { ascending: false }),
     // Alle Karten, auch über 1.000 (Grenze je Abfrage): Lernstand für die Sternbilder im dunklen Design
     alleZeilen((von, bis) =>
-      supabase.from("kk_karte").select("id, stapel_id, naechste_abfrage, intervall_tage, zuletzt_gelernt, erstellt_am").order("id").range(von, bis),
+      supabase.from("kk_karte").select("id, stapel_id, naechste_abfrage, intervall_tage, zuletzt_gelernt, erstellt_am, fehler").order("id").range(von, bis),
     ),
     supabase.from("fach").select("id, name, farbe").eq("aktiv", true).order("erstellt_am", { ascending: true }),
     supabase.from("pruefung").select("fach_id, datum, titel").eq("status", "ANSTEHEND"),

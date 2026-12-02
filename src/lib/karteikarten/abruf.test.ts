@@ -60,3 +60,12 @@ test("Abruf: Hilfsfunktionen", () => {
   assert.equal(abstand("kitten", "sitting"), 3);
   assert.equal(abstand("", "abc"), 3);
 });
+
+test("Wiederholung: Karten, die nicht sitzen wollen, ab drei Mal vergessen", async () => {
+  const { willNichtSitzen, bewerten } = await import("./wiederholung.ts");
+  assert.equal(willNichtSitzen({ fehler: 2 }), false);
+  assert.equal(willNichtSitzen({ fehler: 3 }), true);
+  // neue Karten zählen nicht als vergessen
+  assert.equal(bewerten({ intervall_tage: 0, leichtigkeit: 2.5, wiederholungen: 0, fehler: 0 }, 1).fehler, 0);
+  assert.equal(bewerten({ intervall_tage: 9, leichtigkeit: 2.5, wiederholungen: 3, fehler: 2 }, 1).fehler, 3);
+});

@@ -211,6 +211,7 @@ export function Himmel({
             <StapelPanel
               s={gewaehlt.stapel}
               sitzt={staende[gewaehlt.id]?.sitzt ?? 0}
+              hartnaeckig={staende[gewaehlt.id]?.hartnaeckig ?? 0}
               gruende={(vorschlaege.find((v) => v.stapelId === gewaehlt.id)?.gruende ?? []).filter((g) => !g.includes("Wiederholung"))}
             />
           ) : (
@@ -238,7 +239,7 @@ function quizMeta(q: QuizKachel): string {
   return `${q.anzahl} Fragen${q.bester !== null ? `, bestes ${q.bester} %` : ""}`;
 }
 
-function StapelPanel({ s, sitzt, gruende }: { s: StapelKachel; sitzt: number; gruende: string[] }) {
+function StapelPanel({ s, sitzt, hartnaeckig, gruende }: { s: StapelKachel; sitzt: number; hartnaeckig: number; gruende: string[] }) {
   const titel = `kk-abruf-${s.id}`;
   return (
     <>
@@ -248,6 +249,11 @@ function StapelPanel({ s, sitzt, gruende }: { s: StapelKachel; sitzt: number; gr
           : `${karten(s.anzahl)}, davon ${s.faellig} fällig und ${sitzt} ${sitzt === 1 ? "sitzt" : "sitzen"} schon.`}
         {gruende.length > 0 && <span className="kk-panel-grund"> {gruende.join(", ")}.</span>}
       </p>
+      {hartnaeckig > 0 && (
+        <p className="kk-panel-satz kk-panel-hartnaeckig">
+          {hartnaeckig === 1 ? "Eine Karte will" : `${hartnaeckig} Karten wollen`} nicht sitzen. In der Runde kannst du sie teilen oder umformulieren.
+        </p>
+      )}
       {s.anzahl > 0 && (
         <div className="kk-panel-abschnitt">
           <span className="kk-panel-unter" id={titel}>
