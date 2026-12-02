@@ -5169,7 +5169,8 @@ p.kk-abruf-loesung {
 }
 
 @media (max-width: 760px) {
-  .kk-abrufart-vor {
+  .kk-abrufart-vor,
+  .kk-lernen-kopf .kk-zurueck-text {
     display: none;
   }
 
