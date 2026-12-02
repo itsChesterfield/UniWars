@@ -4779,6 +4779,377 @@ html[data-bewegung="reduziert"] .kk-sortieren-pfeil {
   color: var(--text-2);
 }
 
+/* Lernrunde (Aufgabe 15, Entwurf F): Abrufarten, zwei große und zwei leise Bewertungen, im dunklen Design das Sternbild */
+.kk-nur-dunkel-inline {
+  display: none;
+}
+
+[data-theme="nacht"] .kk-nur-dunkel-inline {
+  display: inline;
+}
+
+[data-theme="nacht"] .kk-nur-hell-inline {
+  display: none;
+}
+
+[data-theme="nacht"] .kk-buehne {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+[data-theme="nacht"] .kk-ende {
+  align-items: center;
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .kk-nur-dunkel-inline {
+    display: inline;
+  }
+
+  [data-theme="system"] .kk-nur-hell-inline {
+    display: none;
+  }
+
+  [data-theme="system"] .kk-buehne {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  [data-theme="system"] .kk-ende {
+    align-items: center;
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+  }
+}
+
+.kk-runde-titel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.kk-runde-fach {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.kk-runde-stapel {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.kk-runde-zahl {
+  margin-left: auto;
+  color: var(--text-2);
+}
+
+.kk-runde-himmel {
+  position: relative;
+  text-align: center;
+}
+
+.kk-runde-himmel .sb {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.kk-runde-rest {
+  display: inline-block;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+/* Lücke und Frei abrufen: die Karte ist ein ruhiges Blatt mit Eingabe, links ausgerichtet */
+.kk-lernkarte.kk-abruf {
+  cursor: default;
+}
+
+.kk-seite.kk-abruf-seite {
+  position: relative;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  min-height: 320px;
+  padding: var(--space-8);
+  text-align: left;
+}
+
+.kk-abruf-art {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+.kk-abruf-frage .md-inhalt {
+  font-size: var(--text-md);
+  color: var(--text-2);
+}
+
+.kk-abruf-frage.gross .md-inhalt {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.kk-luecke {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.kk-luecke-feld,
+.kk-frei-feld {
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--flaeche-3);
+  box-shadow: inset 0 -2px 0 var(--akzent);
+  color: var(--text);
+  font: inherit;
+}
+
+.kk-luecke-feld {
+  max-width: 100%;
+  height: 40px;
+  margin: 0 var(--space-1);
+  padding: 0 var(--space-2);
+  vertical-align: baseline;
+}
+
+.kk-frei-feld {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-3);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.kk-luecke-feld:focus-visible,
+.kk-frei-feld:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.kk-luecke-feld:read-only,
+.kk-frei-feld:read-only {
+  box-shadow: none;
+  color: var(--text-2);
+}
+
+.kk-abruf-loesung {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--linie);
+  font-size: var(--text-md);
+  color: var(--text-2);
+  animation: lade-ein var(--dur-short) var(--ease-out) both;
+}
+
+p.kk-abruf-loesung {
+  display: block;
+}
+
+.kk-abruf-loesung mark {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--akzent) 18%, transparent);
+  color: var(--text);
+}
+
+.kk-abruf-unter {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+.kk-abruf-loesung .md-inhalt {
+  font-size: var(--text-lg);
+  color: var(--text);
+}
+
+/* Bewerten: Nochmal und Gewusst groß nebeneinander, War schwer und War leicht leise darunter */
+.kk-bewerten {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.kk-bewerten-haupt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: var(--space-3);
+  width: 100%;
+  justify-content: center;
+}
+
+.kk-bewerten-neben {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.knopf.kk-bewert {
+  gap: var(--space-2);
+}
+
+/* Während die Karte an ihren Platz fliegt, treten die Knöpfe zurück */
+.kk-spielfeld[data-fliegt] .kk-bewerten {
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+.knopf.kk-bewert.gross {
+  height: 56px;
+  font-size: var(--text-lg);
+}
+
+.kk-bewert-zeit {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.knopf.kk-bewert kbd {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+/* Vorschlag aus der Antwort: ein Ring um den Knopf, der Fokus liegt schon darauf */
+.knopf.kk-bewert.vorschlag {
+  box-shadow: 0 0 0 2px var(--akzent-text);
+}
+
+.kk-vorschlag-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  text-align: center;
+}
+
+.kk-vorschlag-text kbd {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* Ende der Runde im Himmel: die Sternbilder groß, was heller wurde, leuchtet einmal auf */
+.kk-ende-himmel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 720px;
+}
+
+.kk-ende-bild {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.kk-ende-bild .sb {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kk-ende-bild figcaption {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.sb-stern.leuchtet {
+  animation: sb-aufleuchten 900ms var(--ease-out);
+}
+
+.sb-stern.leuchtet.schwach {
+  --sb-gross: 1.35;
+}
+
+.sb-stern.leuchtet.normal {
+  --sb-gross: 1.7;
+}
+
+.sb-stern.leuchtet.stark {
+  --sb-gross: 2.2;
+}
+
+.sb-stern.hervor {
+  --sb-gross: 1.9;
+  animation: sb-aufleuchten 1100ms var(--ease-out) both;
+}
+
+@keyframes sb-aufleuchten {
+  30% {
+    transform: scale(var(--sb-gross, 1.7));
+  }
+}
+
+.kk-lernen-kopf .zurueck-link {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .kk-abrufart-vor {
+    display: none;
+  }
+
+  .kk-seite.kk-abruf-seite {
+    padding: var(--space-5);
+  }
+
+  .kk-bewerten-haupt {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kk-luecke {
+    font-size: var(--text-lg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-stern.leuchtet,
+  .sb-stern.hervor,
+  .kk-abruf-loesung {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .sb-stern.leuchtet,
+html[data-bewegung="reduziert"] .sb-stern.hervor,
+html[data-bewegung="reduziert"] .kk-abruf-loesung {
+  animation: none;
+}
+
 .kk-lernen {
   display: flex;
   flex-direction: column;
@@ -5032,7 +5403,7 @@ html[data-bewegung="reduziert"] .kk-sortieren-pfeil {
   padding: 0;
   border: 0;
   background: none;
-  color: color-mix(in srgb, currentColor 64%, transparent);
+  color: color-mix(in srgb, currentColor 86%, transparent);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 400;

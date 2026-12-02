@@ -20,6 +20,8 @@ export function SternbildBild({
   label,
   klasse,
   svgRef,
+  aufleuchten = null,
+  hervor = [],
 }: {
   bild: Bild;
   breite: number;
@@ -31,6 +33,10 @@ export function SternbildBild({
   label?: string;
   klasse?: string;
   svgRef?: Ref<SVGSVGElement>;
+  /** Stern, der gerade eine Karte aufgenommen hat: leuchtet kurz auf, je nach Bewertung schwächer oder stärker */
+  aufleuchten?: { stern: number; staerke: "schwach" | "normal" | "stark" } | null;
+  /** Sterne, die in dieser Runde heller geworden sind (Ende der Runde): leuchten einmal nacheinander auf */
+  hervor?: number[];
 }) {
   const id = useId().replace(/:/g, "");
   const rand = 18;
@@ -67,7 +73,12 @@ export function SternbildBild({
         <line key={`${a}-${b}`} className={`sb-linie${hellSitzt(a) && hellSitzt(b) ? " hell" : ""}`} x1={P[a].x} y1={P[a].y} x2={P[b].x} y2={P[b].y} />
       ))}
       {bild.sterne.map((s, i) => (
-        <g key={s.karten[0]} className={`sb-stern ${s.reife}`} data-stern={i} style={{ transformOrigin: `${P[i].x}px ${P[i].y}px` }}>
+        <g
+          key={s.karten[0]}
+          className={`sb-stern ${s.reife}${aufleuchten?.stern === i ? ` leuchtet ${aufleuchten.staerke}` : ""}${hervor.includes(i) ? " hervor" : ""}`}
+          data-stern={i}
+          style={{ transformOrigin: `${P[i].x}px ${P[i].y}px`, ...(hervor.includes(i) ? { animationDelay: `${hervor.indexOf(i) * 90 + 300}ms` } : {}) }}
+        >
           {SCHEIN[s.reife] > 0 && <circle className="sb-schein" cx={P[i].x} cy={P[i].y} r={SCHEIN[s.reife]} fill={`url(#${id}-${s.reife === "sicher" ? "gold" : "warm"})`} />}
           <circle className="sb-kern" cx={P[i].x} cy={P[i].y} r={KERN[s.reife]} />
           {s.faellig && i !== aktuell && <circle className="sb-faellig" cx={P[i].x} cy={P[i].y} r={5.5} />}

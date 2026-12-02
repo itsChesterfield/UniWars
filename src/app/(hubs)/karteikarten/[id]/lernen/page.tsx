@@ -10,8 +10,11 @@ export default async function LernSeite({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   const supabase = await createClient();
   const [{ data: stapel, error }, { data: karten }] = await Promise.all([
-    supabase.from("kk_stapel").select("id, name").eq("id", id).maybeSingle(),
-    supabase.from("kk_karte").select("id, vorderseite, rueckseite, naechste_abfrage, intervall_tage, leichtigkeit, wiederholungen, fehler, zuletzt_gelernt").eq("stapel_id", id),
+    supabase.from("kk_stapel").select("id, name, fach:fach_id(name, farbe)").eq("id", id).maybeSingle(),
+    supabase
+      .from("kk_karte")
+      .select("id, stapel_id, vorderseite, rueckseite, naechste_abfrage, intervall_tage, leichtigkeit, wiederholungen, fehler, zuletzt_gelernt, erstellt_am")
+      .eq("stapel_id", id),
   ]);
 
   if (tabelleFehlt(error)) {
@@ -23,5 +26,15 @@ export default async function LernSeite({ params }: { params: Promise<{ id: stri
 
   const alle = karten ?? [];
   const faellige = alle.filter((k) => istFaellig(k.naechste_abfrage));
-  return <Lernmodus key={stapel.id} stapel={stapel} karten={alle} faellige={faellige} kiVerfuegbar={kiKonfiguriert()} />;
+  const fach = Array.isArray(stapel.fach) ? (stapel.fach[0] ?? null) : stapel.fach;
+  return (
+    <Lernmodus
+      key={stapel.id}
+      stapel={[{ id: stapel.id, name: stapel.name, fach }]}
+      karten={alle}
+      faellige={faellige}
+      kiVerfuegbar={kiKonfiguriert()}
+      zurueck={{ href: `/karteikarten/${stapel.id}`, text: stapel.name }}
+    />
+  );
 }

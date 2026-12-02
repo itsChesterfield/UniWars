@@ -9,11 +9,12 @@
 
 export type Bewertung = 1 | 2 | 3 | 4;
 
+/** Namen in der Lernrunde (Aufgabe 15): zwei große Knöpfe Nochmal und Gewusst, zwei leise War schwer und War leicht */
 export const BEWERTUNGEN: { wert: Bewertung; name: string; klasse: string }[] = [
   { wert: 1, name: "Nochmal", klasse: "nochmal" },
-  { wert: 2, name: "Schwer", klasse: "schwer" },
-  { wert: 3, name: "Gut", klasse: "gut" },
-  { wert: 4, name: "Einfach", klasse: "einfach" },
+  { wert: 2, name: "War schwer", klasse: "schwer" },
+  { wert: 3, name: "Gewusst", klasse: "gut" },
+  { wert: 4, name: "War leicht", klasse: "einfach" },
 ];
 
 export function istBewertung(wert: unknown): wert is Bewertung {

@@ -64,10 +64,6 @@ export function StapelUebersicht({
   // Der Kopf zählt, was gerade zu sehen ist: mit gewähltem Fach nur dessen Karten
   const faellig = sichtbar.reduce((n, s) => n + s.faellig, 0);
   const mitFaelligen = sichtbar.filter((s) => s.faellig > 0).length;
-  // „Runde starten“: der Stapel, der jetzt dran ist (Vorschlag, sonst die meisten fälligen Karten)
-  const naechster =
-    vorschlaege.find((v) => sichtbar.some((s) => s.id === v.stapelId && s.faellig > 0))?.stapelId ??
-    [...sichtbar].sort((a, b) => b.faellig - a.faellig)[0]?.id;
 
   async function loeschen(s: StapelKachel, bestaetigt = false) {
     const hinweis = s.anzahl > 0 ? ` mit ${karten(s.anzahl)}` : "";
@@ -111,7 +107,7 @@ export function StapelUebersicht({
             <>
               {faellig > 0 ? (
                 <>
-                  <Link href={`/karteikarten/${naechster}/lernen`} className="knopf haupt">
+                  <Link href={fachFilter ? `/karteikarten/lernen?fachId=${fachFilter}` : "/karteikarten/lernen"} className="knopf haupt">
                     Runde starten
                   </Link>
                 </>
