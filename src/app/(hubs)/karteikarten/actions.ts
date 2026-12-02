@@ -154,10 +154,10 @@ export async function karteBeantworten(id: string, bewertung: Bewertung): Promis
   return { ...stand, naechste_abfrage: naechste.toISOString() };
 }
 
-/** KK-06: Lernrunde abgeschlossen – ab 10 Karten zählt sie für den Streak. */
-export async function lernrundeAbschliessen(stapelId: string, anzahlKarten: number) {
+/** KK-06: Lernrunde abgeschlossen – ab 10 Karten zählt sie für den Streak. Eine Runde kann mehrere Stapel umfassen. */
+export async function lernrundeAbschliessen(stapelIds: string | string[], anzahlKarten: number) {
   const { supabase, userId } = await nutzer();
   if (anzahlKarten >= STREAK_MIN_KARTEN) await lernaktivitaetVermerken(supabase, userId);
   revalidatePath("/karteikarten");
-  revalidatePath(`/karteikarten/${stapelId}`);
+  for (const id of ([] as string[]).concat(stapelIds).slice(0, 50)) revalidatePath(`/karteikarten/${id}`);
 }
