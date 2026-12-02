@@ -422,9 +422,9 @@ export function Lernmodus({
   }
 
   const zurueckLink = (
-    <Link href={zurueck.href} className="knopf leise klein zurueck-link">
+    <Link href={zurueck.href} className="knopf leise klein zurueck-link" aria-label={`Zurück: ${zurueck.text}`}>
       <Icon name="pfeil-links" groesse={16} />
-      {zurueck.text}
+      <span className="kk-zurueck-text">{zurueck.text}</span>
     </Link>
   );
 
