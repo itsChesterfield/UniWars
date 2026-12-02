@@ -135,7 +135,7 @@ export function StapelUebersicht({
 
       {/* Dunkles Design: der Himmel; helles Design: die Liste (Aufgabe 15, Didi 2.12.) */}
       {stapel.length + quizze.length > 0 && (
-        <div className="kk-nur-dunkel">
+        <div className="kk-nur-dunkel kk-himmel-rahmen">
           <Himmel
             stapel={stapel}
             kartenJeStapel={kartenJeStapel}
