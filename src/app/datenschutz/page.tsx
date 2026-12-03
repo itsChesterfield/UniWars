@@ -5,7 +5,7 @@ export const metadata = { title: "Datenschutz · UniVerse" };
 const KONTAKT = "MaxDanigel@UniVerseBusiness.onmicrosoft.com";
 
 // Öffentlich erreichbar (auch ohne Anmeldung).
-// ENTWURF (3.12.): vollständige Fassung zur juristischen Prüfung. Offen: Anschrift der Verantwortlichen,
+// ENTWURF (3.12.): vollständige Fassung zur juristischen Prüfung. Offen: Anschrift des Verantwortlichen,
 // Auftragsverarbeitungsverträge (Vercel, Supabase, Microsoft, JetBrains) abschließen bzw. ablegen,
 // Übermittlungsgrundlagen USA (Data Privacy Framework oder Standardvertragsklauseln) je Anbieter bestätigen.
 export default function DatenschutzSeite() {
@@ -17,9 +17,9 @@ export default function DatenschutzSeite() {
       <h1>Datenschutzerklärung</h1>
       <p className="muted">Stand: 3. Dezember 2026</p>
 
-      <h2 id="verantwortlich">Verantwortliche</h2>
+      <h2 id="verantwortlich">Verantwortlicher</h2>
       <p>
-        Max Danigel und Dietrich Romrod (Gründerteam UniVerse, derzeit ohne eingetragene Rechtsform)
+        Max Danigel (UniVerse, derzeit ohne eingetragene Rechtsform)
         <br />
         Anschrift: wird in Kürze ergänzt
         <br />

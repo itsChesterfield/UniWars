@@ -17,9 +17,9 @@ export default function ImpressumSeite() {
 
       <h2>Anbieter</h2>
       <p>
-        Max Danigel und Dietrich Romrod
+        Max Danigel
         <br />
-        (Gründerteam UniVerse, derzeit ohne eingetragene Rechtsform)
+        (UniVerse, derzeit ohne eingetragene Rechtsform)
       </p>
       <p>
         <strong>Anschrift:</strong> wird in Kürze ergänzt
@@ -31,7 +31,7 @@ export default function ImpressumSeite() {
       </p>
 
       <h2>Verantwortlich für den Inhalt</h2>
-      <p>Max Danigel und Dietrich Romrod, Anschrift wie oben.</p>
+      <p>Max Danigel, Anschrift wie oben.</p>
 
       <h2>Datenschutz</h2>
       <p>
