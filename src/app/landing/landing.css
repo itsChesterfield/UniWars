@@ -73,6 +73,9 @@ html:has(#uni-landing) {
 #uni-landing .uni-intro h1 { font-size: clamp(var(--text-3xl), 15vw, var(--text-riese)); font-weight: 700; letter-spacing: -.035em; line-height: .96; }
 #uni-landing .uni-intro p { max-width: 36ch; margin: var(--space-5) auto 0; color: var(--text-2); font-size: clamp(var(--text-lg), 2vw, var(--text-xl)); text-wrap: pretty; }
 #uni-landing .uni-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-4); margin-top: var(--space-6); }
+/* Warteliste im Hero: Links im Einwilligungstext wieder als Link zeigen (#uni-landing a setzt sie zurück) */
+#uni-landing .wl .link { color: var(--akzent-text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--akzent) 40%, transparent); }
+#uni-landing .wl .link:hover { text-decoration-color: currentColor; }
 #uni-landing .uni-login-backdrop { position: absolute; z-index: -1; inset: 0; overflow: clip; pointer-events: none; }
 #uni-landing .uni-login-orbit { position: absolute; top: 5%; left: 8%; width: min(560px,84%); height: auto; stroke: var(--linie-2); stroke-width: 1; transform: translate3d(var(--pointer-shift-x,0px),var(--pointer-shift-y,0px),0); }
 #uni-landing .uni-login-planet { stroke: var(--akzent); stroke-width: 1.5; }

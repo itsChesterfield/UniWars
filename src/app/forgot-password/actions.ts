@@ -16,7 +16,7 @@ function fehlerText(error: { message: string; code?: string; status?: number }) 
 }
 
 export async function requestPasswordReset(formData: FormData) {
-  const supabase = await createClient();
+  const supabase = await createClient({ zugangPruefen: false });
   const email = formData.get("email") as string;
   const origin = (await headers()).get("origin");
 

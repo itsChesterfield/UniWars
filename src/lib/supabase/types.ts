@@ -2425,6 +2425,10 @@ export type Database = {
         Args: { p_username: string }
         Returns: boolean
       }
+      warteliste_eintragen: {
+        Args: { p_email: string; p_quelle: string; p_ip_hash: string; p_einwilligung: boolean }
+        Returns: undefined
+      }
       ki_kontingent_buchen: {
         Args: {
           p_einheit: string

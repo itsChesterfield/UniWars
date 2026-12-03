@@ -5,6 +5,7 @@ import { LoginFelder } from "@/components/login-felder";
 import { AnmeldeMeldung, AnmeldeRahmen } from "@/components/anmeldung/anmelde-rahmen";
 import { AnmeldeKnopf } from "@/components/anmeldung/anmelde-knopf";
 import { bestaetigenText } from "@/lib/anmeldung";
+import { wartelisteAktiv, WARTELISTE_PFAD } from "@/lib/warteliste";
 
 export default async function LoginPage({
   searchParams,
@@ -55,9 +56,15 @@ export default async function LoginPage({
           </AnmeldeKnopf>
         </form>
 
-        <p className="anm-wechsel">
-          Noch kein Konto? <Link className="link" href="/signup">Registrieren</Link>
-        </p>
+        {wartelisteAktiv() ? (
+          <p className="anm-wechsel">
+            Noch kein Zugang? <Link className="link" href={WARTELISTE_PFAD}>Auf die Warteliste</Link>
+          </p>
+        ) : (
+          <p className="anm-wechsel">
+            Noch kein Konto? <Link className="link" href="/signup">Registrieren</Link>
+          </p>
+        )}
       </div>
     </AnmeldeRahmen>
   );

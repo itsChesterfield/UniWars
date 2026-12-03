@@ -4,6 +4,8 @@ import { TrackEvent } from "@/components/track-event";
 import { AnmeldeMeldung, AnmeldeRahmen } from "@/components/anmeldung/anmelde-rahmen";
 import { AnmeldeKnopf } from "@/components/anmeldung/anmelde-knopf";
 import { Icon } from "@/components/nav-icon";
+import { redirect } from "next/navigation";
+import { wartelisteAktiv, WARTELISTE_PFAD } from "@/lib/warteliste";
 
 type Feld = "nutzername" | "email" | "passwort";
 
@@ -21,6 +23,7 @@ export default async function SignupPage({
 }: {
   searchParams: Promise<{ fehler?: string; error?: string; feld?: string; nutzername?: string; email?: string }>;
 }) {
+  if (wartelisteAktiv()) redirect(WARTELISTE_PFAD);
   const p = await searchParams;
   const fehler = p.fehler ?? p.error;
   const feld = (["nutzername", "email", "passwort"].includes(p.feld ?? "") ? p.feld : null) as Feld | null;

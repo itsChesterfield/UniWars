@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function updatePassword(formData: FormData) {
-  const supabase = await createClient();
+  const supabase = await createClient({ zugangPruefen: false });
 
   const {
     data: { user },

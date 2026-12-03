@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export async function logout() {
-  const supabase = await createClient();
+  const supabase = await createClient({ zugangPruefen: false });
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
   redirect("/login");
@@ -13,7 +13,7 @@ export async function logout() {
 
 /** Automatisch nach Inaktivität abgemeldet */
 export async function inaktivAbmelden() {
-  const supabase = await createClient();
+  const supabase = await createClient({ zugangPruefen: false });
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
   redirect("/login?grund=inaktiv");

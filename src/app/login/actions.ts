@@ -10,7 +10,7 @@ function emailAus(formData: FormData) {
 }
 
 export async function login(formData: FormData) {
-  const supabase = await createClient();
+  const supabase = await createClient({ zugangPruefen: false });
   const email = emailAus(formData);
 
   const { error } = await supabase.auth.signInWithPassword({
@@ -34,7 +34,7 @@ export async function bestaetigungErneutSenden(formData: FormData) {
   const email = emailAus(formData);
   if (!email) redirect(adresse("/login", { error: "Trag zuerst deine E-Mail-Adresse ein.", bestaetigen: "offen" }));
 
-  const supabase = await createClient();
+  const supabase = await createClient({ zugangPruefen: false });
   const { error } = await supabase.auth.resend({ type: "signup", email });
   if (error) redirect(adresse("/login", { error: sendeFehler(error), bestaetigen: "offen", email }));
 

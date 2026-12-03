@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { LandingMotion } from "./landing-motion";
+import { WartelisteFormular } from "@/components/warteliste/warteliste-formular";
+import { wartelisteAktiv, WARTELISTE_PFAD } from "@/lib/warteliste";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -27,6 +29,9 @@ function UniVerseOrbit() {
 }
 
 export default function LandingPage() {
+  // Bei aktiver Warteliste führt jedes „Zur App“ auf die Warteliste statt zur Anmeldung.
+  const sperre = wartelisteAktiv();
+  const zurApp = sperre ? WARTELISTE_PFAD : "/dashboard";
   return (
     <div id="uni-landing" lang="de" data-theme="system">
       <header className="uni-site-header">
@@ -40,7 +45,7 @@ export default function LandingPage() {
             <a href="#uni-about">Über uns</a>
             <a href="#uni-faq">FAQ</a>
           </div>
-          <a className="uni-button uni-button-secondary" href="/dashboard">Zur App</a>
+          <a className="uni-button uni-button-secondary" href={zurApp}>Zur App</a>
         </nav>
       </header>
       <div className="uni-hero" id="uni-start" data-uni-panel tabIndex={-1}>
@@ -50,7 +55,7 @@ export default function LandingPage() {
             <h1><span className="uni-name-accent">Uni</span>Verse</h1>
             <p>Organisiere deinen Uni-Alltag und erledige deine Aufgaben an einem Ort.</p>
             <div className="uni-actions">
-              <a className="uni-button uni-button-primary" href="/dashboard">Zur App</a>
+              <WartelisteFormular quelle="landing" variante="landing" feldname="Für die Warteliste anmelden" />
             </div>
           </div>
         </div>
@@ -120,7 +125,9 @@ export default function LandingPage() {
             <div className="uni-faq-groups">
               <div className="uni-faq-group" data-uni-reveal>
                 <h3 data-uni-stage="copy">Einstieg</h3>
-                <details data-uni-stage="row" open><summary>Wie starte ich mit UniVerse?</summary><p>Wähle „Zur App“. Dort kannst du ein Konto erstellen oder dich anmelden. Danach öffnet sich dein Dashboard.</p></details>
+                <details data-uni-stage="row" open><summary>Wie starte ich mit UniVerse?</summary><p>{sperre
+                  ? "Trag dich oben in die Warteliste ein. Wir schalten UniVerse nach und nach frei und schreiben dir, sobald du dabei sein kannst."
+                  : "Wähle „Zur App“. Dort kannst du ein Konto erstellen oder dich anmelden. Danach öffnet sich dein Dashboard."}</p></details>
                 <details data-uni-stage="row"><summary>Muss ich UniVerse installieren?</summary><p>Du kannst UniVerse direkt im Browser öffnen.</p></details>
                 <details data-uni-stage="row"><summary>Kann ich mein Dashboard direkt öffnen?</summary><p>Ja. Speichere den Dashboard-Link als Lesezeichen. Wenn du abgemeldet bist, kannst du dich dort anmelden.</p></details>
               </div>
@@ -139,7 +146,7 @@ export default function LandingPage() {
       <footer className="uni-footer">
         <div className="uni-wrap">
           <a className="uni-brand" href="#uni-start"><span className="uni-mark"><UniVerseLogo /></span><span><b>Uni</b>Verse</span></a>
-          <a className="uni-button uni-button-secondary" href="/dashboard">Zur App</a>
+          <a className="uni-button uni-button-secondary" href={zurApp}>Zur App</a>
         </div>
       </footer>
       <LandingMotion />
