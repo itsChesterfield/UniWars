@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hatZugang, wartelisteAktiv, WARTELISTE_PFAD } from "@/lib/warteliste";
 
 // Ohne Anmeldung erreichbar
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/", "/datenschutz", "/landing", WARTELISTE_PFAD];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/", "/datenschutz", "/impressum", "/landing", WARTELISTE_PFAD];
 // Bei aktiver Warteliste: angemeldet, aber nicht freigeschaltet, erreicht nur noch diese Pfade
-const OHNE_ZUGANG = [WARTELISTE_PFAD, "/landing", "/datenschutz", "/auth/", "/reset-password"];
+const OHNE_ZUGANG = [WARTELISTE_PFAD, "/landing", "/datenschutz", "/impressum", "/auth/", "/reset-password"];
 // Eingeloggte Nutzer werden von hier zum Dashboard geschickt
 const NUR_GAESTE = ["/login", "/signup", "/forgot-password"];
 

@@ -152,6 +152,9 @@ html:has(#uni-landing) {
 #uni-landing .uni-faq summary { padding: 16px 4px; min-height: 48px; font-weight: 650; }
 #uni-landing .uni-faq details p { color: var(--text-2); padding: 0 4px 16px; text-wrap: pretty; }
 #uni-landing .uni-footer .uni-wrap { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding-block: var(--space-6); }
+#uni-landing .uni-footer-recht { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-inline: auto; font-size: var(--text-sm); }
+#uni-landing .uni-footer-recht a { color: var(--text-2); text-decoration: none; padding-block: var(--space-2); }
+#uni-landing .uni-footer-recht a:hover, #uni-landing .uni-footer-recht a:focus-visible { color: var(--text); text-decoration: underline; }
 
 @media (max-width: 760px) {
   #uni-landing .uni-nav { grid-template-columns: 1fr auto; padding-top: 8px; gap: 4px 12px; }

@@ -2,8 +2,12 @@ import Link from "next/link";
 
 export const metadata = { title: "Datenschutz · UniVerse" };
 
-// Öffentlich erreichbar (auch ohne Anmeldung). Abschnitte für die übrigen Dienste
-// (Hosting, Datenbank, Analyse) sowie Verantwortlicher/Kontakt werden noch ergänzt.
+const KONTAKT = "MaxDanigel@UniVerseBusiness.onmicrosoft.com";
+
+// Öffentlich erreichbar (auch ohne Anmeldung).
+// ENTWURF (3.12.): vollständige Fassung zur juristischen Prüfung. Offen: Anschrift des Verantwortlichen,
+// Auftragsverarbeitungsverträge (Vercel, Supabase, Microsoft, JetBrains) abschließen bzw. ablegen,
+// Übermittlungsgrundlagen USA (Data Privacy Framework oder Standardvertragsklauseln) je Anbieter bestätigen.
 export default function DatenschutzSeite() {
   return (
     <main className="rechtstext">
@@ -11,7 +15,64 @@ export default function DatenschutzSeite() {
         <Link href="/">← Zurück zu UniVerse</Link>
       </p>
       <h1>Datenschutzerklärung</h1>
-      <p className="muted">Diese Seite wird gerade vervollständigt. Hier findest du bereits die Angaben zur Warteliste und zu den KI-Funktionen.</p>
+      <p className="muted">Stand: 3. Dezember 2026</p>
+
+      <h2 id="verantwortlich">Verantwortlicher</h2>
+      <p>
+        Max Danigel (UniVerse, derzeit ohne eingetragene Rechtsform)
+        <br />
+        Anschrift: wird in Kürze ergänzt
+        <br />
+        E-Mail: <a href={`mailto:${KONTAKT}`}>{KONTAKT}</a>
+      </p>
+      <p>
+        Für alle Fragen zum Datenschutz und um deine Rechte auszuüben, schreib uns an diese Adresse. Einen
+        Datenschutzbeauftragten haben wir nicht benannt, weil wir dazu nicht verpflichtet sind.
+      </p>
+
+      <h2 id="ueberblick">Kurz zusammengefasst</h2>
+      <p>
+        Wir verarbeiten nur die Daten, die für UniVerse nötig sind. Wir verkaufen keine Daten, zeigen keine Werbung und nutzen
+        keine Analyse- oder Tracking-Werkzeuge. Schriften liefern wir selbst aus, dein Browser lädt dafür nichts von Google.
+      </p>
+
+      <h2 id="hosting">Aufruf der Webseite und Hosting (Vercel)</h2>
+      <p>
+        UniVerse wird bei Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA, betrieben. Die Anwendung läuft im
+        Rechenzentrum Frankfurt am Main. Wenn du die Seite aufrufst, verarbeitet Vercel technisch notwendige Daten: IP-Adresse,
+        Zeitpunkt, aufgerufene Adresse, Browser und Betriebssystem. Diese Protokolle dienen dem sicheren Betrieb und werden von
+        Vercel nach kurzer Zeit gelöscht.
+      </p>
+      <p>
+        <strong>Rechtsgrundlage:</strong> unser berechtigtes Interesse an einem sicheren und funktionierenden Angebot (Art. 6 Abs. 1
+        lit. f DSGVO). Vercel ist unser Auftragsverarbeiter (Art. 28 DSGVO). Eine Übermittlung in die USA stützt sich auf das
+        EU-US Data Privacy Framework bzw. auf Standardvertragsklauseln der EU-Kommission.
+      </p>
+
+      <h2 id="konto">Konto und deine Inhalte (Supabase)</h2>
+      <p>
+        Für dein Konto speichern wir E-Mail-Adresse, ein verschlüsseltes Passwort (nur als Prüfwert), Anmeldezeitpunkte und deine
+        Einstellungen. Dazu kommen alle Inhalte, die du in UniVerse anlegst, zum Beispiel Fächer, Termine, Aufgaben, Notizen,
+        Karteikarten, Noten, Dateien und Lernzeiten. Nur du siehst deine Inhalte, außer du teilst sie selbst mit anderen.
+      </p>
+      <p>
+        Datenbank, Dateiablage und Anmeldung betreibt für uns Supabase Inc. (USA) als Auftragsverarbeiter. Die Daten liegen in
+        einem Rechenzentrum in Irland (EU). Soweit Supabase für Wartung oder Support aus den USA zugreift, gelten
+        Standardvertragsklauseln der EU-Kommission.
+      </p>
+      <p>
+        <strong>Rechtsgrundlage:</strong> die Bereitstellung von UniVerse, die du mit deinem Konto nutzt (Art. 6 Abs. 1 lit. b
+        DSGVO). <strong>Speicherdauer:</strong> solange dein Konto besteht. Wenn du dein Konto löschen möchtest, schreib uns
+        eine E-Mail. Dann löschen wir dein Konto und alle deine Inhalte.
+      </p>
+
+      <h2 id="cookies">Cookies und Speicher im Browser</h2>
+      <p>
+        Wir setzen nur Cookies, die technisch nötig sind: für deine Anmeldung und, wenn du den Google Kalender verbindest, kurz
+        für die sichere Verbindung. Im Speicher deines Browsers merken wir uns außerdem Einstellungen wie Design, Ansicht oder
+        Entwürfe, damit du nicht neu anfangen musst. Diese Daten verlassen dein Gerät nicht. Dafür brauchen wir keine
+        Einwilligung (§ 25 Abs. 2 TDDDG). Tracking- oder Werbe-Cookies gibt es nicht.
+      </p>
 
       {/* ENTWURF: vor dem Go-live juristisch prüfen, Kontakt für den Widerruf ergänzen. */}
       <h2 id="warteliste">Warteliste</h2>
@@ -30,7 +91,11 @@ export default function DatenschutzSeite() {
       <p>
         <strong>Rechtsgrundlage:</strong> für den Eintrag deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), für den Prüfwert unser
         berechtigtes Interesse, die Warteliste vor Missbrauch zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Du kannst die Einwilligung
-        jederzeit widerrufen, dann löschen wir deinen Eintrag.
+        jederzeit widerrufen, eine kurze E-Mail an uns genügt. Dann löschen wir deinen Eintrag.
+      </p>
+      <p>
+        <strong>Speicherdauer:</strong> bis du widerrufst oder bis du eingeladen wurdest und ein Konto angelegt hast. Legst du nach
+        der Einladung kein Konto an, löschen wir den Eintrag spätestens sechs Monate danach.
       </p>
 
       {/*
@@ -114,6 +179,71 @@ export default function DatenschutzSeite() {
       <p>
         <strong>Was wir protokollieren:</strong> für die Monatskontingente die Dauer der umgewandelten Aufnahmen in Sekunden bzw.
         die Anzahl der vorgelesenen Zeichen und den Zeitpunkt, nicht den Inhalt.
+      </p>
+
+      <h2 id="kalender">Google Kalender (freiwillig)</h2>
+      <p>
+        Du kannst in den Einstellungen deinen Google Kalender verbinden. Dann legt UniVerse in deinem Google-Konto einen eigenen
+        Kalender an und trägt dort deine Termine ein. Lesen darf UniVerse nur, wann du belegt bist, nicht die Inhalte deiner
+        anderen Termine. Anbieter ist Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland. Dabei können Daten
+        auch in die USA übermittelt werden; Google ist nach dem EU-US Data Privacy Framework zertifiziert.
+      </p>
+      <p>
+        <strong>Rechtsgrundlage:</strong> deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst die Verbindung jederzeit in
+        den Einstellungen trennen. Dann löschen wir den Zugangsschlüssel und widerrufen ihn bei Google.
+      </p>
+
+      <h2 id="literatur">Literaturverwaltung (Crossref)</h2>
+      <p>
+        Wenn du in der Literaturverwaltung eine DOI eingibst, fragt unser Server die Angaben zur Quelle bei Crossref ab
+        (Publishers International Linking Association, Inc., USA). Übertragen wird nur die DOI, keine Angaben zu deiner Person
+        und nicht deine IP-Adresse.
+      </p>
+
+      <h2 id="ideen">Ideen und Rückmeldungen (YouTrack)</h2>
+      <p>
+        Wenn du uns in der App eine Idee oder einen Fehler meldest, legen wir dazu ein Ticket in YouTrack an, unserem Werkzeug
+        für die Planung. Übertragen werden Titel und Text deiner Meldung und der Bereich, aus dem du sie schickst. Anbieter ist JetBrains s.r.o.,
+        Na Hřebenech II 1718/10, 140 00 Prag, Tschechien, als Auftragsverarbeiter. Rechtsgrundlage ist unser berechtigtes
+        Interesse, UniVerse zu verbessern (Art. 6 Abs. 1 lit. f DSGVO).
+      </p>
+
+      <h2 id="mail">E-Mails von uns</h2>
+      <p>
+        E-Mails, die wir dir schicken (zum Beispiel die Einladung von der Warteliste oder die Bestätigung deiner
+        Hochschuladresse), versenden wir über Microsoft 365. Anbieter ist Microsoft Ireland Operations Limited, One Microsoft
+        Place, South County Business Park, Leopardstown, Dublin 18, Irland. Dabei können Daten auch in die USA übermittelt werden;
+        Microsoft ist nach dem EU-US Data Privacy Framework zertifiziert. Wenn du uns schreibst, verarbeiten wir deine Nachricht,
+        um sie zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO).
+      </p>
+
+      <h2 id="rechte">Deine Rechte</h2>
+      <p>Du hast gegenüber uns das Recht auf</p>
+      <ul>
+        <li>Auskunft über deine Daten (Art. 15 DSGVO),</li>
+        <li>Berichtigung falscher Daten (Art. 16 DSGVO),</li>
+        <li>Löschung (Art. 17 DSGVO),</li>
+        <li>Einschränkung der Verarbeitung (Art. 18 DSGVO),</li>
+        <li>Datenübertragbarkeit (Art. 20 DSGVO),</li>
+        <li>Widerspruch gegen Verarbeitungen, die auf unserem berechtigten Interesse beruhen (Art. 21 DSGVO),</li>
+        <li>Widerruf einer Einwilligung mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO).</li>
+      </ul>
+      <p>
+        Schreib uns dafür an <a href={`mailto:${KONTAKT}`}>{KONTAKT}</a>. Du kannst dich außerdem bei einer
+        Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel bei der Berliner Beauftragten für Datenschutz und
+        Informationsfreiheit.
+      </p>
+
+      <h2 id="pflicht">Musst du uns Daten geben?</h2>
+      <p>
+        Nein. Ohne E-Mail-Adresse kannst du dich aber nicht auf die Warteliste setzen und kein Konto anlegen. Wir treffen keine
+        automatisierten Entscheidungen, die dich rechtlich betreffen (Art. 22 DSGVO).
+      </p>
+
+      <h2 id="aenderungen">Änderungen</h2>
+      <p>
+        Wenn sich UniVerse oder die Rechtslage ändert, passen wir diese Erklärung an. Es gilt die Fassung, die hier steht. Zum
+        <Link href="/impressum"> Impressum</Link>.
       </p>
     </main>
   );
