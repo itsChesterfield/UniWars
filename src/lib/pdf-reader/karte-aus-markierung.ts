@@ -5,14 +5,19 @@
  */
 const STOPP = new Set(["werden", "wurden", "zwischen", "darüber", "außerdem", "beispielsweise", "insbesondere", "bezeichnet", "unterschieden", "tatsächlich"]);
 
-/** Wichtigstes Wort: das längste Wort ab 6 Buchstaben, bevorzugt großgeschrieben (Fachbegriff), keine Füllwörter */
+/**
+ * Wichtigstes Wort: das längste Wort ab 6 Buchstaben, bevorzugt großgeschrieben (Fachbegriff), keine Füllwörter.
+ * Am Satzanfang ist jedes Wort groß („Plötzliche …“); solche Wörter zählen nur, wenn es sonst keinen Fachbegriff gibt.
+ */
 export function schluesselwort(text: string): string | null {
-  const woerter = text.match(/[\p{L}][\p{L}-]{5,}/gu) ?? [];
-  const kandidaten = woerter.filter((w) => !STOPP.has(w.toLowerCase()));
+  const kandidaten = [...text.matchAll(/[\p{L}][\p{L}-]{5,}/gu)]
+    .map((m) => ({ wort: m[0], satzanfang: /(^|[.!?:;]\s*)$/u.test(text.slice(0, m.index).trimEnd() + (m.index ? " " : "")) }))
+    .filter((k) => !STOPP.has(k.wort.toLowerCase()));
   if (!kandidaten.length) return null;
-  const gross = kandidaten.filter((w) => /^\p{Lu}/u.test(w));
-  const liste = gross.length ? gross : kandidaten;
-  return liste.reduce((a, b) => (b.length > a.length ? b : a));
+  const gross = kandidaten.filter((k) => /^\p{Lu}/u.test(k.wort));
+  const imSatz = gross.filter((k) => !k.satzanfang);
+  const liste = imSatz.length ? imSatz : gross.length ? gross : kandidaten;
+  return liste.map((k) => k.wort).reduce((a, b) => (b.length > a.length ? b : a));
 }
 
 export function karteAus(m: { text: string; notiz: string | null }): { vorderseite: string; rueckseite: string } {
