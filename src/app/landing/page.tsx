@@ -146,6 +146,10 @@ export default function LandingPage() {
       <footer className="uni-footer">
         <div className="uni-wrap">
           <a className="uni-brand" href="#uni-start"><span className="uni-mark"><UniVerseLogo /></span><span><b>Uni</b>Verse</span></a>
+          <nav className="uni-footer-recht" aria-label="Rechtliches">
+            <a href="/impressum">Impressum</a>
+            <a href="/datenschutz">Datenschutz</a>
+          </nav>
           <a className="uni-button uni-button-secondary" href={zurApp}>Zur App</a>
         </div>
       </footer>
