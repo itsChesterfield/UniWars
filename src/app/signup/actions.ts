@@ -4,8 +4,11 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { adresse, registrierFehler } from "@/lib/anmeldung";
+import { wartelisteAktiv, WARTELISTE_PFAD } from "@/lib/warteliste";
 
 export async function signup(formData: FormData) {
+  // Bei aktiver Warteliste legt die App keine Konten an, auch nicht per direktem Aufruf der Action.
+  if (wartelisteAktiv()) redirect(WARTELISTE_PFAD);
   const supabase = await createClient();
 
   const username = ((formData.get("username") as string | null) ?? "").trim().toLowerCase();

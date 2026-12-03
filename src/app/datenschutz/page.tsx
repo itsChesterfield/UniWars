@@ -11,7 +11,27 @@ export default function DatenschutzSeite() {
         <Link href="/">← Zurück zu UniVerse</Link>
       </p>
       <h1>Datenschutzerklärung</h1>
-      <p className="muted">Diese Seite wird gerade vervollständigt. Hier findest du bereits die Angaben zu den KI-Funktionen.</p>
+      <p className="muted">Diese Seite wird gerade vervollständigt. Hier findest du bereits die Angaben zur Warteliste und zu den KI-Funktionen.</p>
+
+      {/* ENTWURF: vor dem Go-live juristisch prüfen, Kontakt für den Widerruf ergänzen. */}
+      <h2 id="warteliste">Warteliste</h2>
+      <p>
+        <strong>Was wir speichern:</strong> deine E-Mail-Adresse, wo du dich eingetragen hast (Startseite oder Warteliste-Seite),
+        wann du eingewilligt hast und ob du schon eingeladen wurdest. Die Daten liegen bei Supabase in Irland (EU).
+      </p>
+      <p>
+        <strong>Zweck:</strong> Wir schreiben dir nur, um dich einzuladen, sobald du UniVerse nutzen kannst. Wir geben die Adresse
+        nicht weiter und schicken keine Werbung.
+      </p>
+      <p>
+        <strong>Schutz vor Missbrauch:</strong> Damit niemand die Liste mit Einträgen flutet, speichern wir eine Stunde lang einen
+        nicht umkehrbaren Prüfwert deiner IP-Adresse, nie die IP-Adresse selbst. Danach wird er gelöscht.
+      </p>
+      <p>
+        <strong>Rechtsgrundlage:</strong> für den Eintrag deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), für den Prüfwert unser
+        berechtigtes Interesse, die Warteliste vor Missbrauch zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Du kannst die Einwilligung
+        jederzeit widerrufen, dann löschen wir deinen Eintrag.
+      </p>
 
       {/*
         ENTWURF (Phase 16) – vor dem Go-live juristisch prüfen und mit dem AVV abgleichen:

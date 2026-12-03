@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     : type === "recovery" ? "/reset-password" : "/";
 
   if (tokenHash && type) {
-    const supabase = await createClient();
+    const supabase = await createClient({ zugangPruefen: false });
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     if (!error) {
       return NextResponse.redirect(`${origin}${next}`);

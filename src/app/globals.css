@@ -19965,6 +19965,92 @@ html[data-bewegung="reduziert"] .lade-skelett {
   color: var(--text-2);
 }
 
+/* Warteliste: dasselbe Formular auf /warteliste und auf der Landingpage */
+.wl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.wl-zeile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Honeypot: bleibt im Formular, ist aber weder sichtbar noch per Tab oder Screenreader erreichbar */
+.wl-honig {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wl-einwilligung small .link {
+  font-size: inherit;
+}
+
+.wl-danke {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.wl-danke svg {
+  flex: none;
+  color: var(--ok);
+}
+
+.wl-landing {
+  width: min(100%, 440px);
+  margin-inline: auto;
+  text-align: left;
+}
+
+.wl-landing.wl-danke {
+  width: fit-content;
+  font-size: var(--text-md);
+}
+
+.wl-landing .wl-zeile {
+  flex-direction: row;
+}
+
+.wl-landing .wl-zeile input {
+  flex: 1;
+  height: 44px;
+}
+
+.wl-landing .anm-knopf {
+  width: auto;
+  flex: none;
+  padding-inline: var(--space-6);
+}
+
+@media (max-width: 480px) {
+  .wl-landing .wl-zeile {
+    flex-direction: column;
+  }
+
+  /* Untereinander darf das Feld nicht über flex: 1 auf Höhe 0 schrumpfen */
+  .wl-landing .wl-zeile input {
+    flex: none;
+  }
+
+  .wl-landing .anm-knopf {
+    width: 100%;
+  }
+}
+
 @media (max-width: 760px) {
   .anm {
     grid-template-columns: minmax(0, 1fr);
