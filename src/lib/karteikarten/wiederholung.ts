@@ -9,11 +9,12 @@
 
 export type Bewertung = 1 | 2 | 3 | 4;
 
+/** Namen in der Lernrunde (Aufgabe 15): zwei große Knöpfe Nochmal und Gewusst, zwei leise War schwer und War leicht */
 export const BEWERTUNGEN: { wert: Bewertung; name: string; klasse: string }[] = [
   { wert: 1, name: "Nochmal", klasse: "nochmal" },
-  { wert: 2, name: "Schwer", klasse: "schwer" },
-  { wert: 3, name: "Gut", klasse: "gut" },
-  { wert: 4, name: "Einfach", klasse: "einfach" },
+  { wert: 2, name: "War schwer", klasse: "schwer" },
+  { wert: 3, name: "Gewusst", klasse: "gut" },
+  { wert: 4, name: "War leicht", klasse: "einfach" },
 ];
 
 export function istBewertung(wert: unknown): wert is Bewertung {
@@ -106,12 +107,15 @@ export function intervallText(tage: number, dativ = false): string {
   return wort(Math.round((tage / 365) * 10) / 10, "Jahr", "Jahre", "Jahren");
 }
 
-/** Lernstand für die Anzeige im Stapel. */
+/** Lernstand für die Anzeige im Stapel, im Himmel und für die Abrufleiter. */
 export type Reife = "neu" | "lernen" | "jung" | "sicher";
+
+/** Ab diesem Abstand (Tage) gilt eine Karte als „Sitzt“ (Didi 2.12., vorher 21 wie bei Anki). */
+export const SITZT_AB_TAGEN = 7;
 
 export function reife(stand: { intervall_tage: number; zuletzt_gelernt: string | null }): Reife {
   if (stand.intervall_tage < 1) return stand.zuletzt_gelernt ? "lernen" : "neu";
-  if (stand.intervall_tage < 21) return "jung";
+  if (stand.intervall_tage < SITZT_AB_TAGEN) return "jung";
   return "sicher";
 }
 
@@ -140,6 +144,13 @@ export function istFaellig(naechsteAbfrage: string, jetzt: Date = new Date()): b
 export function anzahlFaellig(karten: { naechste_abfrage: string }[], jetzt: Date = new Date()): number {
   return karten.filter((k) => istFaellig(k.naechste_abfrage, jetzt)).length;
 }
+
+/**
+ * Karten, die nicht sitzen wollen (Aufgabe 15): so oft vergessen, nachdem sie schon gekonnt waren.
+ * Dann hilft meist Teilen oder Umformulieren, nicht noch eine Wiederholung. `fehler` zählt nur echtes Vergessen.
+ */
+export const WILL_NICHT_SITZEN_AB = 3;
+export const willNichtSitzen = (k: { fehler: number }) => k.fehler >= WILL_NICHT_SITZEN_AB;
 
 // KK-06: Ab so vielen Karten zählt eine Lernrunde für den Streak.
 export const STREAK_MIN_KARTEN = 10;

@@ -22,7 +22,8 @@ import { Zustand } from "@/components/zustand";
 import { inDenPapierkorb, rueckfrage } from "@/components/rueckfrage";
 import type { FachOption } from "@/lib/fach-option";
 import { fehlerMelden, track } from "@/lib/analytics";
-import { intervallText, reife, REIFE_TEXT, type Reife } from "@/lib/karteikarten/wiederholung";
+import { intervallText, reife, REIFE_TEXT, willNichtSitzen, type Reife } from "@/lib/karteikarten/wiederholung";
+import { AbrufartMenue } from "@/components/karteikarten/abrufart-wahl";
 import { berlinDatum, berlinMitternacht } from "@/lib/zeit";
 import { meldung } from "@/components/meldung";
 
@@ -137,6 +138,10 @@ export function StapelAnsicht({ stapel, karten: start, faecher }: { stapel: Stap
               fällig: <span className="zahl">{faellig}</span> jetzt, <span className="zahl">{morgen}</span> morgen,{" "}
               <span className="zahl">{woche}</span> in den nächsten 7 Tagen
             </span>
+            {/* Abrufart je Stapel (Aufgabe 15), gilt für jede Runde mit diesem Stapel */}
+            <span className="rechts">
+              <AbrufartMenue stapelId={stapel.id} />
+            </span>
           </div>
           <ul className="kk-reife-zahlen">
             {(Object.keys(REIFE_TEXT) as Reife[]).map((r) => (
@@ -231,6 +236,11 @@ export function StapelAnsicht({ stapel, karten: start, faecher }: { stapel: Stap
                     >
                       {REIFE_TEXT[reife(k)]}, {wannWieder(k.naechste_abfrage, jetztDatum, heute0)}
                     </span>
+                    {willNichtSitzen(k) && (
+                      <span className="kk-faellig kk-hartnaeckig-marke" title={`${k.fehler}-mal vergessen. Teilen oder umformulieren hilft meist mehr als wiederholen.`}>
+                        Will nicht sitzen
+                      </span>
+                    )}
                     <DreiPunkteMenue
                       label="Weitere Aktionen für die Karte"
                       punkte={[
