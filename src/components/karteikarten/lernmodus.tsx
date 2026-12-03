@@ -247,6 +247,15 @@ export function Lernmodus({
   const art = useAbrufart(aktStapel?.id ?? "");
   const abruf: Abruf = karte ? abrufFuer(art, karte) : "umdrehen";
   const lueckeText = karte && abruf === "luecke" ? luecke(karte.rueckseite) : null;
+  // Wechselt die Abrufart mitten in einer Karte (Menü oben), beginnt die Karte in der neuen Art von vorn
+  const [letzteArt, setLetzteArt] = useState<{ karte: string | null; abruf: Abruf }>({ karte: karte?.id ?? null, abruf });
+  if (letzteArt.karte !== (karte?.id ?? null) || letzteArt.abruf !== abruf) {
+    setLetzteArt({ karte: karte?.id ?? null, abruf });
+    if (letzteArt.karte === (karte?.id ?? null) && runde?.umgedreht) {
+      setRunde({ ...runde, umgedreht: false });
+      setEingabe("");
+    }
+  }
   const gezeigt = Boolean(runde?.umgedreht);
   const vorschlag: Bewertung | null =
     gezeigt && karte && abruf !== "umdrehen" ? (lueckeText ? vorschlagLuecke(eingabe, lueckeText.wort) : vorschlagFrei(eingabe, karte.rueckseite)) : null;
@@ -489,13 +498,15 @@ export function Lernmodus({
             </div>
           )}
           {beruehrt.length > 0 && (
-            <div className="kk-nur-dunkel kk-ende-himmel">
-              {beruehrt.map((s) => (
-                <figure key={s.id} className="kk-ende-bild">
-                  <SternbildBild bild={bilder[s.id]} breite={560} hoehe={beruehrt.length > 1 ? 150 : 220} massstab={1.7} hervor={hellerJe(s.id)} label={`Sternbild ${s.name}`} />
-                  {beruehrt.length > 1 && <figcaption>{s.name}</figcaption>}
-                </figure>
-              ))}
+            <div className="kk-nur-dunkel">
+              <div className="kk-ende-himmel">
+                {beruehrt.map((s) => (
+                  <figure key={s.id} className="kk-ende-bild">
+                    <SternbildBild bild={bilder[s.id]} breite={560} hoehe={beruehrt.length > 1 ? 150 : 220} massstab={1.7} hervor={hellerJe(s.id)} label={`Sternbild ${s.name}`} />
+                    {beruehrt.length > 1 && <figcaption>{s.name}</figcaption>}
+                  </figure>
+                ))}
+              </div>
             </div>
           )}
           {speicherFehler && (
@@ -734,7 +745,11 @@ export function Lernmodus({
               <div className="kk-bewerten-neben">{([2, 4] as const).map(bewertKnopf)}</div>
               {vorschlag && (
                 <p className="kk-vorschlag-text">
-                  Vorschlag aus deiner Antwort: {BEWERTUNGEN.find((x) => x.wert === vorschlag)?.name}. <kbd>Enter</kbd> übernimmt, du entscheidest.
+                  Vorschlag aus deiner Antwort: {BEWERTUNGEN.find((x) => x.wert === vorschlag)?.name}. Du entscheidest.
+                  <span className="kk-tipp-tastatur">
+                    {" "}
+                    <kbd>Enter</kbd> übernimmt.
+                  </span>
                 </p>
               )}
               {zeigeHinweis && (

@@ -1848,6 +1848,7 @@ html[data-bewegung="reduziert"] .meldung {
 .wb-zahlen {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--space-3);
   margin: var(--space-4) 0 0;
   border-top: 1px solid var(--linie);
 }
@@ -6517,7 +6518,7 @@ html[data-bewegung="reduziert"] .ws-zielfrage {
 /* Hochladen: eine Zeile je Datei mit Balken, Fehler getönt in der Fehlerfarbe */
 /* Dateiablage (Aufgabe 14): Fachvorschlag nach dem Hochladen ohne Fach */
 .dat-upload-vorschlag {
-  flex: 1;
+  flex: 1 1 220px;
   min-width: 0;
   color: var(--text-2);
   animation: dat-vorschlag-ein var(--dur-long) var(--ease-out) both;
@@ -10844,8 +10845,9 @@ html[data-bewegung="reduziert"] .tra-welle i {
     flex-wrap: wrap;
   }
 
+  /* Erste Zeile: Zurück und Titel; zweite Zeile: Fach und ⋯ (vorher blieb dem Fach nur ein schmaler Rest) */
   .tra-kopf .tra-titel {
-    flex-basis: calc(100% - 96px);
+    flex-basis: calc(100% - 48px);
   }
 
   .tra-kopf .tra-fach {
