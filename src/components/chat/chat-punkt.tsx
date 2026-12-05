@@ -5,8 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 
 export const CHAT_GELESEN_EVENT = "uniwars:chat-gelesen";
 
-/** CHAT-05: Punkt am Chat-Eintrag in der Sidebar. */
-export function ChatPunkt() {
+/** CHAT-05: ungelesene Nachrichten für die Spur am Chat-Eintrag der Seitenleiste (Aufgabe 16b statt Punkt). */
+export function useChatUngelesen(): number {
   const [anzahl, setAnzahl] = useState(0);
   useEffect(() => {
     const supabase = createClient();
@@ -30,6 +30,5 @@ export function ChatPunkt() {
       void supabase.removeChannel(kanal);
     };
   }, []);
-  if (anzahl === 0) return null;
-  return <span className="navitem-punkt" aria-label={`${anzahl} ungelesene Nachrichten`} />;
+  return anzahl;
 }

@@ -180,12 +180,14 @@ export const CALLOUTS = {
 } as const satisfies Record<string, { name: string; icon: IconName }>;
 
 const SVG = "http://www.w3.org/2000/svg";
-const SVG_ATTRIBUTE = { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" };
+const SVG_ATTRIBUTE = { viewBox: "0 0 24 24", width: "16", height: "16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "butt", "stroke-linejoin": "miter", "aria-hidden": "true" };
 
 /** Symbol aus dem eigenen Satz als ProseMirror-Ausgabe (Design B3, statt Emoji) */
 function symbolSpec(name: IconName): DOMOutputSpec {
   const teile = symbolTeile(ICONS[name]).map((t): DOMOutputSpec =>
-    t.art === "rect"
+    t.art === "quad"
+      ? [`${SVG} rect`, { x: String(t.x), y: String(t.y), width: "3", height: "3", fill: "currentColor", stroke: "none" }]
+      : t.art === "rect"
       ? [`${SVG} rect`, { x: String(t.x), y: String(t.y), width: String(t.b), height: String(t.h), rx: String(t.r) }]
       : t.art === "circle"
         ? [`${SVG} circle`, { cx: String(t.x), cy: String(t.y), r: String(t.r) }]

@@ -31,7 +31,7 @@ const FEHLER = "Das hat nicht geklappt. Deine vorige Einstellung gilt weiter, ve
 
 function Strich({ d }: { d: string }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter" aria-hidden>
       {d.split("|").map((p, i) => (
         <path key={i} d={p} />
       ))}

@@ -801,7 +801,7 @@ export function PdfReader({
             title={vollbild ? "Vollbild beenden (Esc)" : "Vollbild"}
             onClick={vollbildUmschalten}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter" aria-hidden>
               {vollbild ? <path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" /> : <path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6" />}
             </svg>
           </button>
@@ -835,7 +835,7 @@ export function PdfReader({
             onClick={() => stiftUmschalten()}
             disabled={anzahl === 0}
           >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="miter" aria-hidden>
               <path d="m9 15 6.5-11.2a1.6 1.6 0 0 1 2.2-.6l1.9 1.1a1.6 1.6 0 0 1 .6 2.2L13.7 17.7Z" />
               <path d="m9 15-1.4 2.4 1.2 2.6 3.6.3 1.3-2.6" />
               <path d="M3 21h6" className="pdf-stift-strich" />
@@ -854,7 +854,7 @@ export function PdfReader({
             onClick={lesezeichenUmschalten}
             disabled={anzahl === 0}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill={istLesezeichen ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill={istLesezeichen ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="miter" aria-hidden>
               <path d="M6 3h12v18l-6-4-6 4Z" />
             </svg>
           </button>

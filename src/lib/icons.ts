@@ -1,35 +1,36 @@
 /**
- * Design B3: eigener Icon-Satz (Entscheidung Didi, 17.11.). Ersetzt Emojis als Icons (DESIGN.md Abschnitt 9).
- * Alle Symbole auf 24 × 24, Strich 1,7, runde Enden, ohne Füllung, wie die Symbolleiste.
- * Kurzschreibweise wie in `nav-icon.tsx`: Teile mit "|" getrennt, "rect:x,y,b,h,r", "circle:x,y,r", sonst Pfad.
+ * Eigener Icon-Satz (Didi 17.11., neu gezeichnet in Aufgabe 16b). Ersetzt Emojis als Icons (DESIGN.md Abschnitt 9).
+ * Alle Symbole auf 24 × 24, Strich 1,5, gerade Enden und spitze Ecken (DESIGN.md Abschnitt 3, Befund B3: keine Lucide-Bauweise).
+ * Bereichssymbole tragen ein gefülltes Quadrat 3 × 3 in Strichfarbe ("quad:x,y"), Aktionssymbole nicht.
+ * Kurzschreibweise wie in `nav-icon.tsx`: Teile mit "|" getrennt, "rect:x,y,b,h,r", "circle:x,y,r", "quad:x,y", sonst Pfad.
  * Daten und Texte speichern nur den Namen (`IconName`), nie das Zeichen. Reine Daten ohne React, damit Tests sie prüfen.
  */
 export const ICONS = {
   // Bereiche der Symbolleiste
-  hub: "M3 10.5 12 3l9 7.5|M5 9.5V21h14V9.5|M9.5 21v-6h5v6",
-  dateiablage: "M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
-  notizen: "M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z|M14 3v5h5|M9 13h6M9 16.5h4",
-  karteikarten: "rect:4,6,13,14,2|M8 3h9a2 2 0 0 1 2 2v11",
-  pdf: "M6 3h9l4 4v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z|M14 3v5h5|M8.5 15.5h2v3M13 13.5h2v5M8.5 12.5h1.5",
-  lernraum: "M4 19.5V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2Z|M8 4v8l2.5-1.5L13 12V4|M17.5 14.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z",
-  fokus: "circle:12,13,7|M12 13V9.5M9.5 3.5h5M12 3.5V6",
-  mindmap: "circle:6,6,2.5|circle:18,7,2.5|circle:10,18,2.5|M8 7.5 15.5 8M8 16 9 9.5",
-  whiteboard: "rect:3,4,18,14,2|m8 21 4-3 4 3|M7 9h6M7 13h9",
-  literatur: "M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 0 4 21.5Z|M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 1 1.5 1.5Z",
-  text: "M5 7V5h14v2M12 5v14M9.5 19h5",
-  praesentation: "rect:3,4,18,12,2|M12 16v3M8.5 21h7",
-  tabelle: "rect:3.5,4.5,17,15,2|M3.5 9.5h17M9 9.5v10M3.5 14.5h17",
-  mikrofon: "rect:9,3,6,11,3|M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6",
-  chat: "M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9A1.5 1.5 0 0 1 18.5 16H9l-5 4Z",
-  studio: "M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8Z|M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z",
-  einstellungen: "circle:12,12,3|M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z",
+  hub: "M4 11 12 4l8 7|M6 10v10h12V10|quad:10.5,13.5",
+  dateiablage: "M3 6h7l2 2h9v11H3Z|quad:10.5,12",
+  notizen: "M6 4h12v16H6Z|M9 9h6M9 13h6|quad:9,15.5",
+  karteikarten: "M7 5h12v13|rect:4,8,12,12,0|quad:8.5,12.5",
+  pdf: "M6 3h8l4 4v14H6Z|M14 3v4h4|quad:10.5,13",
+  lernraum: "M5 20V5h14v15|M3 20h18|quad:14,12",
+  fokus: "circle:12,13,7.5|M12 11V8.5M10 3h4|quad:10.5,11.5",
+  mindmap: "circle:6,6,2.5|circle:18,7,2.5|circle:10,18,2.5|M8.5 6.2 15.5 6.8|M6.8 8.4 9.2 15.6|quad:16.5,5.5",
+  whiteboard: "rect:3,4,18,13,0|M8 21l4-4 4 4|M7 9h6|quad:14.5,11.5",
+  literatur: "M4 4h7v16H4Z|M13 4h7v16h-7Z|quad:6,7",
+  text: "M5 7V5h14v2|M12 5v14|M9 19h6|quad:15.5,15.5",
+  praesentation: "rect:3,5,18,11,0|M12 16v4M8 20h8|quad:10.5,9",
+  tabelle: "rect:3.5,4.5,17,15,0|M3.5 9.5h17|M9 9.5v10|M3.5 14.5h17|quad:13.25,10.5",
+  mikrofon: "M9 3h6v11H9Z|M6 11a6 6 0 0 0 12 0|M12 17v4M9 21h6|quad:10.5,5.5",
+  chat: "M4 4h16v12H9l-5 4Z|quad:10.5,8.5",
+  studio: "M4 12h5|M15 12h5|M12 4v5|M12 15v5|quad:10.5,10.5",
+  einstellungen: "M4 7h9M17 7h3|M4 17h3M11 17h9|rect:13,5,4,4,0|quad:7.5,15.5",
 
   // Unterseiten des Zentralen Hubs
-  termine: "rect:3.5,5,17,15.5,2|M3.5 10h17|M8 3v4M16 3v4",
-  aufgaben: "rect:4,4,16,16,3|m8.5 12 2.5 2.5 4.5-5",
-  noten: "circle:12,9,5.5|M8.6 13.4 7 21l5-2.5 5 2.5-1.6-7.6",
-  fortschritt: "M4 20h16|m5.5 15.5 4.5-5 3.5 3L19 7|M15 7h4v4",
-  faecher: "rect:4,4,4,16,1|rect:10,4,4,16,1|m15.5 5.6 2.9-.8 3.7 14-2.9.8Z",
+  termine: "rect:3.5,5,17,15.5,0|M3.5 10h17|M8 3v4M16 3v4|quad:7,13",
+  aufgaben: "M10 6h10|M10 12h10|M10 18h10|quad:4.5,4.5|rect:4.5,10.5,3,3,0|rect:4.5,16.5,3,3,0",
+  noten: "circle:12,9,5.5|M8.6 13.4 7 21l5-2.5 5 2.5-1.6-7.6|quad:10.5,7.5",
+  fortschritt: "M4 20h16|M5.5 15.5l4.5-5 3.5 3L19 7|M15 7h4v4|quad:12,12",
+  faecher: "rect:4,4,4,16,0|rect:10,4,4,16,0|m15.5 5.6 2.9-.8 3.7 14-2.9.8Z|quad:4.5,15.5",
 
   // Aktionen
   suchen: "circle:11,11,6.5|m20 20-4.2-4.2",
@@ -52,6 +53,8 @@ export const ICONS = {
   hochladen: "M12 15.5V4|m7 9 5-5 5 5|M5 20h14",
   tauschen: "M7 4 3.5 7.5 7 11|M3.5 7.5h14|m17 13 3.5 3.5L17 20|M20.5 16.5h-14",
   menue: "M4 7h16M4 12h16M4 17h16",
+  // Handy-Leiste „Alles“ (Aufgabe 16b): vier Kacheln statt drei Striche
+  alles: "rect:4.5,4.5,6,6,0|rect:13.5,4.5,6,6,0|rect:4.5,13.5,6,6,0|rect:13.5,13.5,6,6,0",
   aufzaehlung: "M9 6h11|M9 12h11|M9 18h11|M4.5 6h.01|M4.5 12h.01|M4.5 18h.01",
   nummerierung: "M10 6h10|M10 12h10|M10 18h10|M4 5h1v4|M4 9h2|M6 18H4l2-2.5a1 1 0 0 0-2-.8",
   mehr: "circle:5.5,12,1|circle:12,12,1|circle:18.5,12,1",
@@ -108,6 +111,7 @@ export const istIconName = (wert: unknown): wert is IconName =>
 export type SymbolTeil =
   | { art: "rect"; x: number; y: number; b: number; h: number; r: number }
   | { art: "circle"; x: number; y: number; r: number }
+  | { art: "quad"; x: number; y: number }
   | { art: "pfad"; d: string };
 
 export function symbolTeile(kurz: string): SymbolTeil[] {
@@ -115,6 +119,10 @@ export function symbolTeile(kurz: string): SymbolTeil[] {
     if (teil.startsWith("rect:")) {
       const [x, y, b, h, r] = teil.slice(5).split(",").map(Number);
       return { art: "rect", x, y, b, h, r: r ?? 0 };
+    }
+    if (teil.startsWith("quad:")) {
+      const [x, y] = teil.slice(5).split(",").map(Number);
+      return { art: "quad", x, y };
     }
     if (teil.startsWith("circle:")) {
       const [x, y, r] = teil.slice(7).split(",").map(Number);

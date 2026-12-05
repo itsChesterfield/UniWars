@@ -156,7 +156,7 @@ export function EigeneBilder({ hintergrund, vorschau, userId }: { hintergrund: H
               if (d) void hochladen(d);
             }}
           />
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" aria-hidden>
             <path d="M12 5v14M5 12h14" />
           </svg>
           <span>{laedt ? "Lädt …" : voll ? "Voll" : "Bild hinzufügen"}</span>
