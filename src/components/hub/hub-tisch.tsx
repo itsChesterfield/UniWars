@@ -51,7 +51,11 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const jFach = j ? fach(j.fachId) : undefined;
 
   // Voller Tag: weitere Fristen heute stehen statt „Dazu offen“ unter Jetzt dran
-  const danach = alsNaechstes(d, jetzt).filter((e) => e.id !== j?.id && e.quelle !== "pruefung" && e.wann && berlinTageZwischen(jetzt, new Date(e.wann)) <= 0);
+  // Teile von „Jetzt dran“ stehen schon in dessen Fortschritt, darum hier nicht noch einmal
+  const teileVonJetzt = new Set(j ? d.deadlines.filter((x) => x.parent_deadline_id === j.id).map((x) => x.id) : []);
+  const danach = alsNaechstes(d, jetzt).filter(
+    (e) => e.id !== j?.id && !teileVonJetzt.has(e.id) && e.quelle !== "pruefung" && e.wann && berlinTageZwischen(jetzt, new Date(e.wann)) <= 0,
+  );
   const offen = dazuOffen(d.dateien, j?.fachId ?? null);
 
   const abhaken = (id: string) =>
