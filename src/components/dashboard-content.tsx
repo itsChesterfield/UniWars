@@ -36,7 +36,7 @@ import type { DetailZielTyp } from "@/app/aufgaben-detail/actions";
 import type { Tables } from "@/lib/supabase/types";
 import { BEREICHE, type Bereich } from "@/lib/dashboard-bereiche";
 import type { BuehneDaten } from "@/components/hub/hub-buehne";
-import { HubTisch, type TischDaten } from "@/components/hub/hub-tisch";
+import { HubTisch } from "@/components/hub/hub-tisch";
 import { HauptNotch } from "@/components/haupt-notch";
 import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { kopfAufgaben, kopfFortschritt, kopfNoten, kopfTermine, minutenDieseWoche } from "@/lib/bereichskopf";
@@ -80,7 +80,6 @@ export function DashboardContent({
   semester = null,
   dateien = [],
   themen = [],
-  kartenStand = [],
 }: {
   faecher: Fach[];
   deadlines: Deadline[];
@@ -109,8 +108,6 @@ export function DashboardContent({
   dateien?: BuehneDaten["dateien"];
   /** Wissensstand pro Thema (Klausurphase im Hub) */
   themen?: ThemaStand[];
-  /** Lernstand der Karten je Fach (Prüfungen im Hub) */
-  kartenStand?: TischDaten["kartenStand"];
 }) {
   const searchParams = useSearchParams();
   const fachId = searchParams.get("fachId");
@@ -390,7 +387,6 @@ export function DashboardContent({
               semester,
               notenschnitt: gesamt.wert,
               dateien,
-              kartenStand,
             }}
           />
         </div>
