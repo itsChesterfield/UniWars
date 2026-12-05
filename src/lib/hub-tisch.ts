@@ -49,6 +49,9 @@ const anstehend = (p: Pruefung[], jetzt: Date) =>
 /** Etwa 0,4 Minuten je Karte: 36 Karten sind etwa 14 Minuten */
 export const kartenMinuten = (n: number) => Math.max(1, Math.round(n * 0.4));
 
+/** „1 Minute“, „14 Minuten“ */
+export const minutenWort = (n: number) => (n === 1 ? "1 Minute" : `${n} Minuten`);
+
 export type JetztDran =
   | { art: "frist"; id: string; titel: string; fachId: string | null; faellig: string; teile: { erledigt: number; gesamt: number } }
   | { art: "karten"; id: string; titel: string; fachId: string | null; karten: number; minuten: number; pruefung: string }
@@ -215,7 +218,7 @@ export function tagesplan(ereignisse: Ereignis[], jetzt: Date | null, vorschlag:
       id: "luecke",
       art: "luecke",
       titel: `Frei von ${uhrText(beste.von)} bis ${uhrText(beste.bis)} Uhr`,
-      unter: vorschlag ? `Lernrunde ${vorschlag.fach} einplanen, etwa ${vorschlag.minuten} Minuten` : "Zeit für Liegengebliebenes",
+      unter: vorschlag ? `Lernrunde ${vorschlag.fach} einplanen, etwa ${minutenWort(vorschlag.minuten)}` : "Zeit für Liegengebliebenes",
       fachId: null,
       von: beste.von,
       bis: beste.bis,

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandText, datumZeile, dauerLang, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kalenderwoche, kartenMinuten, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "./hub-tisch.ts";
+import { abstandText, datumZeile, dauerLang, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kalenderwoche, kartenMinuten, minutenWort, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "./hub-tisch.ts";
 import type { Ereignis } from "./hub-buehne.ts";
 
 // Freitag, 4. Dezember 2026, 12:20 Uhr in Berlin (UTC+1)
@@ -69,6 +69,8 @@ test("Texte für Zeit und Abstand", () => {
   assert.equal(abstandText("2027-01-22T10:00:00Z", FR), "in 7 Wochen");
   assert.equal(abstandText("2027-02-04T10:00:00Z", FR), "in 2 Monaten");
   assert.equal(kartenMinuten(0), 1);
+  assert.equal(minutenWort(1), "1 Minute");
+  assert.equal(minutenWort(14), "14 Minuten");
   assert.equal(uhrText(17.5), "17:30");
   assert.equal(uhrText(20), "20");
 });
