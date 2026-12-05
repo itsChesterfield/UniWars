@@ -21260,6 +21260,229 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
    Fünf Szenen lösen sich beim Scrollen ab. Die Strecke ist so hoch wie alle Szenen,
    die Bühne steht (sticky) unter Kopfleiste und Notch. Nur transform und opacity.
    ========================================================================== */
+/* ==========================================================================
+   Hub als Schreibtisch (Aufgabe 16c, components/hub/hub-tisch.tsx). Layout nach der Breite des Hubs (Container).
+   ========================================================================== */
+.tisch {
+  container: tisch / inline-size;
+  width: 100%;
+}
+
+.tisch-raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  align-items: start;
+  padding: var(--space-16) var(--space-12) var(--space-12);
+}
+
+.tisch-satz {
+  margin: 0;
+  max-width: 700px;
+  font-size: var(--text-3xl);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.tisch-datum {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lesen);
+  color: var(--text-2);
+}
+
+.tisch-jetzt {
+  margin-top: var(--space-16);
+}
+
+.tisch-jetzt-titel {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.tisch-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+  color: var(--text-3);
+}
+
+.fach-quadrat {
+  flex: none;
+  width: var(--fach-quadrat);
+  height: var(--fach-quadrat);
+  border-radius: var(--fach-quadrat-ecke);
+  background: var(--c);
+}
+
+.tisch-fortschritt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 640px;
+  margin-top: var(--space-4);
+}
+
+.tisch-fortschritt .gold-linie {
+  flex: 1;
+  border-radius: 0;
+}
+
+.tisch-fortschritt .tisch-meta {
+  margin: 0;
+}
+
+.tisch-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.tisch-klein {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: var(--text-md);
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.tisch-offen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-5);
+}
+
+.tisch-datei {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tisch-datei:hover .tisch-datei-name {
+  text-decoration: underline;
+}
+
+/* Vorschau ohne echtes Bild (Rückfall): Seite mit Zeilen, Notiz, Wellenform */
+.tisch-vorschau {
+  display: flex;
+  align-items: flex-start;
+  height: 132px;
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  box-shadow: inset 0 0 0 1px var(--linie);
+  box-sizing: border-box;
+}
+
+.tisch-vorschau.pdf {
+  background: var(--papier);
+}
+
+.tisch-vorschau.pdf > i,
+.tisch-vorschau.text > i {
+  width: 80%;
+  height: 4px;
+  background: var(--linie-2);
+  box-shadow:
+    0 12px 0 var(--linie-2),
+    0 24px 0 var(--linie-2),
+    0 36px 0 var(--linie-2);
+}
+
+.tisch-vorschau.pdf > i {
+  background: var(--papier-linie);
+  box-shadow:
+    0 12px 0 var(--papier-linie),
+    0 24px 0 var(--papier-linie),
+    0 36px 0 var(--papier-linie);
+}
+
+.tisch-vorschau.audio {
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.tisch-vorschau.audio > i {
+  width: 3px;
+  height: calc(var(--h) * 1px);
+  background: var(--text-3);
+}
+
+.tisch-datei-name {
+  margin-top: var(--space-2);
+  font-size: var(--text-lesen);
+  overflow-wrap: anywhere;
+}
+
+.tisch-datei .tisch-meta {
+  margin-top: 2px;
+  font-size: var(--text-sm);
+}
+
+.tisch-danach {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 640px;
+}
+
+.tisch-danach li + li {
+  border-top: 1px solid var(--linie);
+}
+
+.tisch-danach button {
+  display: block;
+  width: 100%;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tisch-danach-titel {
+  font-size: var(--text-lg);
+}
+
+.tisch-danach button:hover .tisch-danach-titel {
+  text-decoration: underline;
+}
+
+@container tisch (max-width: 640px) {
+  .tisch-raster {
+    padding: var(--space-8) var(--space-4) var(--space-8);
+  }
+
+  .tisch-satz {
+    font-size: var(--text-2xl);
+  }
+
+  .tisch-jetzt {
+    margin-top: var(--space-10);
+  }
+
+  .tisch-jetzt-titel {
+    font-size: var(--text-xl);
+  }
+
+  .tisch-fortschritt {
+    flex-wrap: wrap;
+  }
+
+  .tisch-fortschritt .gold-linie {
+    flex-basis: 100%;
+  }
+}
+
 .dashboard-main:has(.buehne-strecke.buehne) {
   padding-bottom: 0;
 }
@@ -23098,12 +23321,12 @@ dialog.dat-workflow-dialog {
 
 /* Bereiche: hinter dem Kopf (kopf), bis weit in die Seite (gross) oder hinter der ganzen Seite (seite).
    Nur auf Übersichtsseiten mit Bereichskopf; Editoren, Lernmodus und Reader bleiben ohne Bild. */
-.dashboard[data-bild-bereich] .dashboard-main:has(.bk, .buehne) {
+.dashboard[data-bild-bereich] .dashboard-main:has(.bk, .buehne, .tisch) {
   position: relative;
   isolation: isolate;
 }
 
-.dashboard[data-bild-bereich] .dashboard-main:has(.bk, .buehne)::before {
+.dashboard[data-bild-bereich] .dashboard-main:has(.bk, .buehne, .tisch)::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
@@ -23116,7 +23339,7 @@ dialog.dat-workflow-dialog {
     var(--bild-bereich-q) var(--bild-bereich-pos) / cover no-repeat;
 }
 
-.dashboard[data-bild-bereich="gross"] .dashboard-main:has(.bk, .buehne)::before {
+.dashboard[data-bild-bereich="gross"] .dashboard-main:has(.bk, .buehne, .tisch)::before {
   height: min(78vh, 760px);
   background:
     linear-gradient(180deg, transparent 55%, var(--flaeche)),
@@ -23124,7 +23347,7 @@ dialog.dat-workflow-dialog {
     var(--bild-bereich-q) var(--bild-bereich-pos) / cover no-repeat;
 }
 
-.dashboard[data-bild-bereich="seite"] .dashboard-main:has(.bk, .buehne)::before {
+.dashboard[data-bild-bereich="seite"] .dashboard-main:has(.bk, .buehne, .tisch)::before {
   inset: 0;
   height: auto;
   background:
@@ -23157,7 +23380,7 @@ dialog.dat-workflow-dialog {
   background: color-mix(in srgb, var(--bild-schleier) calc(var(--bild-bereich-a) * 100%), transparent);
 }
 
-.dashboard[data-bild-bereich="alles"] .dashboard-main:has(.bk, .buehne)::before {
+.dashboard[data-bild-bereich="alles"] .dashboard-main:has(.bk, .buehne, .tisch)::before {
   content: none;
 }
 
@@ -23176,26 +23399,26 @@ dialog.dat-workflow-dialog {
   }
 
   /* Am Handy scrollt die Seite selbst; ein festes Bild ruckelt dort */
-  .dashboard[data-bild-bereich="seite"] .dashboard-main:has(.bk, .buehne)::before {
+  .dashboard[data-bild-bereich="seite"] .dashboard-main:has(.bk, .buehne, .tisch)::before {
     background-attachment: scroll;
   }
 }
 
 /* Beim Lernen und in Editoren (Seiten ohne Bereichskopf): keine Bilder, wenn so eingestellt */
-.dashboard[data-bild-lernen][data-bild-leiste][data-leiste]:not(:has(.bk, .buehne)) .rail:not([hidden]) {
+.dashboard[data-bild-lernen][data-bild-leiste][data-leiste]:not(:has(.bk, .buehne, .tisch)) .rail:not([hidden]) {
   background: var(--bg);
 }
 
-:root[data-bild-lernen][data-bild-studio]:not(:has(.bk, .buehne)) .studio-panel {
+:root[data-bild-lernen][data-bild-studio]:not(:has(.bk, .buehne, .tisch)) .studio-panel {
   color: var(--text);
   background: var(--flaeche);
 }
 
-.dashboard[data-bild-lernen][data-bild-bereich="alles"]:not(:has(.bk, .buehne)) {
+.dashboard[data-bild-lernen][data-bild-bereich="alles"]:not(:has(.bk, .buehne, .tisch)) {
   background: var(--bg);
 }
 
-.dashboard[data-bild-lernen][data-bild-bereich="alles"]:not(:has(.bk, .buehne)) .arbeitsflaeche {
+.dashboard[data-bild-lernen][data-bild-bereich="alles"]:not(:has(.bk, .buehne, .tisch)) .arbeitsflaeche {
   background: var(--flaeche);
 }
 
@@ -23210,7 +23433,7 @@ dialog.dat-workflow-dialog {
     background: var(--flaeche);
   }
 
-  .dashboard[data-bild-bereich] .dashboard-main:has(.bk, .buehne)::before {
+  .dashboard[data-bild-bereich] .dashboard-main:has(.bk, .buehne, .tisch)::before {
     content: none;
   }
 
