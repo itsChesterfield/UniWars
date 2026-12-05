@@ -84,7 +84,7 @@ Zwei Basis-Designs, beide ohne Fotos. Farben nur über semantische Token, nie fe
 
 ## 6. Personalisierung (Einstellungen › Personalisierung, eigene Seite)
 - Design: Sternenhimmel, Hochschule, Wie das System (mit echter Vorschau). Design-Schalter in der Kopfleiste optional.
-- Zentraler Hub: Voreinstellung und „Hub anordnen“.
+- Zentraler Hub: kein eigener Abschnitt mehr; die Klausurphase wird im Hub vorgeschlagen und dort gestartet oder abgelehnt, Anpassen folgt direkt im Hub (Aufgabe 16d).
 - Symbolleiste: Reihenfolge innerhalb der Gruppen (ziehen oder Pfeile), Bereiche ausblenden (Hub immer sichtbar, Ausgeblendete bleiben über die Suche erreichbar).
 - Darstellung, nur persönlich: Schriftgröße (Normal, Groß), Seitenleiste (Automatisch, Beim Drüberfahren, Ausgeklappt, Eingeklappt), Dichte (Normal, Kompakt), Bewegung (Wie das System, Reduziert).
 - Später mit dem Baukasten: eigene Farben, Hintergrund, Sticker, Teilen. Designs werden als Daten (JSON-Rezept) gespeichert, nie als CSS.
