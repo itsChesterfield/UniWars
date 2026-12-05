@@ -1,0 +1,133 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { abstandText, datumZeile, dauerLang, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kalenderwoche, kartenMinuten, minutenWort, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "./hub-tisch.ts";
+import type { Ereignis } from "./hub-buehne.ts";
+
+// Freitag, 4. Dezember 2026, 12:20 Uhr in Berlin (UTC+1)
+const FR = new Date("2026-12-04T11:20:00Z");
+const SA = new Date("2026-12-05T09:00:00Z");
+const frist = (id: string, faellig: string, extra: Record<string, unknown> = {}) => ({ id, titel: `Frist ${id}`, faellig_am: faellig, erledigt: false, fach_id: "boden", ...extra });
+const pruef = (id: string, datum: string, fach: string) => ({ id, titel: `Klausur ${id}`, datum, fach_id: fach, status: "ANSTEHEND" });
+const stunde = (id: string, von: number, bis: number, art: Ereignis["art"] = "stunde"): Ereignis => ({ id, von, bis, titel: id, ort: "", fachId: "boden", art });
+
+test("Kalenderwoche und Datumszeile", () => {
+  assert.equal(kalenderwoche("2026-12-04"), 49);
+  assert.equal(kalenderwoche("2026-01-01"), 1);
+  assert.equal(kalenderwoche("2027-01-01"), 53);
+  assert.equal(kalenderwoche("2024-12-30"), 1);
+  assert.equal(datumZeile(FR), "Freitag, 4. Dezember, KW 49");
+});
+
+test("Jetzt dran: Frist heute zuerst, mit Teilen", () => {
+  const deadlines = [
+    frist("p2", "2026-12-04T13:00:00Z"),
+    frist("t1", "2026-12-03T10:00:00Z", { parent_deadline_id: "p2", erledigt: true }),
+    frist("t2", "2026-12-04T10:00:00Z", { parent_deadline_id: "p2" }),
+    frist("spaeter", "2026-12-10T10:00:00Z"),
+  ];
+  const j = jetztDran({ deadlines, pruefungen: [pruef("k", "2026-12-16T09:00:00Z", "boden")], karten: [{ fachId: "boden", anzahl: 36 }] }, FR);
+  assert.equal(j?.art, "frist");
+  assert.equal(j?.id, "p2");
+  assert.deepEqual(j?.art === "frist" && j.teile, { erledigt: 1, gesamt: 2 });
+  assert.equal(jetztMeta(j!, FR), "1 von 2 Teilen, Abgabe 14:00, noch 1 Stunde 40");
+});
+
+test("Jetzt dran: ohne Frist heute die nächste Prüfung mit fälligen Karten", () => {
+  const j = jetztDran(
+    { deadlines: [frist("spaeter", "2026-12-10T10:00:00Z")], pruefungen: [pruef("ohne", "2026-12-08T09:00:00Z", "stat"), pruef("k", "2026-12-16T09:00:00Z", "boden")], karten: [{ fachId: "boden", anzahl: 36 }] },
+    FR,
+  );
+  assert.equal(j?.art, "karten");
+  assert.equal(j?.id, "k");
+  assert.equal(j?.art === "karten" && j.minuten, 14);
+  assert.equal(jetztMeta(j!, FR), "36 Karten fällig, Prüfung in 12 Tagen");
+});
+
+test("Jetzt dran: sonst die nächste Frist, ohne alles null; Unteraufgaben zählen nicht", () => {
+  assert.equal(jetztDran({ deadlines: [frist("spaeter", "2026-12-10T10:00:00Z")], pruefungen: [], karten: [] }, FR)?.id, "spaeter");
+  assert.equal(jetztDran({ deadlines: [frist("teil", "2026-12-04T10:00:00Z", { todo_id: "x" })], pruefungen: [], karten: [] }, FR), null);
+  assert.equal(jetztMeta(jetztDran({ deadlines: [frist("alt", "2026-12-01T10:00:00Z")], pruefungen: [], karten: [] }, FR)!, FR), "überfällig");
+});
+
+test("Satz aus den Daten", () => {
+  assert.equal(hubSatz({ deadlines: [frist("a", "2026-12-04T13:00:00Z")], pruefungen: [], heute: [] }, FR), "Noch eine Abgabe heute, dann ist Wochenende.");
+  assert.equal(hubSatz({ deadlines: [frist("a", "2026-12-03T13:00:00Z"), frist("b", "2026-12-03T15:00:00Z")], pruefungen: [], heute: [] }, new Date("2026-12-03T11:20:00Z")), "Noch zwei Abgaben heute.");
+  assert.equal(hubSatz({ deadlines: [frist("a", "2026-12-01T13:00:00Z"), frist("b", "2026-12-02T13:00:00Z")], pruefungen: [], heute: [] }, FR), "Zwei Abgaben sind überfällig.");
+  assert.equal(hubSatz({ deadlines: [], pruefungen: [], heute: [stunde("Tutorium", 15, 16.5)] }, FR), "Heute noch ein Termin, keine Frist.");
+  assert.equal(hubSatz({ deadlines: [], pruefungen: [pruef("Statistik", "2026-12-08T09:00:00Z", "stat")], heute: [] }, FR), "Klausur Statistik ist in 4 Tagen.");
+  assert.equal(hubSatz({ deadlines: [], pruefungen: [], heute: [] }, SA), "Heute gibt es keinen Termin und keine Frist.");
+  assert.equal(hubSatz({ deadlines: [], pruefungen: [], heute: [stunde("VL", 9, 11)] }, FR), "Für heute ist alles erledigt.");
+  for (const s of ["Noch eine Abgabe heute, dann ist Wochenende."]) assert.doesNotMatch(s, /[–—]/);
+});
+
+test("Texte für Zeit und Abstand", () => {
+  assert.equal(dauerLang(100), "1 Stunde 40");
+  assert.equal(dauerLang(250, true), "4 Stunden 10 Minuten");
+  assert.equal(dauerLang(45), "45 Minuten");
+  assert.equal(dauerLang(120), "2 Stunden");
+  assert.equal(abstandText("2026-12-05T10:00:00Z", FR), "morgen");
+  assert.equal(abstandText("2027-01-22T10:00:00Z", FR), "in 7 Wochen");
+  assert.equal(abstandText("2027-02-04T10:00:00Z", FR), "in 2 Monaten");
+  assert.equal(kartenMinuten(0), 1);
+  assert.equal(minutenWort(1), "1 Minute");
+  assert.equal(minutenWort(14), "14 Minuten");
+  assert.equal(uhrText(17.5), "17:30");
+  assert.equal(uhrText(20), "20");
+});
+
+test("Prüfungen: je Fach die nächste, Felder aus dem Anteil, der sitzt", () => {
+  const sitzt = sitztJeFach([
+    ...Array.from({ length: 6 }, () => ({ fachId: "boden", intervall_tage: 9 })),
+    ...Array.from({ length: 4 }, () => ({ fachId: "boden", intervall_tage: 2 })),
+    { fachId: null, intervall_tage: 30 },
+  ]);
+  assert.deepEqual(sitzt.get("boden"), { sitzt: 6, gesamt: 10 });
+  const l = pruefungsLeiste(
+    {
+      pruefungen: [pruef("k1", "2026-12-16T09:00:00Z", "boden"), pruef("k1b", "2027-01-10T09:00:00Z", "boden"), pruef("k3", "2027-02-04T09:00:00Z", "stat"), pruef("vorbei", "2026-12-01T09:00:00Z", "geo")],
+      sitzt,
+      karten: [{ fachId: "boden", anzahl: 36 }],
+      fachName: (id) => (id === "boden" ? "Bodenkunde" : null),
+    },
+    FR,
+  );
+  assert.equal(l.bis, "Februar");
+  assert.equal(l.spalten.length, 2);
+  assert.deepEqual(
+    { ...l.spalten[0], lage: Math.round(l.spalten[0].lage * 100) },
+    { id: "k1", fachId: "boden", titel: "Bodenkunde", wann: "Mi 16. Dez, in 12 Tagen", lage: 19, felder: 6, sitzt: "60 % der Karten sitzen", faellig: 36 },
+  );
+  assert.equal(l.spalten[1].sitzt, "Noch keine Karten");
+  assert.equal(l.spalten[1].lage, 1);
+  assert.deepEqual(pruefungsLeiste({ pruefungen: [], sitzt, karten: [], fachName: () => null }, FR), { spalten: [], bis: null });
+});
+
+test("Tagesplan: Blöcke im Rahmen, vorbei, längste Lücke mit Vorschlag", () => {
+  const plan = tagesplan([stunde("VL Geo", 10.25, 11.75), stunde("Protokoll", 14, 14, "frist"), stunde("Tutorium", 16, 17.5)], FR, { fach: "Bodenkunde", minuten: 14 });
+  assert.deepEqual(plan.map((b) => b.art), ["stunde", "frist", "stunde", "luecke"]);
+  const luecke = plan.find((b) => b.art === "luecke");
+  assert.equal(luecke?.titel, "Frei von 17:30 bis 20 Uhr");
+  assert.equal(luecke?.unter, "Lernrunde Bodenkunde einplanen, etwa 14 Minuten");
+  assert.equal(plan.find((b) => b.id === "VL Geo")?.vorbei, true);
+  assert.equal(plan.find((b) => b.art === "frist")?.titel, "Abgabe Protokoll");
+  // Leerer Tag ohne „jetzt“ (anderer Tag): ganzer Tag frei
+  assert.equal(tagesplan([], null, null)[0].titel, "Frei von 8 bis 20 Uhr");
+  // Keine Lücke von einer Stunde: keine Lücke
+  assert.equal(tagesplan([stunde("lang", 8, 20)], null, null).some((b) => b.art === "luecke"), false);
+  assert.equal(jetztStunde(FR), 12 + 20 / 60);
+  assert.equal(jetztStunde(new Date("2026-12-04T21:00:00Z")), null);
+});
+
+test("Wochenrückblick als Satz", () => {
+  const s = (tag: string, min: number) => ({ start: `${tag}T10:00:00Z`, dauer_minuten: min });
+  assert.equal(wochenRueckblick([s("2026-12-01", 200), s("2026-12-03", 50), s("2026-11-25", 210)], FR), "Diese Woche 4 Stunden 10 Minuten gelernt, 40 Minuten mehr als letzte.");
+  assert.equal(wochenRueckblick([], FR), "Diese Woche noch nichts gelernt.");
+  assert.equal(wochenRueckblick([s("2026-11-25", 30)], FR), "Diese Woche noch nichts gelernt, 30 Minuten weniger als letzte.");
+});
+
+test("Dazu offen: Fach von Jetzt dran, sonst zuletzt offen", () => {
+  const d = [{ id: "1", fach_id: "geo" }, { id: "2", fach_id: "boden" }, { id: "3", fach_id: null }];
+  assert.deepEqual(dazuOffen(d, "boden"), { titel: "Dazu offen", dateien: [{ id: "2", fach_id: "boden" }] });
+  assert.equal(dazuOffen(d, "stat").titel, "Zuletzt offen");
+  assert.equal(dazuOffen(d, null).dateien.length, 3);
+});

@@ -1,0 +1,253 @@
+/**
+ * Hub als Schreibtisch (Aufgabe 16c, Leinwand „Neudesign“): Satz aus den Daten, „Jetzt dran“, Prüfungen,
+ * Tagesplan mit freier Lücke und Wochenrückblick. Nur Regeln, keine KI, ohne React und Supabase, getestet.
+ */
+import { berlinDatum, berlinTageZwischen, berlinUhrzeit } from "./zeit.ts";
+import { minutenDieseWoche } from "./bereichskopf.ts";
+import { SITZT_AB_TAGEN } from "./karteikarten/wiederholung.ts";
+import type { Ereignis } from "./hub-buehne.ts";
+
+type Frist = {
+  id: string;
+  titel: string;
+  faellig_am: string;
+  erledigt: boolean;
+  fach_id: string | null;
+  typ?: string | null;
+  todo_id?: string | null;
+  pruefung_id?: string | null;
+  parent_deadline_id?: string | null;
+};
+type Pruefung = { id: string; titel: string; datum: string; fach_id: string | null; status?: string | null };
+type KartenJeFach = { fachId: string | null; anzahl: number }[];
+
+const ZAHLWORT = ["keine", "eine", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
+const zahlwort = (n: number) => ZAHLWORT[n] ?? String(n);
+const mitTz = { timeZone: "Europe/Berlin" } as const;
+
+/** ISO-Kalenderwoche zu einem Kalendertag JJJJ-MM-TT */
+export function kalenderwoche(datum: string): number {
+  const [j, m, t] = datum.split("-").map(Number);
+  const d = new Date(Date.UTC(j, m - 1, t));
+  const wt = (d.getUTCDay() + 6) % 7;
+  // Donnerstag derselben Woche bestimmt das Jahr; gezählt wird ab dem 1. Januar dieses Jahres
+  d.setUTCDate(d.getUTCDate() - wt + 3);
+  return 1 + Math.floor((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86_400_000 / 7);
+}
+
+/** „Freitag, 4. Dezember, KW 49“ */
+export function datumZeile(jetzt: Date): string {
+  const tag = new Intl.DateTimeFormat("de-DE", { ...mitTz, weekday: "long", day: "numeric", month: "long" }).format(jetzt);
+  return `${tag}, KW ${kalenderwoche(berlinDatum(jetzt))}`;
+}
+
+/** Hauptfristen: offen und keine Unteraufgabe */
+const hauptfristen = (fristen: Frist[]) => fristen.filter((f) => !f.erledigt && !f.parent_deadline_id && !f.todo_id && !f.pruefung_id);
+const anstehend = (p: Pruefung[], jetzt: Date) =>
+  p.filter((x) => (x.status ?? "ANSTEHEND") === "ANSTEHEND" && new Date(x.datum).getTime() >= jetzt.getTime()).sort((a, b) => a.datum.localeCompare(b.datum));
+
+/** Etwa 0,4 Minuten je Karte: 36 Karten sind etwa 14 Minuten */
+export const kartenMinuten = (n: number) => Math.max(1, Math.round(n * 0.4));
+
+/** „1 Minute“, „14 Minuten“ */
+export const minutenWort = (n: number) => (n === 1 ? "1 Minute" : `${n} Minuten`);
+
+export type JetztDran =
+  | { art: "frist"; id: string; titel: string; fachId: string | null; faellig: string; teile: { erledigt: number; gesamt: number } }
+  | { art: "karten"; id: string; titel: string; fachId: string | null; karten: number; minuten: number; pruefung: string }
+  | null;
+
+/**
+ * Regel (Didi 4.12.): die nächste Frist zuerst, wenn sie heute fällig oder überfällig ist. Sonst die nächste Prüfung,
+ * zu deren Fach Karten fällig sind, als Vorschlag. Sonst die nächste Frist überhaupt.
+ */
+export function jetztDran(d: { deadlines: Frist[]; pruefungen: Pruefung[]; karten: KartenJeFach }, jetzt: Date): JetztDran {
+  const fristen = hauptfristen(d.deadlines).sort((a, b) => a.faellig_am.localeCompare(b.faellig_am));
+  const alsFrist = (f: Frist): JetztDran => {
+    const teile = d.deadlines.filter((x) => x.parent_deadline_id === f.id);
+    return { art: "frist", id: f.id, titel: f.titel, fachId: f.fach_id, faellig: f.faellig_am, teile: { erledigt: teile.filter((x) => x.erledigt).length, gesamt: teile.length } };
+  };
+  const heute = fristen.find((f) => berlinTageZwischen(jetzt, new Date(f.faellig_am)) <= 0);
+  if (heute) return alsFrist(heute);
+  for (const p of anstehend(d.pruefungen, jetzt)) {
+    const karten = d.karten.filter((k) => k.fachId && k.fachId === p.fach_id).reduce((n, k) => n + k.anzahl, 0);
+    if (karten > 0) return { art: "karten", id: p.id, titel: p.titel, fachId: p.fach_id, karten, minuten: kartenMinuten(karten), pruefung: p.datum };
+  }
+  return fristen[0] ? alsFrist(fristen[0]) : null;
+}
+
+/** „1 Stunde 40“, „45 Minuten“, „2 Stunden“ */
+export function dauerLang(minuten: number, mitMinutenWort = false): string {
+  const m = Math.max(0, Math.round(minuten));
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  const min = `${r} ${r === 1 ? "Minute" : "Minuten"}`;
+  if (h === 0) return min;
+  const std = `${h} ${h === 1 ? "Stunde" : "Stunden"}`;
+  return r === 0 ? std : `${std} ${mitMinutenWort ? min : r}`;
+}
+
+/** Meta-Zeile unter dem Fortschritt von „Jetzt dran“ */
+export function jetztMeta(j: Exclude<JetztDran, null>, jetzt: Date): string {
+  if (j.art === "karten") return `${j.karten === 1 ? "1 Karte" : `${j.karten} Karten`} fällig, Prüfung ${abstandText(j.pruefung, jetzt)}`;
+  const teile: string[] = [];
+  if (j.teile.gesamt) teile.push(`${j.teile.erledigt} von ${j.teile.gesamt} Teilen`);
+  const wann = new Date(j.faellig);
+  const tage = berlinTageZwischen(jetzt, wann);
+  const uhr = berlinUhrzeit(wann);
+  if (wann.getTime() < jetzt.getTime()) teile.push(tage === 0 ? `Abgabe war ${uhr}` : "überfällig");
+  else if (tage === 0) teile.push(`Abgabe ${uhr}`, `noch ${dauerLang((wann.getTime() - jetzt.getTime()) / 60_000)}`);
+  else teile.push(`Abgabe ${abstandText(j.faellig, jetzt)}`);
+  return teile.join(", ");
+}
+
+/** „morgen“, „in 12 Tagen“, „in 7 Wochen“, „in 2 Monaten“ */
+export function abstandText(iso: string, jetzt: Date): string {
+  const t = berlinTageZwischen(jetzt, new Date(iso));
+  if (t <= 0) return "heute";
+  if (t === 1) return "morgen";
+  if (t < 21) return `in ${t} Tagen`;
+  if (t < 60) return `in ${Math.round(t / 7)} Wochen`;
+  return `in ${Math.round(t / 30)} Monaten`;
+}
+
+/** Überschrift des Hubs als Satz aus den Daten. Keine Witze, keine Floskeln, keine Gedankenstriche. */
+export function hubSatz(d: { deadlines: Frist[]; pruefungen: Pruefung[]; heute: Ereignis[] }, jetzt: Date): string {
+  const offen = hauptfristen(d.deadlines);
+  const ueber = offen.filter((f) => new Date(f.faellig_am).getTime() < jetzt.getTime()).length;
+  if (ueber) return ueber === 1 ? "Eine Abgabe ist überfällig." : `${zahlwort(ueber)[0].toUpperCase()}${zahlwort(ueber).slice(1)} Abgaben sind überfällig.`;
+  const heute = offen.filter((f) => berlinTageZwischen(jetzt, new Date(f.faellig_am)) === 0).length;
+  const freitag = new Intl.DateTimeFormat("de-DE", { ...mitTz, weekday: "long" }).format(jetzt) === "Freitag";
+  if (heute) return `Noch ${heute === 1 ? "eine Abgabe" : `${zahlwort(heute)} Abgaben`} heute${freitag ? ", dann ist Wochenende." : "."}`;
+  const stunde = Number(berlinUhrzeit(jetzt).slice(0, 2)) + Number(berlinUhrzeit(jetzt).slice(3)) / 60;
+  const spaeter = d.heute.filter((e) => e.art !== "frist" && e.bis > stunde).length;
+  if (spaeter) return `Heute noch ${spaeter === 1 ? "ein Termin" : `${zahlwort(spaeter)} Termine`}, keine Frist.`;
+  const naechste = anstehend(d.pruefungen, jetzt)[0];
+  if (naechste && berlinTageZwischen(jetzt, new Date(naechste.datum)) <= 7) return `${naechste.titel} ist ${abstandText(naechste.datum, jetzt)}.`;
+  return d.heute.length ? "Für heute ist alles erledigt." : "Heute gibt es keinen Termin und keine Frist.";
+}
+
+export type Pruefungsspalte = { id: string; fachId: string | null; titel: string; wann: string; lage: number; felder: number; sitzt: string; faellig: number };
+
+/** Anteil der Karten je Fach, die „sitzen“ (Abstand ab 7 Tagen, wie in den Karteikarten) */
+export function sitztJeFach(karten: { fachId: string | null; intervall_tage: number }[]): Map<string, { sitzt: number; gesamt: number }> {
+  const m = new Map<string, { sitzt: number; gesamt: number }>();
+  for (const k of karten) {
+    if (!k.fachId) continue;
+    const s = m.get(k.fachId) ?? { sitzt: 0, gesamt: 0 };
+    s.gesamt++;
+    if (k.intervall_tage >= SITZT_AB_TAGEN) s.sitzt++;
+    m.set(k.fachId, s);
+  }
+  return m;
+}
+
+/** Prüfungen bis zur letzten: je Fach die nächste, höchstens drei, mit Lage auf der Zeitleiste (0 heute, 1 letzte) */
+export function pruefungsLeiste(
+  d: { pruefungen: Pruefung[]; sitzt: Map<string, { sitzt: number; gesamt: number }>; karten: KartenJeFach; fachName: (id: string | null) => string | null },
+  jetzt: Date,
+): { spalten: Pruefungsspalte[]; bis: string | null } {
+  const gesehen = new Set<string>();
+  const naechste = anstehend(d.pruefungen, jetzt).filter((p) => {
+    const k = p.fach_id ?? p.id;
+    if (gesehen.has(k)) return false;
+    gesehen.add(k);
+    return true;
+  }).slice(0, 3);
+  if (!naechste.length) return { spalten: [], bis: null };
+  const letzte = naechste[naechste.length - 1].datum;
+  const spanne = Math.max(1, berlinTageZwischen(jetzt, new Date(letzte)));
+  // „Mi 16. Dez“: Wochentag und Monat ohne Abkürzungspunkt
+  const teil = (o: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat("de-DE", { ...mitTz, ...o }).format(d).replace(".", "");
+  const kurz = (d: Date) => `${teil({ weekday: "short" }, d)} ${teil({ day: "numeric" }, d)}. ${teil({ month: "short" }, d)}`;
+  return {
+    bis: new Intl.DateTimeFormat("de-DE", { ...mitTz, month: "long" }).format(new Date(letzte)),
+    spalten: naechste.map((p) => {
+      const s = p.fach_id ? d.sitzt.get(p.fach_id) : undefined;
+      const anteil = s && s.gesamt ? s.sitzt / s.gesamt : 0;
+      return {
+        id: p.id,
+        fachId: p.fach_id,
+        titel: d.fachName(p.fach_id) ?? p.titel,
+        wann: `${kurz(new Date(p.datum))}, ${abstandText(p.datum, jetzt)}`,
+        lage: Math.min(1, berlinTageZwischen(jetzt, new Date(p.datum)) / spanne),
+        felder: Math.round(anteil * 10),
+        sitzt: s && s.gesamt ? `${Math.round(anteil * 100)} % der Karten sitzen` : "Noch keine Karten",
+        faellig: d.karten.filter((k) => k.fachId && k.fachId === p.fach_id).reduce((n, k) => n + k.anzahl, 0),
+      };
+    }),
+  };
+}
+
+/** Tagesplan 8 bis 20 Uhr (Leinwand: 36,67 px je Stunde) */
+export const TAGESPLAN = { von: 8, bis: 20 };
+
+export type Block = { id: string; art: Ereignis["art"] | "luecke"; titel: string; unter: string; fachId: string | null; von: number; bis: number; vorbei: boolean };
+
+/** „17:30“ oder „20“ */
+export function uhrText(h: number): string {
+  const std = Math.floor(h);
+  const min = Math.round((h - std) * 60);
+  return min ? `${std}:${String(min).padStart(2, "0")}` : String(std);
+}
+
+/**
+ * Blöcke des Tages im Rahmen 8 bis 20 Uhr, dazu die längste freie Lücke ab jetzt (mindestens eine Stunde).
+ * Die Lücke schlägt die Lernrunde zum Fach von „Jetzt dran“ vor, wenn dort Karten fällig sind.
+ */
+export function tagesplan(ereignisse: Ereignis[], jetzt: Date | null, vorschlag: { fach: string; minuten: number } | null): Block[] {
+  const { von: v0, bis: b0 } = TAGESPLAN;
+  const stunde = jetzt ? Number(berlinUhrzeit(jetzt).slice(0, 2)) + Number(berlinUhrzeit(jetzt).slice(3)) / 60 : v0;
+  const bloecke: Block[] = ereignisse
+    .map((e) => {
+      const bis = e.art === "frist" ? e.von + 0.92 : e.bis;
+      return { id: e.id, art: e.art, titel: e.art === "frist" ? `Abgabe ${e.titel}` : e.titel, unter: e.art === "frist" ? (e.ort ? e.ort : "") : e.ort, fachId: e.fachId, von: Math.max(v0, e.von), bis: Math.min(b0, bis), vorbei: jetzt !== null && bis <= stunde };
+    })
+    .filter((b) => b.bis > b.von);
+  // Längste Lücke ab jetzt
+  const ab = Math.max(v0, Math.ceil(stunde * 2) / 2);
+  const belegt = bloecke.filter((b) => b.bis > ab).sort((a, b) => a.von - b.von);
+  let start = ab;
+  let beste: { von: number; bis: number } | null = null;
+  for (const b of [...belegt, { von: b0, bis: b0 }]) {
+    if (b.von - start >= 1 && (!beste || b.von - start > beste.bis - beste.von)) beste = { von: start, bis: b.von };
+    start = Math.max(start, b.bis);
+  }
+  if (beste) {
+    bloecke.push({
+      id: "luecke",
+      art: "luecke",
+      titel: `Frei von ${uhrText(beste.von)} bis ${uhrText(beste.bis)} Uhr`,
+      unter: vorschlag ? `Lernrunde ${vorschlag.fach} einplanen, etwa ${minutenWort(vorschlag.minuten)}` : "Zeit für Liegengebliebenes",
+      fachId: null,
+      von: beste.von,
+      bis: beste.bis,
+      vorbei: false,
+    });
+  }
+  return bloecke.sort((a, b) => a.von - b.von);
+}
+
+/** Lage der Jetzt-Linie in Stunden, null außerhalb des Rahmens */
+export function jetztStunde(jetzt: Date): number | null {
+  const s = Number(berlinUhrzeit(jetzt).slice(0, 2)) + Number(berlinUhrzeit(jetzt).slice(3)) / 60;
+  return s >= TAGESPLAN.von && s <= TAGESPLAN.bis ? s : null;
+}
+
+/** „Diese Woche 4 Stunden 10 Minuten gelernt, 40 Minuten mehr als letzte.“ */
+export function wochenRueckblick(sessions: { start: string; dauer_minuten: number }[], jetzt: Date): string {
+  const diese = minutenDieseWoche(sessions, jetzt);
+  const letzte = minutenDieseWoche(sessions, new Date(jetzt.getTime() - 7 * 86_400_000));
+  if (!diese && !letzte) return "Diese Woche noch nichts gelernt.";
+  const satz = diese ? `Diese Woche ${dauerLang(diese, true)} gelernt` : "Diese Woche noch nichts gelernt";
+  if (!letzte) return `${satz}.`;
+  const diff = diese - letzte;
+  if (diff === 0) return `${satz}, genauso viel wie letzte.`;
+  return `${satz}, ${dauerLang(Math.abs(diff), true)} ${diff > 0 ? "mehr" : "weniger"} als letzte.`;
+}
+
+/** Dateien zum Fach von „Jetzt dran“, sonst die zuletzt geöffneten (Rückfall ohne neues Feld) */
+export function dazuOffen<T extends { fach_id: string | null }>(dateien: T[], fachId: string | null, max = 3): { titel: string; dateien: T[] } {
+  const passend = fachId ? dateien.filter((x) => x.fach_id === fachId) : [];
+  return passend.length ? { titel: "Dazu offen", dateien: passend.slice(0, max) } : { titel: "Zuletzt offen", dateien: dateien.slice(0, max) };
+}
