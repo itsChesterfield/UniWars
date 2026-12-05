@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-/** Fällige Karten und offene Fristen der nächsten 7 Tage für die Spur der Seitenleiste (Aufgabe 16b). */
+/** Fällige Karten und offene Hauptfristen der nächsten 7 Tage (überfällige eingeschlossen) für die Spur der Seitenleiste (Aufgabe 16b). */
 export function useSpurDaten(): { karten: number; fristen: number } {
   const [daten, setDaten] = useState({ karten: 0, fristen: 0 });
   useEffect(() => {
@@ -14,7 +14,15 @@ export function useSpurDaten(): { karten: number; fristen: number } {
       const woche = new Date(jetzt.getTime() + 7 * 86_400_000);
       const [karten, fristen] = await Promise.all([
         supabase.from("kk_karte").select("id", { count: "exact", head: true }).lte("naechste_abfrage", jetzt.toISOString()),
-        supabase.from("deadline").select("id", { count: "exact", head: true }).eq("erledigt", false).lte("faellig_am", woche.toISOString()),
+        // Nur Hauptfristen wie im Hub: Unteraufgaben (zu einer Frist, Aufgabe oder Prüfung) zählen nicht doppelt
+        supabase
+          .from("deadline")
+          .select("id", { count: "exact", head: true })
+          .eq("erledigt", false)
+          .is("parent_deadline_id", null)
+          .is("todo_id", null)
+          .is("pruefung_id", null)
+          .lte("faellig_am", woche.toISOString()),
       ]);
       if (!aktiv) return;
       // Bei einem Fehler bleibt die Spur, wie sie war; sie ist nur ein Hinweis

@@ -5,7 +5,7 @@
 import { berlinDatum, berlinTageZwischen, berlinUhrzeit } from "./zeit.ts";
 import { minutenDieseWoche } from "./bereichskopf.ts";
 import { SITZT_AB_TAGEN } from "./karteikarten/wiederholung.ts";
-import type { Ereignis } from "./hub-buehne.ts";
+import { spuren, type Ereignis } from "./hub-buehne.ts";
 
 type Frist = {
   id: string;
@@ -41,6 +41,12 @@ export function datumZeile(jetzt: Date): string {
   return `${tag}, KW ${kalenderwoche(berlinDatum(jetzt))}`;
 }
 
+/** „Abgabe“ nur, wenn alle gemeinten Fristen Abgaben sind, sonst „Frist“ */
+const wort = (fristen: Frist[], n: number) => {
+  const abgabe = fristen.length > 0 && fristen.every((f) => f.typ === "ABGABE");
+  return n === 1 ? (abgabe ? "Abgabe" : "Frist") : abgabe ? "Abgaben" : "Fristen";
+};
+
 /** Hauptfristen: offen und keine Unteraufgabe */
 const hauptfristen = (fristen: Frist[]) => fristen.filter((f) => !f.erledigt && !f.parent_deadline_id && !f.todo_id && !f.pruefung_id);
 const anstehend = (p: Pruefung[], jetzt: Date) =>
@@ -53,7 +59,7 @@ export const kartenMinuten = (n: number) => Math.max(1, Math.round(n * 0.4));
 export const minutenWort = (n: number) => (n === 1 ? "1 Minute" : `${n} Minuten`);
 
 export type JetztDran =
-  | { art: "frist"; id: string; titel: string; fachId: string | null; faellig: string; teile: { erledigt: number; gesamt: number } }
+  | { art: "frist"; id: string; titel: string; fachId: string | null; faellig: string; abgabe: boolean; teile: { erledigt: number; gesamt: number } }
   | { art: "karten"; id: string; titel: string; fachId: string | null; karten: number; minuten: number; pruefung: string }
   | null;
 
@@ -65,7 +71,7 @@ export function jetztDran(d: { deadlines: Frist[]; pruefungen: Pruefung[]; karte
   const fristen = hauptfristen(d.deadlines).sort((a, b) => a.faellig_am.localeCompare(b.faellig_am));
   const alsFrist = (f: Frist): JetztDran => {
     const teile = d.deadlines.filter((x) => x.parent_deadline_id === f.id);
-    return { art: "frist", id: f.id, titel: f.titel, fachId: f.fach_id, faellig: f.faellig_am, teile: { erledigt: teile.filter((x) => x.erledigt).length, gesamt: teile.length } };
+    return { art: "frist", id: f.id, titel: f.titel, fachId: f.fach_id, faellig: f.faellig_am, abgabe: f.typ === "ABGABE", teile: { erledigt: teile.filter((x) => x.erledigt).length, gesamt: teile.length } };
   };
   const heute = fristen.find((f) => berlinTageZwischen(jetzt, new Date(f.faellig_am)) <= 0);
   if (heute) return alsFrist(heute);
@@ -95,9 +101,10 @@ export function jetztMeta(j: Exclude<JetztDran, null>, jetzt: Date): string {
   const wann = new Date(j.faellig);
   const tage = berlinTageZwischen(jetzt, wann);
   const uhr = berlinUhrzeit(wann);
-  if (wann.getTime() < jetzt.getTime()) teile.push(tage === 0 ? `Abgabe war ${uhr}` : "überfällig");
-  else if (tage === 0) teile.push(`Abgabe ${uhr}`, `noch ${dauerLang((wann.getTime() - jetzt.getTime()) / 60_000)}`);
-  else teile.push(`Abgabe ${abstandText(j.faellig, jetzt)}`);
+  const was = j.abgabe ? "Abgabe" : "fällig";
+  if (wann.getTime() < jetzt.getTime()) teile.push(tage === 0 ? `${j.abgabe ? "Abgabe war" : "fällig war"} ${uhr}` : "überfällig");
+  else if (tage === 0) teile.push(`${was} ${uhr}`, `noch ${dauerLang((wann.getTime() - jetzt.getTime()) / 60_000)}`);
+  else teile.push(`${was} ${abstandText(j.faellig, jetzt)}`);
   return teile.join(", ");
 }
 
@@ -114,11 +121,16 @@ export function abstandText(iso: string, jetzt: Date): string {
 /** Überschrift des Hubs als Satz aus den Daten. Keine Witze, keine Floskeln, keine Gedankenstriche. */
 export function hubSatz(d: { deadlines: Frist[]; pruefungen: Pruefung[]; heute: Ereignis[] }, jetzt: Date): string {
   const offen = hauptfristen(d.deadlines);
-  const ueber = offen.filter((f) => new Date(f.faellig_am).getTime() < jetzt.getTime()).length;
-  if (ueber) return ueber === 1 ? "Eine Abgabe ist überfällig." : `${zahlwort(ueber)[0].toUpperCase()}${zahlwort(ueber).slice(1)} Abgaben sind überfällig.`;
-  const heute = offen.filter((f) => berlinTageZwischen(jetzt, new Date(f.faellig_am)) === 0).length;
+  const ueberListe = offen.filter((f) => new Date(f.faellig_am).getTime() < jetzt.getTime());
+  const ueber = ueberListe.length;
+  if (ueber) {
+    const w = wort(ueberListe, ueber);
+    return ueber === 1 ? `Eine ${w} ist überfällig.` : `${zahlwort(ueber)[0].toUpperCase()}${zahlwort(ueber).slice(1)} ${w} sind überfällig.`;
+  }
+  const heuteListe = offen.filter((f) => berlinTageZwischen(jetzt, new Date(f.faellig_am)) === 0);
+  const heute = heuteListe.length;
   const freitag = new Intl.DateTimeFormat("de-DE", { ...mitTz, weekday: "long" }).format(jetzt) === "Freitag";
-  if (heute) return `Noch ${heute === 1 ? "eine Abgabe" : `${zahlwort(heute)} Abgaben`} heute${freitag ? ", dann ist Wochenende." : "."}`;
+  if (heute) return `Noch ${heute === 1 ? "eine" : zahlwort(heute)} ${wort(heuteListe, heute)} heute${freitag ? ", dann ist Wochenende." : "."}`;
   const stunde = Number(berlinUhrzeit(jetzt).slice(0, 2)) + Number(berlinUhrzeit(jetzt).slice(3)) / 60;
   const spaeter = d.heute.filter((e) => e.art !== "frist" && e.bis > stunde).length;
   if (spaeter) return `Heute noch ${spaeter === 1 ? "ein Termin" : `${zahlwort(spaeter)} Termine`}, keine Frist.`;
@@ -182,7 +194,19 @@ export function pruefungsLeiste(
 /** Tagesplan 8 bis 20 Uhr (Leinwand: 36,67 px je Stunde) */
 export const TAGESPLAN = { von: 8, bis: 20 };
 
-export type Block = { id: string; art: Ereignis["art"] | "luecke"; titel: string; unter: string; fachId: string | null; von: number; bis: number; vorbei: boolean };
+export type Block = {
+  id: string;
+  art: Ereignis["art"] | "luecke";
+  titel: string;
+  unter: string;
+  fachId: string | null;
+  von: number;
+  bis: number;
+  vorbei: boolean;
+  /** Spalte bei Überschneidung und Zahl der Spalten in dieser Gruppe (0 und 1 ohne Überschneidung) */
+  spur: number;
+  spuren: number;
+};
 
 /** „17:30“ oder „20“ */
 export function uhrText(h: number): string {
@@ -194,16 +218,25 @@ export function uhrText(h: number): string {
 /**
  * Blöcke des Tages im Rahmen 8 bis 20 Uhr, dazu die längste freie Lücke ab jetzt (mindestens eine Stunde).
  * Die Lücke schlägt die Lernrunde zum Fach von „Jetzt dran“ vor, wenn dort Karten fällig sind.
+ * `jetzt` nur für heute; ein vergangener Tag ist ganz vorbei und hat keine Lücke mehr.
  */
-export function tagesplan(ereignisse: Ereignis[], jetzt: Date | null, vorschlag: { fach: string; minuten: number } | null): Block[] {
+export function tagesplan(ereignisse: Ereignis[], jetzt: Date | null, vorschlag: { fach: string; minuten: number } | null, vergangen = false): Block[] {
   const { von: v0, bis: b0 } = TAGESPLAN;
   const stunde = jetzt ? Number(berlinUhrzeit(jetzt).slice(0, 2)) + Number(berlinUhrzeit(jetzt).slice(3)) / 60 : v0;
-  const bloecke: Block[] = ereignisse
+  const roh = ereignisse
     .map((e) => {
       const bis = e.art === "frist" ? e.von + 0.92 : e.bis;
-      return { id: e.id, art: e.art, titel: e.art === "frist" ? `Abgabe ${e.titel}` : e.titel, unter: e.art === "frist" ? (e.ort ? e.ort : "") : e.ort, fachId: e.fachId, von: Math.max(v0, e.von), bis: Math.min(b0, bis), vorbei: jetzt !== null && bis <= stunde };
+      const unter = e.art === "frist" ? [e.uhr ? `fällig ${e.uhr}` : "", e.ort].filter(Boolean).join(", ") : e.ort;
+      return { id: e.id, art: e.art, titel: e.titel, unter, fachId: e.fachId, von: Math.max(v0, e.von), bis: Math.min(b0, bis), vorbei: vergangen || (jetzt !== null && bis <= stunde) };
     })
     .filter((b) => b.bis > b.von);
+  // Überschneidungen nebeneinander: Spalte je Block, Spaltenzahl je zusammenhängender Gruppe
+  const mitSpur = spuren(roh, 0);
+  const bloecke: Block[] = mitSpur.map((b) => {
+    const gruppe = mitSpur.filter((x) => x.von < b.bis && x.bis > b.von);
+    return { ...b, spuren: Math.max(...gruppe.map((x) => x.spur)) + 1 };
+  });
+  if (vergangen) return bloecke.sort((a, b) => a.von - b.von);
   // Längste Lücke ab jetzt
   const ab = Math.max(v0, Math.ceil(stunde * 2) / 2);
   const belegt = bloecke.filter((b) => b.bis > ab).sort((a, b) => a.von - b.von);
@@ -223,6 +256,8 @@ export function tagesplan(ereignisse: Ereignis[], jetzt: Date | null, vorschlag:
       von: beste.von,
       bis: beste.bis,
       vorbei: false,
+      spur: 0,
+      spuren: 1,
     });
   }
   return bloecke.sort((a, b) => a.von - b.von);
