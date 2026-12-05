@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kopfAufgaben, kopfFortschritt, kopfListe, kopfNoten, kopfTermine, minutenDieseWoche, kartenLage, pdfLage } from "./bereichskopf.ts";
+import { kopfAufgaben, kopfFortschritt, kopfListe, kopfNoten, kopfTermine, minutenDieseWoche, kartenLage, pdfLage, zahlSatz } from "./bereichskopf.ts";
 
 // Donnerstag, 19.11.2026, 13:00 Uhr in Berlin
 const jetzt = new Date("2026-11-19T12:00:00Z");
@@ -24,7 +24,7 @@ test("Termine: nächste Veranstaltung heute mit Uhrzeit, laufende als „Gerade�
   const d = { stundenplan: [stunde("m", "10:00", "11:30"), stunde("s", "14:00", "15:30")], deadlines: [], pruefungen: [], fachName: (id: string | null) => (id === "m" ? "Mathe" : "Statistik") };
   const k = kopfTermine(d, jetzt);
   assert.equal(k.zahl, 2);
-  assert.equal(k.einheit, "heute");
+  assert.match(k.einheit, /^Termine? heute$/);
   assert.equal(k.lage?.text, "Als Nächstes: Statistik um 14:00.");
   assert.equal(kopfTermine(d, new Date("2026-11-19T13:30:00Z")).lage?.text, "Gerade: Statistik.");
   assert.equal(kopfTermine(d, new Date("2026-11-19T16:00:00Z")).lage?.text, "Für heute ist alles vorbei.");
@@ -83,4 +83,11 @@ test("PDF Reader: weiterlesen mit Seite, ohne Seite zuletzt geöffnet", () => {
   assert.equal(pdfLage({ name: "Skript Diagnostik.pdf", letzteSeite: 12 })?.text, "Weiterlesen: Skript Diagnostik, Seite 12.");
   assert.equal(pdfLage({ name: "Folien.pdf", letzteSeite: null })?.text, "Zuletzt geöffnet: Folien.");
   assert.equal(pdfLage(undefined), null);
+});
+
+test("Bereichskopf: Zahl steht im Satz", () => {
+  assert.equal(zahlSatz(3, "Karten fällig heute"), "3 Karten fällig heute.");
+  assert.equal(zahlSatz("1,7", "Gesamtnote aus 3 Noten"), "Gesamtnote 1,7 aus 3 Noten.");
+  assert.equal(zahlSatz(9, "offen"), "9 offen.");
+  assert.equal(zahlSatz(2, ""), "2.");
 });

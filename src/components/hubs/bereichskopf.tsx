@@ -2,21 +2,21 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { SteigText } from "@/components/bewegung/steig-text";
 import { Icon } from "@/components/nav-icon";
+import { zahlSatz } from "@/lib/bereichskopf";
 
 export type Lage = {
   /** Ein Satz, was in diesem Bereich gerade zählt, z. B. „Heute dran: Testgütekriterien.“ */
   text: string;
-  /** Wörter aus `text`, die in der Akzentfarbe stehen (wie im Hub) */
+  /** Früher Wörter in der Akzentfarbe; seit Aufgabe 16e steht Gold nur an Hauptknopf, Fortschritt und Jetzt */
   betont?: string[];
   /** Gesetzt: der Satz ist ein Link dorthin („Zuletzt bearbeitet: X.“ öffnet X, Testbefund 1.12.) */
   href?: string;
 };
 
 /**
- * Kopf aller Bereiche in der Sprache des Hubs: eine große Zahl mit Beschriftung,
- * daneben ein Satz, was hier gerade zählt. Ohne Zahl steht der Titel groß.
- * Eine Zahl nur, wenn sie etwas aussagt (fällig, offen, Minuten), nicht als bloße Anzahl.
- * Die Überschrift (h1) bleibt immer der Name des Bereichs.
+ * Kopf aller Bereiche nach der Vorlage „Aufgaben“ (Aufgabe 16e, Leinwand „Neudesign“): in einer Zeile links der Titel
+ * (34 px) mit dem Satz zum Stand darunter, rechts Fach-Menü und Hauptknopf, unten bündig, darunter eine Trennlinie.
+ * Die Zahl steht im Satz („3 Karten fällig heute.“), nie als Plakat (Befund B1). Eine Zahl nur, wenn sie etwas aussagt.
  */
 export function Bereichskopf({
   titel,
@@ -28,46 +28,30 @@ export function Bereichskopf({
 }: {
   titel: string;
   untertitel?: string;
-  /** Große Zahl links, z. B. fällige Karten oder Anzahl Notizen */
+  /** Zahl, die etwas aussagt, z. B. fällige Karten; steht vorn im Satz zum Stand */
   zahl?: number | string | null;
-  /** Beschriftung unter dem Titel neben der Zahl, z. B. „fällig heute“ */
+  /** Rest des Satzes nach der Zahl, z. B. „Karten fällig heute“ */
   einheit?: string;
   lage?: Lage | null;
   aktionen?: ReactNode;
 }) {
   const mitZahl = zahl !== undefined && zahl !== null;
   return (
-    <header className={`bk${mitZahl ? " bk-mit-zahl" : ""}`}>
-      {mitZahl ? (
-        <div className="bk-zahl-block">
-          <p className="bk-zahl" aria-hidden="true">
-            <SteigText text={String(zahl)} schritt={60} />
-          </p>
-          <div className="bk-name">
-            {/* Der Name steht schon in der Kopfleiste: hier nur für Screenreader (Aufgabe 4, A1) */}
-            <h1 className={einheit ? "vh" : undefined}>{titel}</h1>
-            {einheit && (
-              <span>
-                <span className="sr-only">{String(zahl)} </span>
-                {einheit}
-              </span>
-            )}
-          </div>
-        </div>
-      ) : (
+    <header className="bk">
+      <div className="bk-text">
         <h1 className="bk-titel">
           <SteigText text={titel} schritt={22} />
         </h1>
-      )}
-      <div className="bk-text">
-        {lage && (
+        {(mitZahl || lage) && (
           <p className="bk-lage">
-            {lage.href ? (
+            {mitZahl && <span className="bk-zahlsatz">{zahlSatz(zahl, einheit ?? "")} </span>}
+            {lage?.href ? (
               <Link href={lage.href} className="bk-lage-link">
-                <SteigText text={lage.text} start={mitZahl ? 220 : 160} schritt={12} akzent={lage.betont} danach={<Icon name="pfeil-rechts" groesse={20} />} />
+                {lage.text}
+                <Icon name="pfeil-rechts" groesse={16} />
               </Link>
             ) : (
-              <SteigText text={lage.text} start={mitZahl ? 220 : 160} schritt={12} akzent={lage.betont} />
+              lage?.text
             )}
           </p>
         )}
