@@ -13624,7 +13624,10 @@ html[data-bewegung="reduziert"] :is(.rail, .kopfleiste, .kontext, .bk, .notiz-re
 }
 
 .dashboard-main:has(.notiz-layout[data-ansicht="inhalt"]) > .bk {
+  /* Bei offener Notiz bleibt vom Kopf nur die Aktionszeile: ohne Trennlinie und Abstand des neuen Kopfs (16e) */
+  margin-bottom: 0;
   padding: var(--space-4) 0 var(--space-3);
+  border-bottom: 0;
 }
 
 html[data-eingebettet] .dashboard-main:has(.notiz-layout[data-ansicht="inhalt"]) > :is(.seitenkopf, .bk) {
