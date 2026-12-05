@@ -12,13 +12,11 @@ import { InaktivitaetsWaechter } from "@/components/inaktivitaet-waechter";
 import { Rueckfrage } from "@/components/rueckfrage";
 import { Meldung } from "@/components/meldung";
 import { TimerWaechter } from "@/components/work-station/timer-waechter";
-import { useChatUngelesen } from "@/components/chat/chat-punkt";
-import { Spur, useSpurDaten } from "@/components/sidebar-spur";
+import { ChatSpur, Spur, TimerSpur, useSpurDaten } from "@/components/sidebar-spur";
 import { ProfilAvatar, avatarName } from "@/components/profil-avatar";
 import { Icon, NavIcon } from "@/components/nav-icon";
 import { studioOeffnen } from "@/lib/ki/studio-kontext";
-import { useTimerZustand } from "@/lib/work-station/timer-store";
-import { SPUR_VOLL, spurAnteil, spurText, timerAnteil } from "@/lib/spur";
+import { SPUR_VOLL, spurAnteil, spurText } from "@/lib/spur";
 import { KURZNAMEN, hubVonId, hubsInGruppen } from "@/lib/hubs/navigation";
 import { BEREICHE } from "@/lib/dashboard-bereiche";
 import { HUB_DRAG_TYP } from "@/lib/geteilte-ansicht";
@@ -167,13 +165,11 @@ export function Sidebar({
   const [zuNachKlick, setZuNachKlick] = useState(false);
   // Spur (Aufgabe 16b): Linie unter dem Symbol statt Zahlen-Badge oder Punkt
   const { karten, fristen } = useSpurDaten();
-  const ungelesen = useChatUngelesen();
-  const timer = useTimerZustand();
   const spur = (href: string) =>
     href === "/" ? <Spur anteil={spurAnteil(fristen, SPUR_VOLL.fristen)} text={spurText("fristen", fristen)} />
     : href === "/karteikarten" ? <Spur anteil={spurAnteil(karten, SPUR_VOLL.karten)} text={spurText("karten", karten)} />
-    : href === "/chat" ? <Spur anteil={spurAnteil(ungelesen, SPUR_VOLL.chat)} text={spurText("chat", ungelesen)} />
-    : href === "/work-station" ? <Spur anteil={timerAnteil(timer)} text={timerAnteil(timer) > 0 ? "Fokus-Timer läuft" : undefined} />
+    : href === "/chat" ? <ChatSpur />
+    : href === "/work-station" ? <TimerSpur />
     : <Spur anteil={0} />;
   const leiste = usePersoenlich("symbolleiste", symbolleiste);
   const gruppen = hubsInGruppen(leiste);
