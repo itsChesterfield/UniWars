@@ -59,12 +59,18 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const pruef = pruefungsLeiste({ pruefungen: d.pruefungen, sitzt: sitztJeFach(d.kartenStand), karten: kartenJeFach, fachName }, jetzt);
 
   // Voller Tag: weitere Fristen heute stehen statt „Dazu offen“ unter Jetzt dran
-  const danach = alsNaechstes(d, jetzt).filter((e) => e.id !== j?.id && e.quelle !== "pruefung" && e.wann && berlinTageZwischen(jetzt, new Date(e.wann)) <= 0);
+  // Teile von „Jetzt dran“ stehen schon in dessen Fortschritt, darum hier nicht noch einmal
+  const teileVonJetzt = new Set(j ? d.deadlines.filter((x) => x.parent_deadline_id === j.id).map((x) => x.id) : []);
+  const danach = alsNaechstes(d, jetzt).filter(
+    (e) => e.id !== j?.id && !teileVonJetzt.has(e.id) && e.quelle !== "pruefung" && e.wann && berlinTageZwischen(jetzt, new Date(e.wann)) <= 0,
+  );
   const offen = dazuOffen(d.dateien, j?.fachId ?? null);
 
   // Lücke im Tagesplan: Lernrunde zum Fach von Jetzt dran, wenn dort Karten fällig sind
   const lernFach = j?.fachId ? kartenJeFach.filter((k) => k.fachId === j.fachId).reduce((n, k) => n + k.anzahl, 0) : 0;
-  const plan = tagesplan(tag.ereignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null);
+  // Vergangene Tage der Woche: alles vorbei, keine Lücke mehr (sonst schlüge der Hub für gestern eine Lernrunde vor)
+  const vergangen = Boolean(heute && tag.datum < heute.datum);
+  const plan = tagesplan(tag.ereignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null, vergangen);
   const linie = tag.heute ? jetztStunde(jetzt) : null;
 
   // Klausurphase (Personalisierung): Vorschlag bleibt, jetzt bei den Prüfungen
@@ -243,7 +249,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
             </span>
           ))}
           {plan.map((b) => {
-            const stil = { "--von": b.von - TAGESPLAN.von, "--dauer": b.bis - b.von, "--c": fach(b.fachId)?.farbe ?? "var(--text-3)" } as CSSProperties;
+            const stil = { "--von": b.von - TAGESPLAN.von, "--dauer": b.bis - b.von, "--spur": b.spur, "--spuren": b.spuren, "--c": fach(b.fachId)?.farbe ?? "var(--text-3)" } as CSSProperties;
             const inhalt = (
               <>
                 <span className="tisch-block-titel">{b.titel}</span>
