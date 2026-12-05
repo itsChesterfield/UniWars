@@ -1,6 +1,6 @@
 # DESIGN.md – UniVerse
 
-Verbindliche Gestaltungsregeln für UniVerse (Repo: UniWars). Stand 17.11.2026, entschieden von Didi Romrod.
+Verbindliche Gestaltungsregeln für UniVerse (Repo: UniWars). Stand 5.12.2026 (Aufgabe 16 „Neudesign ohne KI-Look“), entschieden von Didi Romrod.
 Diese Datei ist die Quelle für Menschen und für KI-Werkzeuge: Wer UI baut, hält sich an diese Datei und bringt keinen eigenen Geschmack ein.
 
 **Referenz zum Anklicken:** `docs/design/b3-dummy/index.html` (im Browser öffnen, unten links „Testwerkzeuge“ für Ladezeit, Leer, Fehler, Offline und Abmelden).
@@ -9,6 +9,9 @@ Diese Datei ist die Quelle für Menschen und für KI-Werkzeuge: Wer UI baut, hä
 ## 1. Grundsätze
 - Moderner, besser und einfacher als die Konkurrenz, bei mehr Funktionen.
 - Eigenständig, nicht nach Vorlage oder „KI-Look“. Bewährte Muster anerkannter Apps (Linear, Raycast, Notion, iOS) statt Experimente.
+- **Schreibtisch statt Plakat** (Aufgabe 16): Zahlen stehen im Satz, nie als Schmuck; Auswahl zeigt ein Strich; gefüllt ist nur der Hauptknopf.
+- **Begründung als Pflicht:** Jede Änderung an dieser Datei nennt den Befund, den sie behebt. Die Befunde vom 4.12.2026 (Messung auf 9 Seiten der Live-App) sind unten mit B1 bis B7 zitiert:
+  B1 Riesenzahlen als Schmuck, B2 Kapitelleiste mit 01/02, B3 Symbole in Lucide-Bauweise, B4 Pillen überall, B5 Lichtschein, B6 Fast-Schwarz mit warmem Gold, B7 Milchglas-Leiste, Mono nur für Zahlen, lockere Leerzustände.
 - Normale Groß- und Kleinschreibung überall, auch in der Wortmarke „UniVerse“ („Uni“ in Akzentfarbe).
 - Texte ohne Gedankenstriche, Mittelpunkt-Ketten und Emojis, auch außerhalb der App (Google-Kalender-Einträge: „Prüfung: …“, „Abgabe: …“). Einzige Ausnahme ist der Browser-Tab-Titel „Bereich · UniVerse“: ein einzelner Trenner, keine Kette.
 - Jede Prüfung mit Hallmark (`sloplint --scope app`): 0 FAIL, 0 WARN.
@@ -18,27 +21,39 @@ Zwei Basis-Designs, beide ohne Fotos. Farben nur über semantische Token, nie fe
 
 | Token | Sternenhimmel (dunkel) | Hochschule (hell) |
 |---|---|---|
-| `--grund` | #08090b | #ecece9 |
-| `--flaeche` / `-2` / `-3` | #0e1013 / #15181c / #1d2126 | #ffffff / #f7f7f5 / #efefec |
-| `--text` / `-2` / `-3` | #ededef / #a8acb3 / #8a8f98 | #111419 / #4f555e / #61676f |
-| `--linie` / `-2` | rgba(255,255,255,.075) / .13 | rgba(12,18,28,.09) / .16 |
-| `--akzent` / `--akzent-text` | #E8BE6A / #EBC575 | #1f4e8c / #1f4e8c |
-| `--auf-akzent` | #17110a | #ffffff |
+| `--grund` | #0F1422 (Nachtblau) | #FFFFFF |
+| `--flaeche` / `-2` / `-3` | #141A2A / #19202F / #1F2738 | #FFFFFF / #F4F5F7 / #ECEEF1 |
+| `--text` / `-2` / `-3` | #ECEDEF / #B7BCC6 / #9097A3 | #14171F / #454B56 / #5F6672 |
+| `--linie` / `-2` | rgba(255,255,255,.075) / .13 | rgba(20,23,31,.10) / .16 |
+| `--akzent` / `--akzent-text` | #E9C46A / #E9C46A | #2F5BD3 / #2A52C0 (Text auf Tönung braucht 4,5:1) |
+| `--auf-akzent` | #17130a | #ffffff |
 | `--auf-fehler` / `--auf-warnung` (Text auf Fehler- und Warnflächen) | #17110a / #17110a | #ffffff / #ffffff |
 | `--ok` / `--color-error` | #5fd39a / #e5484d | #1d8a57 / #c62a2f |
-| `--warnung` | #E8BE6A | #946318 |
-| Fachfarben `--f1`…`--f4` | #7FBFB6 #CFAE7A #8EA3C9 #A99CC4 | #2f7d74 #946318 #3d5f9e #6b4f9a |
+| `--warnung` | #E9C46A | #946318 |
+| Fachfarben `--f1`…`--f4` | #6FB7A8 #D99A7A #8FA5E6 #A99CC4 | #2E8C7A #B8613E #5470C9 #6b4f9a |
 
 - Umschalten über `data-theme="nacht" | "hochschule"` (heute auf `.dashboard`, später auf `<html>`). Datenbank: `settings.theme` HELL = Hochschule, DUNKEL = Sternenhimmel, dazu SYSTEM (Migration `20261116222117_design_b3_einstellungen`).
 - Sternenhimmel hat leisen, unbewegten Sternenstaub im Grund, Hochschule nicht.
-- Der Akzent markiert nur Hauptaktion, Auswahl und Zustand.
+- **Gold (hell Blau) nur für drei Dinge:** Hauptknopf, Fortschritt, die Jetzt-Linie. Auswahl zeigt die Textfarbe als Strich (Abschnitt 3), nicht den Akzent.
+- *Begründung (B6, 16a):* Fast-Schwarz mit warmem Gold ist das Erkennungszeichen vieler generierter Apps (theosis-app.com sieht fast gleich aus). Nachtblau bleibt dunkel genug für den Sternenhimmel, ist aber eine eigene Farbe; Gold wird selten und darum bedeutsam. Hell wird der Grund weiß und der Akzent ein klareres Blau, damit beide Designs gleich ruhig wirken.
+- Fachfarben bleiben frei wählbar; die vier Werte oben sind nur die Vorgabe für neue Fächer.
 
 ## 3. Schrift, Raster, Formen
-- **Bricolage Grotesque** für alles (Überschriften 650, Text 400–550). **JetBrains Mono nur für Zahlen und Zeiten.** Nicht Inter.
-- Größen: 12 / 13 / 14 (Text) / 16 / 18 / 20 / 28 / 40 px. Abstände nur auf dem 4-px-Raster (`--space-half` 2 px bis `--space-32` 128 px).
-- Ecken: 6 px Arbeitsfläche und Karten, 8 px Bedienelemente, Pillen für Knöpfe.
-- **Knöpfe getönt, ohne Rand:** Hauptknopf voll im Akzent (einer pro Bildschirm), Nebenknopf 14 % Akzent-Tönung, kleine Knöpfe 7 % Text-Tönung. Alle acht Zustände (normal, hover, fokus, aktiv, deaktiviert, laden, fehler, erfolg).
-- **Flächen:** Eine eingelassene Arbeitsfläche (Ring plus weicher Schatten) auf dem Grund; innen Trennlinien statt umrandeter Kästen. Kein Glas, kein farbiges Leuchten.
+- **Bricolage Grotesque** für alles (Überschriften 650, Text 400–550), **auch für Zahlen**, immer mit `font-variant-numeric: tabular-nums` (steht auf `body`). Nicht Inter, keine Mono-Schrift.
+  - *Begründung (B7, 16a):* „Mono nur für Zahlen“ ist ein KI-Stempel (Zahlen sehen nach Terminal aus) und lädt eine zweite Schrift. `tabular-nums` hält Zeiten und Zähler ruhig, ohne fremde Schrift. `--font-mono` zeigt bis 16e auf Bricolage und wird dann entfernt.
+- **Zahl im Satz, nie als Plakat:** „Noch 36 Karten fällig“ statt einer 115-px-„36“. Keine Kapitelnummern 01/02. Größte Zahl so groß wie die Überschrift, in der sie steht.
+  - *Begründung (B1, B2):* Riesenzahlen (Hub „4“ 172 px, „0“ 115 px) und Mono-Kapitelnummern waren die stärksten Merkmale der Messung.
+- Größen: 12 / 13 / 14 (Text) / 16 (Listentitel) / 18 / 20 (Abschnittstitel) / 28 / 30 (Titel „Jetzt dran“) / 34 (Bereichstitel) / 40 px. Abstände nur auf dem 4-px-Raster (`--space-half` 2 px bis `--space-32` 128 px).
+- **Meta-Zeile unter dem Titel** statt Label darüber (kein Eyebrow-Muster): „Bodenkunde, Abgabe heute 18 Uhr“ steht klein unter dem Titel.
+- **Ecken 4 px** für alles (`--radius-s`, `--radius-m`), **10 px nur für Vorschaubilder** (`--radius-l`). Keine Pillen: 999 px nur am Avatar (der ist rund, 50 %). `--radius-pill` zeigt bis 16e auf 4 px und wird dann entfernt.
+  - *Begründung (B4, 16a):* Pillen an jedem Knopf (Karteikarten 15 von 26) und die Rundungen 6/8/12/999 sind die Tailwind-Vorgabe. Eine einzige kleine Ecke wirkt gebaut statt generiert.
+- **Knöpfe getönt, ohne Rand:** Gefüllt ist nur der Hauptknopf (Akzent, einer pro Bildschirm). Nebenknopf 14 % Akzent-Tönung ohne Rand, kleine Knöpfe 7 % Text-Tönung. Alle acht Zustände (normal, hover, fokus, aktiv, deaktiviert, laden, fehler, erfolg).
+- **Auswahl immer als Strich:** Reiter unten 2 px, gewählter Tag oben 2 px, Seitenleiste am Rand, Handy-Leiste über dem Symbol. Suche ist eine Linie, kein Kasten. Fortschritt 3 px hoch mit geraden Enden.
+  - *Begründung (B4):* Gefüllte Pillen als Auswahl sind dasselbe Muster wie die Pillen-Knöpfe; ein Strich ist leiser und eindeutig.
+- **Flächen:** Eine eingelassene Arbeitsfläche (Ring plus weicher Schatten) auf dem Grund; innen Trennlinien statt umrandeter Kästen. Kein Glas, kein Leuchten, keine Unschärfe hinter Leisten.
+  - *Begründung (B5, B7):* Lichtschein (`box-shadow 0 0 …`) und Milchglas (`backdrop-filter: blur`) gehören zum KI-Look. Ringe (`0 0 0 1px`) sind Linien und bleiben erlaubt.
+- **Symbole:** eigener Satz in `lib/icons.ts`, 24er Raster, Strich 1,5, `stroke-linecap: butt`, Ecken spitz. Jedes Bereichssymbol trägt ein kleines gefülltes Quadrat (3 px) in Strichfarbe, daran erkennt man den Satz auch klein. „Alles“ sind vier Kacheln, keine drei Striche. Aktionssymbole (Plus, Kreuz, Pfeile) ohne Quadrat, damit sie eindeutig bleiben.
+  - *Begründung (B3):* Strich 1,7 mit runden Enden ist die Lucide-Bauweise, die fast jede generierte App nutzt. Umsetzung in 16b.
 
 ## 4. Gerüst (B3)
 - **Symbolleiste** 64 px links mit 15 Bereichen in drei Gruppen:
@@ -77,6 +92,10 @@ Zwei Basis-Designs, beide ohne Fotos. Farben nur über semantische Token, nie fe
   - **„Gold füllt sich“** steht für Fortschritt: `GoldLinie` und `GoldRing` (`components/bewegung/gold-fuellung.tsx`), 640 ms mit der Ein-Kurve. Die Linie wächst über `scaleX`, der Ring über `stroke-dashoffset` (einzige Ausnahme von transform und opacity, weil ein Ring sonst nicht füllbar ist).
   - **„Es fliegt an seinen Platz“** steht für Ablegen und Erledigen: `ablegen(quelle, ziel)` (`lib/bewegung/ablegen.ts`), 480 ms (320 ms plus 160 ms), Ein-Kurve; das Ziel nickt kurz (`.angekommen`).
   - Bei reduzierter Bewegung springt der Wert und es fliegt nichts; der neue Zustand bleibt sichtbar.
+  - **Anlässe im neuen Hub (Aufgabe 16, keine dritte Bewegung):** Gold füllt sich an „Jetzt dran“ beim Öffnen und nach einem fertigen Abschnitt, und an den zehn Prüfungsfeldern nacheinander nach einer Lernrunde. Es fliegt an seinen Platz beim Abhaken (nach „Heute geschafft“) und beim Legen einer Aufgabe in eine freie Lücke des Tagesplans.
+  - **Ruhig bleibt:** die Jetzt-Linie springt im Minutentakt ohne Animation; das eigene Bild im Kopf steht still.
+  - *Begründung:* Die zwei Bewegungen tragen schon jetzt Fortschritt und Ablegen; neue Teile des Hubs nutzen sie, statt eigene Effekte zu bekommen (Entscheidung 4./5.12.).
+- **Reiterwechsel im Hub:** 320 ms mit Richtung nach der Reihenfolge der Reiter; der Strich gleitet zum neuen Reiter, der Inhalt weicht 32 px und der neue kommt aus der Richtung. Wischen am Handy und auf dem Trackpad folgt dem Finger und rastet ein. Beim Scrollen faltet sich der Kopf zur 52-px-Leiste (der Satz wird Titel, die Reiter kleben), sonst keine Scroll-Effekte. Reduzierte Bewegung: sofort umschalten. Umsetzung in 16d.
 - **Wechsel zwischen Bereichen:** View Transitions, „mit Richtung“: altes Bild 100 ms aus, neues 200 ms ein, 60 ms später, 12 px aus der Klickrichtung. Symbolleiste und Kopfleiste stehen still.
 - **Laden: genau eine Anzeige pro Ladevorgang.** Zeigt der Bereich ein Skelett (`loading.tsx`), bleiben Lichtspur und gedämpfte Fläche weg; hat ein Bereich kein Skelett, bleibt die alte Ansicht stehen und die Lichtspur läuft unter der Kopfleiste. Beides erscheint **erst nach 300 ms**, damit schnelle Wechsel nicht flackern. Das Skelett soll die Form des Bereichs haben; der gemeinsame Platzhalter ist nur die Zwischenlösung bis Schritt 6. Speichern = Lichtspur wird Haken.
 - Reduzierte Bewegung (System oder Einstellung): nur Überblenden in 120 ms. **Die Einstellung stoppt Übergänge und Animationen**; Ladeanzeigen bleiben sichtbar, stehen aber still.
@@ -96,4 +115,8 @@ Zwei Basis-Designs, beide ohne Fotos. Farben nur über semantische Token, nie fe
 - **Meldung:** unten in der Mitte, am Handy über der Tab-Leiste. Nur für Fehler, für Regeln („Der Startknoten kann nicht gelöscht werden.“) und für Ergebnisse, die man sonst nicht sieht („Kopiert“); nie für sichtbare Erfolge. Fehler mit Warnsymbol, 10 Sekunden; Hinweise 4 Sekunden. Bei Maus oder Fokus darauf und während „Erneut versuchen“ läuft, wartet sie; das Kreuz schließt. Lässt sich der fehlgeschlagene Schritt wiederholen, trägt der Fehler „Erneut versuchen“, der Knopf zeigt das Laden. Hat eine Region eine eigene Fehlerzeile, gehört der Fehler dorthin statt in die Meldung.
 
 ## 9. Verboten, außer begründet (Hallmark)
-Lila-Blau-Verläufe, Glas oder Leuchten ohne Zweck, Eyebrows, Labels in Großbuchstaben oder Mono, Punkte als Deko, einseitige Farbkante an Karten, Karte in Karte, Icon im Kästchen als Reflex, drei gleiche Karten unter einem Hero, Emojis als Icons, Erfolgs-Toasts bei sichtbaren Aktionen, Bedienung nur bei Hover, Fokusrahmen unter 2 px, Farben oder Schriften außerhalb der Token.
+Lila-Blau-Verläufe, Glas, Unschärfe hinter Leisten, Lichtschein (`box-shadow` ohne Versatz mit Unschärfe), Pillen außer am Avatar, Riesenzahlen als Schmuck, Kapitelnummern 01/02, Symbole mit runden Strichenden, Eyebrows, Labels in Großbuchstaben oder Mono, Punkte als Deko, einseitige Farbkante an Karten, Karte in Karte, Icon im Kästchen als Reflex, drei gleiche Karten unter einem Hero, Emojis als Icons, Erfolgs-Toasts bei sichtbaren Aktionen, Bedienung nur bei Hover, Fokusrahmen unter 2 px, Farben oder Schriften außerhalb der Token.
+
+**Fächer** erscheinen als Quadrat 8 px mit 2 px Ecken (`--fach-quadrat`, `--fach-quadrat-ecke`) vor dem normal geschriebenen Fachnamen, nicht als runder Punkt und nicht in Großbuchstaben. *Begründung (16a):* Der runde Farbpunkt ist das gängige Muster generierter Listen und zählte als „Punkt als Deko“; das Quadrat passt zum Quadrat in den Symbolen und macht ein Fach durch alle Teile erkennbar (roter Faden im Hub).
+
+**Messen:** `a16_kilook.py` (Branch `werkzeuge/pruefung`) zählt je Seite Pillen, Lichtschein, Mono, Riesenzahlen, Unschärfe, Großbuchstaben und runde Symbolenden. Ziel nach Aufgabe 16e: überall 0.

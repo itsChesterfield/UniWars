@@ -1,22 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
 import { AnalyticsBanner } from "@/components/analytics-banner";
 import { ServiceWorkerAnmelden } from "@/components/service-worker-anmelden";
 import { FRAME_NAME } from "@/lib/geteilte-ansicht";
 
-// Design B3 (DESIGN.md Abschnitt 3): Bricolage Grotesque für alles,
-// JetBrains Mono nur für Zahlen und Zeiten (--font-mono in globals.css).
+// DESIGN.md Abschnitt 3: Bricolage Grotesque für alles, Zahlen mit tabular-nums (Aufgabe 16a: keine Mono-Schrift mehr).
 const schrift = Bricolage_Grotesque({
   variable: "--font-body",
   subsets: ["latin", "latin-ext"],
   axes: ["opsz"],
-});
-
-const zahlen = JetBrains_Mono({
-  variable: "--font-zahl",
-  subsets: ["latin", "latin-ext"],
 });
 
 export const metadata: Metadata = {
@@ -29,8 +23,8 @@ export const metadata: Metadata = {
 // Farbe der Statusleiste vor dem ersten Zeichnen: `--grund` beider Designs (DESIGN.md Abschnitt 2); danach setzt DesignRahmen das gewählte Design
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ecece9" },
-    { media: "(prefers-color-scheme: dark)", color: "#08090b" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1422" },
   ],
 };
 
@@ -40,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="de"
       data-erscheinen="kaesten"
       suppressHydrationWarning
-      className={`${schrift.variable} ${zahlen.variable}`}
+      className={schrift.variable}
     >
       <body>
         {/* Vor dem ersten Zeichnen: zweiter Hub der geteilten Ansicht ohne Sidebar, eingeklappte Sidebar.
