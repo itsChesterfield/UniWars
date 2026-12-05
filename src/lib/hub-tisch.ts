@@ -242,8 +242,11 @@ export function tagesplan(ereignisse: Ereignis[], jetzt: Date | null, vorschlag:
   const belegt = bloecke.filter((b) => b.bis > ab).sort((a, b) => a.von - b.von);
   let start = ab;
   let beste: { von: number; bis: number } | null = null;
+  // Lücken beginnen zur vollen Viertelstunde („Frei von 10 bis 20 Uhr“ statt „von 9:55“)
+  const viertel = (h: number) => Math.ceil(h * 4 - 1e-9) / 4;
   for (const b of [...belegt, { von: b0, bis: b0 }]) {
-    if (b.von - start >= 1 && (!beste || b.von - start > beste.bis - beste.von)) beste = { von: start, bis: b.von };
+    const anfang = viertel(start);
+    if (b.von - anfang >= 1 && (!beste || b.von - anfang > beste.bis - beste.von)) beste = { von: anfang, bis: b.von };
     start = Math.max(start, b.bis);
   }
   if (beste) {
