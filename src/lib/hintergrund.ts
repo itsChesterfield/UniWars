@@ -184,11 +184,11 @@ const hexHell = (hex: string) => {
 
 /**
  * Farben aus DESIGN.md: Der schwächste Text, der auf einem Bild stehen darf, ist `--text-2`.
- * Der Schleier hat die Farbe `--bild-schleier` (dunkel: Grund, hell: Fläche 2).
+ * Der Schleier hat die Farbe `--bild-schleier` (in beiden Designs der Grund).
  */
 export const SCHLEIER_FARBEN = {
-  DUNKEL: { text: "#a8acb3", schleier: "#08090b" },
-  HELL: { text: "#4f555e", schleier: "#f7f7f5" },
+  DUNKEL: { text: "#b7bcc6", schleier: "#0f1422" },
+  HELL: { text: "#454b56", schleier: "#ffffff" },
 } as const;
 
 /** Untergrenze, damit ein Bild nie ganz ungedämpft hinter der Oberfläche steht */
