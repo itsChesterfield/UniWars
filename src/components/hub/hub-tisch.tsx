@@ -68,7 +68,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
 
   // Lücke im Tagesplan: Lernrunde zum Fach von Jetzt dran, wenn dort Karten fällig sind
   const lernFach = j?.fachId ? kartenJeFach.filter((k) => k.fachId === j.fachId).reduce((n, k) => n + k.anzahl, 0) : 0;
-  const plan = tagesplan(tag.ereignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null);
+  // Vergangene Tage der Woche: alles vorbei, keine Lücke mehr (sonst schlüge der Hub für gestern eine Lernrunde vor)
+  const vergangen = Boolean(heute && tag.datum < heute.datum);
+  const plan = tagesplan(tag.ereignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null, vergangen);
   const linie = tag.heute ? jetztStunde(jetzt) : null;
 
   // Klausurphase (Personalisierung): Vorschlag bleibt, jetzt bei den Prüfungen
@@ -247,7 +249,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
             </span>
           ))}
           {plan.map((b) => {
-            const stil = { "--von": b.von - TAGESPLAN.von, "--dauer": b.bis - b.von, "--c": fach(b.fachId)?.farbe ?? "var(--text-3)" } as CSSProperties;
+            const stil = { "--von": b.von - TAGESPLAN.von, "--dauer": b.bis - b.von, "--spur": b.spur, "--spuren": b.spuren, "--c": fach(b.fachId)?.farbe ?? "var(--text-3)" } as CSSProperties;
             const inhalt = (
               <>
                 <span className="tisch-block-titel">{b.titel}</span>
