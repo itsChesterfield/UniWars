@@ -114,6 +114,8 @@ test("Tagesplan: Blöcke im Rahmen, vorbei, längste Lücke mit Vorschlag", () =
   assert.equal(luecke?.unter, "Lernrunde Bodenkunde einplanen, etwa 14 Minuten");
   assert.equal(plan.find((b) => b.id === "VL Geo")?.vorbei, true);
   assert.equal(plan.find((b) => b.art === "frist")?.titel, "Protokoll");
+  // Lücke nach einer Frist um 9 Uhr beginnt um 10, nicht 9:55
+  assert.equal(tagesplan([stunde("Frist", 9, 9, "frist")], null, null).find((b) => b.art === "luecke")?.titel, "Frei von 10 bis 20 Uhr");
   // Vergangener Tag: alles vorbei, keine Lücke
   const gestern = tagesplan([stunde("VL", 9, 11)], null, { fach: "Bodenkunde", minuten: 14 }, true);
   assert.deepEqual(gestern.map((b) => [b.art, b.vorbei]), [["stunde", true]]);
