@@ -9527,6 +9527,11 @@ html[data-bewegung="reduziert"] .mm-knoten-waechst {
   background: color-mix(in srgb, var(--akzent) 14%, transparent);
 }
 
+/* Zeit auf der Gold-Tönung: --text-3 erreicht dort nur 4,4:1 (seit den Token aus Aufgabe 16a) */
+.chat-listeneintrag[aria-current] .chat-eintrag-zeit {
+  color: var(--text-2);
+}
+
 .chat-listeneintrag > .chat-avatar {
   grid-area: bild;
 }
