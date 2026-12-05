@@ -45,7 +45,7 @@ export function kopfTermine(
   const heute = woche(d, jetzt).find((t) => t.heute)?.ereignisse ?? [];
   const jetztH = Number(berlinUhrzeit(jetzt).slice(0, 2)) + Number(berlinUhrzeit(jetzt).slice(3, 5)) / 60;
   const naechster = heute.find((e) => (e.art === "frist" ? e.von >= jetztH - 0.01 : e.bis > jetztH));
-  const einheit = "heute";
+  const einheit = heute.length === 1 ? "Termin heute" : "Termine heute";
   if (!naechster) return { zahl: heute.length, einheit, lage: { text: heute.length ? "Für heute ist alles vorbei." : "Heute ist frei.", betont: [] } };
   const uhr = naechster.uhr ?? uhrAus(naechster.von);
   const laeuft = naechster.art !== "frist" && naechster.von <= jetztH;
@@ -70,6 +70,14 @@ export function kopfFortschritt(streak: number, minutenWoche: number): Kopf {
     einheit: streak === 1 ? "Tag in Folge" : "Tage in Folge",
     lage: minutenWoche > 0 ? { text: `Diese Woche ${zeit} gelernt.`, betont: woerter(zeit) } : { text: "Diese Woche noch keine Lernzeit.", betont: [] },
   };
+}
+
+/**
+ * Zahl im Satz statt als Plakat (Aufgabe 16e, Befund B1): „3 Karten fällig heute.“, „Gesamtnote 1,7 aus 3 Noten.“
+ */
+export function zahlSatz(zahl: number | string, einheit: string): string {
+  if (einheit.startsWith("Gesamtnote")) return `Gesamtnote ${zahl}${einheit.slice("Gesamtnote".length)}.`;
+  return `${zahl}${einheit ? ` ${einheit}` : ""}.`;
 }
 
 /** Listen-Bereiche (Notizen, Dokumente, Tabellen …): Anzahl und das zuletzt Bearbeitete */

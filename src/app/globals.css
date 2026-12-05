@@ -1787,16 +1787,17 @@ html[data-bewegung="reduziert"] .meldung {
   color: var(--akzent-text);
 }
 
+/* Zahl so groß wie eine Überschrift, nicht als Plakat (Aufgabe 16e, Befund B1) */
 .wb-stunden {
   margin: var(--space-4) 0 0;
-  font-size: var(--text-kapitel);
+  font-size: var(--text-3xl);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.04em;
 }
 
 .wb-einheit {
-  font-size: var(--text-3xl);
+  font-size: var(--text-xl);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--text-2);
@@ -22056,144 +22057,64 @@ html:has(.buehne-strecke.buehne) {
 }
 
 /* ==========================================================================
-   Bereichskopf (Didi, 20.11.): alle Bereiche in der Sprache des Hubs.
-   Große Zahl mit Beschriftung, daneben ein Satz, was gerade zählt.
+   Bereichskopf nach der Vorlage „Aufgaben“ (Aufgabe 16e): eine Zeile, Titel 34 px mit Satz zum Stand,
+   rechts Fach-Menü und Hauptknopf unten bündig, Trennlinie darunter. Zahl im Satz, nie als Plakat.
    ========================================================================== */
 .bk {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--space-6);
-  row-gap: var(--space-4);
-  align-items: end;
-  padding: var(--space-8) 0 var(--space-6);
-}
-
-.bk h1 {
-  margin: 0;
-}
-
-.bk-zahl-block {
-  grid-column: 1 / span 4;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.bk-zahl {
-  flex: none;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-kapitel);
-  line-height: 0.8;
-  letter-spacing: -0.06em;
-  white-space: nowrap;
-}
-
-.bk-name {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
-  min-width: 0;
-  padding-bottom: var(--space-1);
-}
-
-.bk-name h1 {
-  font-size: var(--text-md);
-  font-weight: 650;
-  line-height: 1.2;
-  overflow-wrap: break-word;
-}
-
-.bk-name > span {
-  font-size: var(--text-sm);
-  color: var(--text-3);
-}
-
-.bk-titel {
-  grid-column: 1 / span 4;
-  font-size: var(--text-3xl);
-  font-weight: 650;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-  overflow-wrap: break-word;
-  min-width: 0;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  margin-bottom: var(--space-6);
+  padding: var(--space-12) 0 var(--space-5);
+  border-bottom: 1px solid var(--linie);
 }
 
 .bk-text {
-  grid-column: 5 / span 6;
+  flex: 1 1 320px;
   min-width: 0;
-  padding-bottom: var(--space-1);
 }
 
-.bk-lage {
+.bk-titel {
   margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
   overflow-wrap: break-word;
 }
 
-/* Lage-Satz als Link (Zuletzt bearbeitet, Weiterlesen): sieht aus wie der Satz, Pfeil zeigt, dass er öffnet */
-.bk-lage-link {
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--radius-s);
-}
-
-/* Der Pfeil hängt im letzten Wort (überlauf versteckt), darum ohne Bewegung; Hover unterstreicht */
-.bk-lage-link svg {
-  margin-left: var(--space-2);
-  vertical-align: -0.1em;
-  color: var(--akzent-text);
-}
-
-.bk-lage-link:hover .steig-wort,
-.bk-lage-link:focus-visible .steig-wort {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.15em;
-}
-
-.bk-lage-link:focus-visible {
-  outline: 2px solid var(--akzent);
-  outline-offset: var(--space-1);
-}
-
+.bk-lage,
 .bk-unter {
-  max-width: 520px;
+  max-width: 720px;
   margin: var(--space-2) 0 0;
-  color: var(--text-2);
+  font-size: var(--text-lesen);
+  color: var(--text-3);
+  overflow-wrap: break-word;
 }
 
-.bk-lage + .bk-unter {
-  margin-top: var(--space-3);
+.bk-lage-link {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-decoration-color: var(--linie-2);
+  text-underline-offset: 0.2em;
+}
+
+.bk-lage-link:hover {
+  color: var(--text);
+}
+
+.bk-lage-link svg {
+  margin-left: var(--space-1);
+  vertical-align: -0.15em;
 }
 
 .bk-aktionen {
-  grid-column: 11 / span 2;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: flex-end;
   gap: var(--space-3);
-}
-
-/* Ohne Satz und ohne Zahl: Titel und Unterzeile stehen untereinander wie bisher */
-.bk:not(.bk-mit-zahl):not(:has(.bk-lage)) .bk-text {
-  grid-column: 1 / span 9;
-  grid-row: 2;
-}
-
-/* Ohne Lage-Satz steht rechts neben dem Titel nichts: lange Titel wie „Personalisierung“ bekommen die Breite */
-.bk:not(.bk-mit-zahl):not(:has(.bk-lage)) .bk-titel {
-  grid-column: 1 / span 9;
-}
-
-.bk:not(.bk-mit-zahl):not(:has(.bk-lage)) .bk-aktionen {
-  grid-row: 1 / span 2;
-  align-self: end;
 }
 
 .bk .steig-z {
@@ -22201,61 +22122,23 @@ html:has(.buehne-strecke.buehne) {
   animation-delay: var(--d, 0ms);
 }
 
-.bk-name > span,
-.bk-unter {
-  animation: aufbau-heben 520ms var(--ease-out) both;
-  animation-delay: 300ms;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .bk .steig-z,
-  .bk-name > span,
-  .bk-unter {
+  .bk .steig-z {
     animation: none;
   }
 }
 
-html[data-bewegung="reduziert"] .bk .steig-z,
-html[data-bewegung="reduziert"] .bk-name > span,
-html[data-bewegung="reduziert"] .bk-unter {
+html[data-bewegung="reduziert"] .bk .steig-z {
   animation: none;
-}
-
-@media (max-width: 1100px) {
-  .bk-zahl-block,
-  .bk-titel {
-    grid-column: 1 / span 5;
-  }
-
-  .bk-text {
-    grid-column: 6 / span 7;
-  }
-
-  .bk-aktionen {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
 }
 
 @media (max-width: 760px) {
   .bk {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-4);
-    padding: var(--space-6) 0 var(--space-4);
+    padding-top: var(--space-6);
   }
 
   .bk-titel {
     font-size: var(--text-2xl);
-  }
-
-  .bk-lage {
-    font-size: var(--text-xl);
-  }
-
-  .bk-aktionen {
-    justify-content: flex-start;
   }
 }
 
