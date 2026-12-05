@@ -27,3 +27,8 @@ Neue oder geänderte Skripte hier einchecken (eigener Commit auf diesem Branch, 
 - `a15.py`: Fotos mit Schritten (`A15_SEITE`, `A15_THEMA`, `A15_BREITE`, `A15_NAME`, `A15_GANZ`, `A15_SCHRITTE` wie `warte:800;taste:Space;klick:.kk-bewert.haupt;serie:12:50;foto;js:...;tippe:...`), Bilder in `bilder/a15/`. Bilderfolge zum GIF: `convert -delay 8 -loop 0 <name>-serie-*.png x.gif`.
 - `a15_hart.py`: sucht in einer Runde die Karte, die nicht sitzen will, und fotografiert Hinweis, Dialog und Stapelansicht.
 - Abrufart vorab setzen: `js:localStorage.setItem('universe-kk-abrufart-k3','luecke');js:location.reload()`.
+
+## Aufgabe 16 Neudesign (5.12.)
+- `a16_kilook.py [seiten]`: KI-Look-Messung je Seite (beide Designs, 1440, dazu Hub am Handy): Pillen, Lichtschein (ohne reine Ringe), Mono, Riesenzahlen ab 64 px, Unschärfe, Großbuchstaben, runde Symbolenden. Letzte Zeile `SUMME`. Ziel nach 16e: alles außer `ring` 0.
+- Ergebnisse in `messung/`: `vorher.txt` (main 488fb86: pille 425, mono 382, riese 42, unschaerfe 48, rund 1440), `nach-16a.txt`, `nach-16b.txt` (alles 0 außer riese 42).
+- `a16_leiste.py`: Seitenleiste schmal (1100), ausgeklappt (1440), Handy-Leiste (390), beide Designs, nur sichtbarer Ausschnitt; Bilder in `bilder/a16/`.

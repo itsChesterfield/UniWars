@@ -1,0 +1,47 @@
+DUNKEL 1440 /                                pille=0 schein=0 ring=4 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+DUNKEL 1440 /termine                         pille=0 schein=0 ring=3 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+DUNKEL 1440 /aufgaben                        pille=0 schein=0 ring=7 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+DUNKEL 1440 /noten                           pille=0 schein=0 ring=7 mono=0 riese=4 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z", "steig-z", "steig-z"]}
+DUNKEL 1440 /fortschritt                     pille=0 schein=0 ring=3 mono=0 riese=3 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z", "zahl"]}
+DUNKEL 1440 /faecher                         pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /work-station                    pille=0 schein=0 ring=6 mono=0 riese=4 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z", "steig-z", "steig-z"]}
+DUNKEL 1440 /karteikarten                    pille=0 schein=0 ring=6 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+DUNKEL 1440 /notizen                         pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /pdf-reader                      pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /lernraum                        pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /dateiablage                     pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /literaturverwaltung             pille=0 schein=0 ring=4 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /transkription                   pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /chat                            pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /textverarbeitung                pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /tabellen                        pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /praesentationen                 pille=0 schein=0 ring=5 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /mindmap                         pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /whiteboard                      pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /einstellungen                   pille=0 schein=0 ring=11 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 1440 /einstellungen/personalisierung  pille=0 schein=0 ring=10 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+DUNKEL 390 /                                pille=0 schein=0 ring=6 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+HELL   1440 /                                pille=0 schein=0 ring=4 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+HELL   1440 /termine                         pille=0 schein=0 ring=3 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+HELL   1440 /aufgaben                        pille=0 schein=0 ring=7 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+HELL   1440 /noten                           pille=0 schein=0 ring=7 mono=0 riese=4 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z", "steig-z", "steig-z"]}
+HELL   1440 /fortschritt                     pille=0 schein=0 ring=3 mono=0 riese=3 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z", "zahl"]}
+HELL   1440 /faecher                         pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /work-station                    pille=0 schein=0 ring=6 mono=0 riese=4 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z", "steig-z", "steig-z"]}
+HELL   1440 /karteikarten                    pille=0 schein=0 ring=2 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+HELL   1440 /notizen                         pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /pdf-reader                      pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /lernraum                        pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /dateiablage                     pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /literaturverwaltung             pille=0 schein=0 ring=4 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /transkription                   pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /chat                            pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /textverarbeitung                pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /tabellen                        pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /praesentationen                 pille=0 schein=0 ring=5 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /mindmap                         pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /whiteboard                      pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /einstellungen                   pille=0 schein=0 ring=11 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   1440 /einstellungen/personalisierung  pille=0 schein=0 ring=10 mono=0 riese=0 unschaerfe=0 gross=0 rund=0  {}
+HELL   390 /                                pille=0 schein=0 ring=6 mono=0 riese=2 unschaerfe=0 gross=0 rund=0  {"riese": ["sr-only", "steig-z"]}
+SUMME pille=0 schein=0 ring=208 mono=0 riese=42 unschaerfe=0 gross=0 rund=0
