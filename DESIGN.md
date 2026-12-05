@@ -73,15 +73,18 @@ Zwei Basis-Designs, beide ohne Fotos. Farben nur über semantische Token, nie fe
 
 ## 5. Zentraler Hub
 - Unterseiten als Segment oben in der Arbeitsfläche („Notch“): Übersicht, Termine, Aufgaben, Noten, Fortschritt, Fächer. Ein gesetzter Fach-Filter bleibt beim Wechsel erhalten; Termine, Aufgaben und Noten haben einen Fach-Filter. Das Segment ist getönt und ohne Rand (Abschnitt 3); am Handy scrollt es waagerecht.
-- **Übersicht auf 3-Spalten-Raster**, Bausteine in S (⅓), M (⅔) oder L (voll); jeder Baustein erlaubt nur passende Größen. Bleibt in einer Zeile Platz, füllt der Baustein davor die Zeile.
-- Standard („Ausgewogen“): Dein Tag L · Als Nächstes L · Überblick L · Heute L · Diese Woche L. „Wiederholen“ und „Mensa heute“ sind aus. Voreinstellungen: Ruhig, Ausgewogen, Alles.
-- **Dein Tag** steht in allen Voreinstellungen oben und in voller Breite: die wechselnde KI-Begrüßung ist die Überschrift der Seite, darunter die Lernblöcke mit Grund, „Einplanen“, „Mit Studio planen“.
-- **Mensa heute** erscheint, sobald in den Einstellungen eine Mensa gewählt ist.
-- **Anpassen = Bearbeiten direkt im Hub:** Griff (Maus, Touch, Tastatur), Pfeile nach vorn und hinten (WCAG 2.5.7), Breite S/M/L, Ausblenden in eine Ablage, Rückgängig (auch ⌘Z), „Fertig“.
+- **Übersicht als Schreibtisch (Aufgabe 16c, ersetzt die Bühne mit Kapiteln und das Baustein-Raster):** links die Arbeit, rechts hinter einer Linie „Dein Tag“; unter 980 px Hubbreite eine Spalte (Container, nicht Fenster). Ein Fach ist der rote Faden durch alle Teile. Regeln in `lib/hub-tisch.ts`, ohne KI.
+  - **Kopf:** eigenes Bild randlos oben, blendet in den Grund aus; darauf die Überschrift als Satz aus den Daten („Noch eine Abgabe heute, dann ist Wochenende.“), darunter Datum mit KW.
+  - **Jetzt dran** (fest): nächste Frist, wenn sie heute fällig oder überfällig ist; sonst die nächste Prüfung mit fälligen Karten als Vorschlag („Runde starten, etwa 14 Minuten“); sonst die nächste Frist. Titel 30 px, Meta-Zeile mit Fachquadrat, Goldlinie 3 px, ein Hauptknopf, ein getönter Nebenknopf.
+  - Darunter **Dazu offen** (Dateien desselben Fachs, sonst „Zuletzt offen“) oder am vollen Tag **Danach heute, nach Frist sortiert**.
+  - **Prüfungen bis <Monat>:** Zeitleiste mit Fachquadraten, je Fach die nächste Prüfung (höchstens drei), Bereitschaft in zehn Feldern aus dem Anteil der Karten, die sitzen, Link zu den fälligen Karten; der Vorschlag zur Klausurphase steht hier.
+  - **Dein Tag:** Wochenleiste (gewählter Tag mit Strich oben), Tagesplan 8 bis 20 Uhr, Blöcke in Fachfarbe 14 %, Fristen mit Rand, Vergangenes durchgestrichen, Überschneidungen nebeneinander, längste freie Lücke ab jetzt gestrichelt mit Vorschlag, Jetzt-Linie in Gold ohne Animation, Mensa heute (sobald eine Mensa gewählt ist), Wochenrückblick als Satz.
+  - *Begründung (B1, B2):* Riesenzahl und Kapitel 01/02 waren Plakat; ein Schreibtisch zeigt, was jetzt zu tun ist und wann Zeit dafür ist.
+- **Anpassen im Hub** (Abschnitte zeigen, ausblenden, verschieben; Bild und Schleier) kommt mit Aufgabe 16d; bis dahin gelten die Einstellungen der Personalisierung.
 
 ## 6. Personalisierung (Einstellungen › Personalisierung, eigene Seite)
 - Design: Sternenhimmel, Hochschule, Wie das System (mit echter Vorschau). Design-Schalter in der Kopfleiste optional.
-- Zentraler Hub: Voreinstellung und „Hub anordnen“.
+- Zentraler Hub: kein eigener Abschnitt mehr; die Klausurphase wird im Hub vorgeschlagen und dort gestartet oder abgelehnt, Anpassen folgt direkt im Hub (Aufgabe 16d).
 - Symbolleiste: Reihenfolge innerhalb der Gruppen (ziehen oder Pfeile), Bereiche ausblenden (Hub immer sichtbar, Ausgeblendete bleiben über die Suche erreichbar).
 - Darstellung, nur persönlich: Schriftgröße (Normal, Groß), Seitenleiste (Automatisch, Beim Drüberfahren, Ausgeklappt, Eingeklappt), Dichte (Normal, Kompakt), Bewegung (Wie das System, Reduziert).
 - Später mit dem Baukasten: eigene Farben, Hintergrund, Sticker, Teilen. Designs werden als Daten (JSON-Rezept) gespeichert, nie als CSS.

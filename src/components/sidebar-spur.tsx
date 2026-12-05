@@ -2,8 +2,11 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useChatUngelesen } from "@/components/chat/chat-punkt";
+import { useTimerZustand } from "@/lib/work-station/timer-store";
+import { SPUR_VOLL, spurAnteil, spurText, timerAnteil } from "@/lib/spur";
 
-/** Fällige Karten und offene Fristen der nächsten 7 Tage für die Spur der Seitenleiste (Aufgabe 16b). */
+/** Fällige Karten und offene Hauptfristen der nächsten 7 Tage (überfällige eingeschlossen) für die Spur der Seitenleiste (Aufgabe 16b). */
 export function useSpurDaten(): { karten: number; fristen: number } {
   const [daten, setDaten] = useState({ karten: 0, fristen: 0 });
   useEffect(() => {
@@ -14,7 +17,15 @@ export function useSpurDaten(): { karten: number; fristen: number } {
       const woche = new Date(jetzt.getTime() + 7 * 86_400_000);
       const [karten, fristen] = await Promise.all([
         supabase.from("kk_karte").select("id", { count: "exact", head: true }).lte("naechste_abfrage", jetzt.toISOString()),
-        supabase.from("deadline").select("id", { count: "exact", head: true }).eq("erledigt", false).lte("faellig_am", woche.toISOString()),
+        // Nur Hauptfristen wie im Hub: Unteraufgaben (zu einer Frist, Aufgabe oder Prüfung) zählen nicht doppelt
+        supabase
+          .from("deadline")
+          .select("id", { count: "exact", head: true })
+          .eq("erledigt", false)
+          .is("parent_deadline_id", null)
+          .is("todo_id", null)
+          .is("pruefung_id", null)
+          .lte("faellig_am", woche.toISOString()),
       ]);
       if (!aktiv) return;
       // Bei einem Fehler bleibt die Spur, wie sie war; sie ist nur ein Hinweis
@@ -49,4 +60,15 @@ export function Spur({ anteil, text }: { anteil: number; text?: string }) {
       {text ? <span className="sr-only">, {text}</span> : null}
     </>
   );
+}
+
+/** Eigene kleine Bauteile: Der Timer tickt jede Sekunde, so rendert nur die Spur neu, nicht die ganze Leiste */
+export function TimerSpur() {
+  const a = timerAnteil(useTimerZustand());
+  return <Spur anteil={a} text={a > 0 ? "Fokus-Timer läuft" : undefined} />;
+}
+
+export function ChatSpur() {
+  const n = useChatUngelesen();
+  return <Spur anteil={spurAnteil(n, SPUR_VOLL.chat)} text={spurText("chat", n)} />;
 }
