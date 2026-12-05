@@ -29,7 +29,7 @@ const SEITEN: { href: string; name: string; icon: string; nurMitKi?: boolean }[]
 
 function Symbol({ d }: { d: string }) {
   return (
-    <svg className="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg className="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter" aria-hidden>
       {d.split("|").map((p, i) => (
         <path key={i} d={p} />
       ))}
@@ -70,7 +70,7 @@ export function EinstellungenKontext({ mobil = false, kiVerfuegbar = true }: { m
           <span>
             Einstellungen<span className="km-ort">, {aktiv.name}</span>
           </span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter" aria-hidden>
             <path d="m6 9 6 6 6-6" />
           </svg>
         </summary>

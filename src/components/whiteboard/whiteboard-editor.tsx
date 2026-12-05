@@ -42,7 +42,7 @@ const tb = (t: string, px: number) => textBreite(t, `${px}px`);
 
 function Icon({ d }: { d: string }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter" aria-hidden>
       {d.split("|").map((p, i) => (
         <path key={i} d={p} />
       ))}

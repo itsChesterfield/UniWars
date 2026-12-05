@@ -12,11 +12,13 @@ import { InaktivitaetsWaechter } from "@/components/inaktivitaet-waechter";
 import { Rueckfrage } from "@/components/rueckfrage";
 import { Meldung } from "@/components/meldung";
 import { TimerWaechter } from "@/components/work-station/timer-waechter";
-import { ChatPunkt } from "@/components/chat/chat-punkt";
+import { useChatUngelesen } from "@/components/chat/chat-punkt";
+import { Spur, useSpurDaten } from "@/components/sidebar-spur";
 import { ProfilAvatar, avatarName } from "@/components/profil-avatar";
 import { Icon, NavIcon } from "@/components/nav-icon";
 import { studioOeffnen } from "@/lib/ki/studio-kontext";
 import { useTimerZustand } from "@/lib/work-station/timer-store";
+import { SPUR_VOLL, spurAnteil, spurText, timerAnteil } from "@/lib/spur";
 import { KURZNAMEN, hubVonId, hubsInGruppen } from "@/lib/hubs/navigation";
 import { BEREICHE } from "@/lib/dashboard-bereiche";
 import { HUB_DRAG_TYP } from "@/lib/geteilte-ansicht";
@@ -50,21 +52,8 @@ function hubZiehen(e: DragEvent, href: string) {
   e.dataTransfer.effectAllowed = "copyLink";
 }
 
-/** Punkt am Work-Station-Symbol, solange ein Fokus-Timer läuft oder pausiert ist. */
-function TimerPunkt() {
-  const zustand = useTimerZustand();
-  if (!zustand || (!zustand.laeuft && zustand.restMs === zustand.dauerMs)) return null;
-  return <span className="badge" aria-hidden />;
-}
-
-function Funke() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8Z" />
-      <path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z" />
-    </svg>
-  );
-}
+/** Kurzname unter dem Symbol, wie in der Handy-Leiste (KURZNAMEN, gleiche Einträge wie bisher). */
+const kurzname = (href: string, name: string) => KURZNAMEN[href === "/" ? "hub" : href.slice(1)] ?? name;
 
 function ProfilMenue({ name, email, avatarUrl, theme }: { name: string; email: string; avatarUrl: string | null; theme: Enums<"theme"> }) {
   const [offen, setOffen] = useState(false);
@@ -176,6 +165,16 @@ export function Sidebar({
 }) {
   const pfad = usePathname();
   const [zuNachKlick, setZuNachKlick] = useState(false);
+  // Spur (Aufgabe 16b): Linie unter dem Symbol statt Zahlen-Badge oder Punkt
+  const { karten, fristen } = useSpurDaten();
+  const ungelesen = useChatUngelesen();
+  const timer = useTimerZustand();
+  const spur = (href: string) =>
+    href === "/" ? <Spur anteil={spurAnteil(fristen, SPUR_VOLL.fristen)} text={spurText("fristen", fristen)} />
+    : href === "/karteikarten" ? <Spur anteil={spurAnteil(karten, SPUR_VOLL.karten)} text={spurText("karten", karten)} />
+    : href === "/chat" ? <Spur anteil={spurAnteil(ungelesen, SPUR_VOLL.chat)} text={spurText("chat", ungelesen)} />
+    : href === "/work-station" ? <Spur anteil={timerAnteil(timer)} text={timerAnteil(timer) > 0 ? "Fokus-Timer läuft" : undefined} />
+    : <Spur anteil={0} />;
   const leiste = usePersoenlich("symbolleiste", symbolleiste);
   const gruppen = hubsInGruppen(leiste);
   /** Reihenfolge der Symbolleiste, für die Richtung des Übergangs */
@@ -218,7 +217,7 @@ export function Sidebar({
         <TimerWaechter />
         <NavMond schluessel={`${pfad}|${reihe.join(",")}`} />
         <Link href="/" className="rmarke" aria-label="UniVerse, Zentraler Hub">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" aria-hidden>
             <circle cx="12" cy="12" r="4.5" />
             <path d="M3.5 14.5c2.5 3.5 14.5-1.5 17-6" />
           </svg>
@@ -235,19 +234,19 @@ export function Sidebar({
                     <Link
                       href={hub.href}
                       className="rpunkt"
-                      aria-label={hub.name}
                       aria-current={aktiv ? "page" : undefined}
                       draggable
                       onDragStart={(e) => hubZiehen(e, hub.href)}
                       transitionTypes={aktiv ? undefined : richtung(hub.href)}
                     >
                       <LadeMelder />
-                      <NavIcon path={hub.icon} />
-                      {hub.href === "/work-station" && <TimerPunkt />}
-                      {hub.href === "/chat" && <ChatPunkt />}
-                      <span className="tip" aria-hidden>
-                        {hub.name}
+                      <span className="rsymbol">
+                        <NavIcon path={hub.icon} />
+                        {spur(hub.href)}
                       </span>
+                      {/* Schmal: Kurzname unter dem Symbol; ausgeklappt: voller Name daneben. Gelesen wird nur, was zu sehen ist. */}
+                      <span className="rwort">{kurzname(hub.href, hub.name)}</span>
+                      <span className="tip">{hub.name}</span>
                     </Link>
                   </li>
                 );
@@ -259,7 +258,7 @@ export function Sidebar({
         <div className="rfuss">
           {kiVerfuegbar && (
             <button type="button" className="rpunkt" aria-label="UniVerse Studio, Strg+J" onClick={() => studioOeffnen()}>
-              <Funke />
+              <Icon name="studio" />
               <span className="tip" aria-hidden>
                 UniVerse Studio <kbd>Strg</kbd> <kbd>J</kbd>
               </span>
@@ -271,10 +270,7 @@ export function Sidebar({
             aria-label="Einstellungen"
             aria-current={pfad.startsWith("/einstellungen") ? "page" : undefined}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
-            </svg>
+            <Icon name="einstellungen" />
             <span className="tip" aria-hidden>
               Einstellungen
             </span>
@@ -297,7 +293,7 @@ export function Sidebar({
         </button>
         {tabs.slice(2).map(tab)}
         <button type="button" aria-haspopup="dialog" onClick={() => allesOeffnen()} aria-current={mobilAktiv ? undefined : "page"}>
-          <Icon name="menue" groesse={20} />
+          <Icon name="alles" groesse={20} />
           Alles
         </button>
       </nav>

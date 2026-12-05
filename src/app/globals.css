@@ -16315,12 +16315,13 @@ html[data-bewegung="reduziert"] .ki-spur i {
   display: none;
 }
 
-/* Symbolleiste */
+/* Symbolleiste als Register (Aufgabe 16b, DESIGN.md Abschnitt 4): jeder Bereich ein Register mit Kurzname,
+   das gewählte geht nahtlos in die Arbeitsfläche über; darunter die Spur statt Zahlen-Badges */
 .rail {
   position: sticky;
   top: 0;
   flex: none;
-  width: 64px;
+  width: 84px;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -16332,6 +16333,7 @@ html[data-bewegung="reduziert"] .ki-spur i {
 }
 
 .rmarke {
+  flex: none;
   display: grid;
   place-items: center;
   width: 40px;
@@ -16346,12 +16348,65 @@ html[data-bewegung="reduziert"] .ki-spur i {
 }
 
 .rgruppe {
+  flex: none;
   list-style: none;
+  align-self: stretch;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+.rgruppe .rpunkt {
+  width: auto;
+  height: 52px;
+  margin: 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--text-3);
+}
+
+/* Gewählt: Fläche der Arbeitsfläche, reicht bis an deren Rand (deckt dort auch deren Ring) */
+.rgruppe .rpunkt[aria-current] {
+  margin-right: 0;
+  border-radius: var(--radius-s) 0 0 var(--radius-s);
+  background: var(--flaeche);
+  color: var(--text);
+}
+
+.rsymbol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.rwort {
+  font-size: 11px;
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Spur: 2 px, Länge = wie viel ansteht; die leere Leiste hält alle Register gleich hoch */
+.spur {
+  display: block;
+  width: 24px;
+  height: 2px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / calc(var(--spur, 0) * 100%) 100% no-repeat,
+    color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.rgruppe .rpunkt .tip {
+  display: none;
 }
 
 .rpunkt {
@@ -16383,19 +16438,19 @@ html[data-bewegung="reduziert"] .ki-spur i {
 
 .rpunkt[aria-current] {
   background: var(--aktiv);
-  color: var(--akzent-text);
+  color: var(--text);
 }
 
-/* Hub-Wechsel: goldener Punkt am Rand der Leiste gleitet zum aktiven Bereich (bewegung/nav-mond.tsx) */
+/* Hub-Wechsel: Strich am linken Rand der Leiste gleitet zum gewählten Register (bewegung/nav-mond.tsx).
+   Auswahl als Strich in Textfarbe, nicht in Gold (DESIGN.md Abschnitt 3) */
 .nav-mond {
   position: absolute;
-  top: -3px;
-  left: 4px;
+  top: -12px;
+  left: 0;
   z-index: 1;
-  width: 6px;
-  height: 6px;
-  clip-path: circle(50%);
-  background: var(--akzent);
+  width: 2px;
+  height: 24px;
+  background: var(--text);
   opacity: 0;
   pointer-events: none;
 }
@@ -16412,25 +16467,9 @@ html[data-bewegung="reduziert"] .ki-spur i {
   }
 }
 
-.rpunkt .badge,
-.rpunkt .navitem-punkt {
-  position: absolute;
-  right: 7px;
-  top: 6px;
-  width: 6px;
-  height: 6px;
-  margin: 0;
-  border-radius: 50%;
-  background: var(--akzent);
-}
-
-.rpunkt .navitem-punkt {
-  background: var(--color-error);
-}
-
 .rpunkt .tip {
   position: fixed;
-  left: 68px;
+  left: 88px;
   z-index: var(--z-modal);
   display: inline-flex;
   align-items: center;
@@ -16511,7 +16550,7 @@ html[data-bewegung="reduziert"] .ki-spur i {
 
 dialog.menue {
   position: fixed;
-  inset: auto auto var(--space-3) 68px;
+  inset: auto auto var(--space-3) 88px;
   width: 248px;
   margin: 0;
   padding: var(--space-1);
@@ -16891,8 +16930,8 @@ html[data-eingebettet] .arbeitsflaeche {
     height: 64px;
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--linie);
-    background: color-mix(in srgb, var(--flaeche) 92%, transparent);
-    backdrop-filter: blur(12px);
+    /* Deckend statt Milchglas (Befund B7) */
+    background: var(--grund);
   }
 
   .mobilnav a,
@@ -16914,12 +16953,21 @@ html[data-eingebettet] .arbeitsflaeche {
     text-decoration: none;
   }
 
+  /* Auswahl als Strich über dem Symbol, in Textfarbe (DESIGN.md Abschnitt 3) */
   .mobilnav [aria-current] {
+    position: relative;
     color: var(--text);
   }
 
-  .mobilnav [aria-current] svg {
-    color: var(--akzent-text);
+  .mobilnav [aria-current]::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    width: 24px;
+    height: 2px;
+    margin-left: -12px;
+    background: var(--text);
   }
 }
 
@@ -17093,16 +17141,17 @@ html[data-eingebettet] .arbeitsflaeche {
   place-items: center;
   width: 44px;
   height: 28px;
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-s);
   /* Gleiche Zeilenhöhe wie die 20-px-Symbole daneben, damit alle Beschriftungen auf einer Linie stehen */
   margin: calc(var(--space-1) * -1) 0;
-  background: color-mix(in srgb, var(--akzent) 14%, transparent);
-  color: var(--akzent-text);
+  /* Erfassen ist die Hauptaktion am Handy: gefüllt in Textfarbe (Entwurf HubHandy) */
+  background: var(--text);
+  color: var(--grund);
   transition: background-color var(--dur-micro) var(--ease-out);
 }
 
 .mobilnav-plus:active .mobilnav-plus-flaeche {
-  background: color-mix(in srgb, var(--akzent) 22%, transparent);
+  background: var(--text-2);
 }
 
 dialog.alles {
@@ -19033,6 +19082,31 @@ html[data-bewegung="reduziert"] .lade-skelett {
     padding: 0 calc(var(--space-3) - 1px);
   }
 
+  [data-leiste="offen"] .rail .rgruppe .rpunkt,
+  [data-leiste="hover"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rgruppe .rpunkt {
+    flex-direction: row;
+    width: auto;
+    height: 40px;
+    margin: 0;
+    background: none;
+  }
+
+  [data-leiste="offen"] .rail .rgruppe .rpunkt[aria-current],
+  [data-leiste="hover"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rgruppe .rpunkt[aria-current] {
+    margin-right: calc(var(--space-3) * -1);
+    background: var(--flaeche);
+  }
+
+  [data-leiste="offen"] .rail .rwort,
+  [data-leiste="hover"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rwort {
+    display: none;
+  }
+
+  [data-leiste="offen"] .rail .rgruppe .rpunkt .tip,
+  [data-leiste="hover"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rgruppe .rpunkt .tip {
+    display: block;
+  }
+
   [data-leiste="offen"] .rail .rpunkt .tip,
   [data-leiste="hover"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rpunkt .tip {
     position: static;
@@ -19091,7 +19165,7 @@ html[data-bewegung="reduziert"] .lade-skelett {
   }
 
   [data-leiste="hover"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) {
-    margin-right: -152px;
+    margin-right: -132px;
     background: var(--bg);
     box-shadow: 1px 0 0 var(--linie), 12px 0 32px var(--schatten);
     transition-delay: 40ms;
@@ -19117,6 +19191,27 @@ html[data-bewegung="reduziert"] .lade-skelett {
     justify-content: flex-start;
     gap: var(--space-3);
     padding: 0 calc(var(--space-3) - 1px);
+  }
+
+  [data-leiste="auto"] .rail .rgruppe .rpunkt {
+    flex-direction: row;
+    width: auto;
+    height: 40px;
+    margin: 0;
+    background: none;
+  }
+
+  [data-leiste="auto"] .rail .rgruppe .rpunkt[aria-current] {
+    margin-right: calc(var(--space-3) * -1);
+    background: var(--flaeche);
+  }
+
+  [data-leiste="auto"] .rail .rwort {
+    display: none;
+  }
+
+  [data-leiste="auto"] .rail .rgruppe .rpunkt .tip {
+    display: block;
   }
 
   [data-leiste="auto"] .rail .rpunkt .tip {
@@ -19185,6 +19280,27 @@ html[data-bewegung="reduziert"] .lade-skelett {
     padding: 0 calc(var(--space-3) - 1px);
   }
 
+  [data-leiste="auto"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rgruppe .rpunkt {
+    flex-direction: row;
+    width: auto;
+    height: 40px;
+    margin: 0;
+    background: none;
+  }
+
+  [data-leiste="auto"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rgruppe .rpunkt[aria-current] {
+    margin-right: calc(var(--space-3) * -1);
+    background: var(--flaeche);
+  }
+
+  [data-leiste="auto"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rwort {
+    display: none;
+  }
+
+  [data-leiste="auto"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rgruppe .rpunkt .tip {
+    display: block;
+  }
+
   [data-leiste="auto"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) .rpunkt .tip {
     position: static;
     padding: 0;
@@ -19236,7 +19352,7 @@ html[data-bewegung="reduziert"] .lade-skelett {
   }
 
   [data-leiste="auto"] .rail:not([data-zu]):is(:hover, :has(:focus-visible)) {
-    margin-right: -152px;
+    margin-right: -132px;
     background: var(--bg);
     box-shadow: 1px 0 0 var(--linie), 12px 0 32px var(--schatten);
     transition-delay: 40ms;

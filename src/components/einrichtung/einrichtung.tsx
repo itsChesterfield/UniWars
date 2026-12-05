@@ -135,7 +135,7 @@ export function Einrichtung({
     <div className="einr">
       <header className="einr-kopf">
         <span className="einr-marke" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt">
             <circle cx="12" cy="12" r="4.5" />
             <path d="M3.5 14.5c2.5 3.5 14.5-1.5 17-6" />
           </svg>

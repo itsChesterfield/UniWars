@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 /**
- * Hub-Wechsel (Prototyp Bewegung): Ein goldener Punkt am Rand der Symbolleiste steht neben dem
+ * Hub-Wechsel: Ein Strich am linken Rand der Symbolleiste (Aufgabe 16b, vorher ein goldener Punkt) steht neben dem
  * aktiven Bereich und gleitet beim Wechsel in 200 ms zum neuen Eintrag. Nur transform und opacity.
  * `schluessel` ändert sich mit Pfad und Reihenfolge der Leiste; dann wird neu gemessen.
  */

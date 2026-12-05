@@ -15,16 +15,18 @@ function SymbolSvg({ kurz, groesse = 18, label, className }: SymbolProps & { kur
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      strokeWidth="1.5"
+      strokeLinecap="butt"
+      strokeLinejoin="miter"
       className={className}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
       {symbolTeile(kurz).map((t, i) =>
-        t.art === "rect" ? (
+        t.art === "quad" ? (
+          <rect key={i} x={t.x} y={t.y} width={3} height={3} fill="currentColor" stroke="none" />
+        ) : t.art === "rect" ? (
           <rect key={i} x={t.x} y={t.y} width={t.b} height={t.h} rx={t.r} />
         ) : t.art === "circle" ? (
           <circle key={i} cx={t.x} cy={t.y} r={t.r} />
