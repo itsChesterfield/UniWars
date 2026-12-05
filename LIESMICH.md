@@ -30,5 +30,5 @@ Neue oder geänderte Skripte hier einchecken (eigener Commit auf diesem Branch, 
 
 ## Aufgabe 16 Neudesign (5.12.)
 - `a16_kilook.py [seiten]`: KI-Look-Messung je Seite (beide Designs, 1440, dazu Hub am Handy): Pillen, Lichtschein (ohne reine Ringe), Mono, Riesenzahlen ab 64 px, Unschärfe, Großbuchstaben, runde Symbolenden. Letzte Zeile `SUMME`. Ziel nach 16e: alles außer `ring` 0.
-- Ergebnisse in `messung/`: `vorher.txt` (main 488fb86: pille 425, mono 382, riese 42, unschaerfe 48, rund 1440), `nach-16a.txt`, `nach-16b.txt` (alles 0 außer riese 42).
+- Ergebnisse in `messung/`: `vorher.txt` (main 488fb86: pille 425, mono 382, riese 42, unschaerfe 48, rund 1440), `nach-16a.txt`, `nach-16b.txt` (alles 0 außer riese 42), `nach-16c.txt` (riese 34), `nach-16e-kopf.txt` (alles 0).
 - `a16_leiste.py`: Seitenleiste schmal (1100), ausgeklappt (1440), Handy-Leiste (390), beide Designs, nur sichtbarer Ausschnitt; Bilder in `bilder/a16/`.
