@@ -60,6 +60,8 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
       supabase.from("datei").select("id, name, mime_typ, geaendert_am, fach_id").order("geaendert_am", { ascending: false }).limit(6).abortSignal(signal),
       // Klausurphase im Hub: Wissensstand pro Thema (von Studio), für „Stand“ und Tagesplan. Fehlt er, bleibt die Phase ohne Themen.
       supabase.from("ki_thema_stand").select("fach_id, thema, beherrschung, fehlerbild").limit(500).abortSignal(signal),
+      // Hub als Schreibtisch (Aufgabe 16c): Lernstand aller Karten je Fach für „x % der Karten sitzen“ (höchstens 1.000)
+      supabase.from("kk_karte").select("intervall_tage, stapel:stapel_id(fach_id)").limit(1000).abortSignal(signal),
     ]);
   // Direkt nach dem Erneuern der Anmeldung lehnt Supabase einzelne Abfragen mit 401 ab.
   // Ein zweiter Versuch klappt; ohne ihn fiel der ganze Hub mit einer Fehlerseite aus.
@@ -77,6 +79,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
     { data: faelligeKarten },
     { data: zuletztDateien },
     { data: themen },
+    { data: kartenStandRoh },
   ] = await nochmalBei401(laden);
 
   const error =
@@ -156,6 +159,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
         semester={semesterText}
         dateien={zuletztDateien ?? []}
         themen={themen ?? []}
+        kartenStand={(kartenStandRoh ?? []).map((k) => ({ fachId: (k.stapel as { fach_id?: string | null } | null)?.fach_id ?? null, intervall_tage: k.intervall_tage }))}
       />
     </Suspense>
   );
