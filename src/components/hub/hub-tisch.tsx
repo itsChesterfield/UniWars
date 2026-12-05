@@ -10,11 +10,16 @@ import { meldung } from "@/components/meldung";
 import { SCHNELL_ERFASSEN } from "@/components/quick-add";
 import { fehlerMelden } from "@/lib/analytics";
 import { alsNaechstes, dateiTyp, kuerzen, wannKurz, woche, zuletztText } from "@/lib/hub-buehne";
-import { datumZeile, dazuOffen, hubSatz, jetztDran, jetztMeta, minutenWort } from "@/lib/hub-tisch";
+import { TAGESPLAN, datumZeile, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kartenMinuten, minutenWort, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "@/lib/hub-tisch";
+import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
+import { darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import { berlinTageZwischen } from "@/lib/zeit";
 
-export type TischDaten = BuehneDaten;
+export type TischDaten = BuehneDaten & {
+  /** Lernstand aller Karten je Fach, für „x % der Karten sitzen“ */
+  kartenStand: { fachId: string | null; intervall_tage: number }[];
+};
 
 /** Fach als 8-px-Quadrat (DESIGN.md Abschnitt 9) */
 function Fach({ farbe }: { farbe: string | null | undefined }) {
@@ -23,7 +28,7 @@ function Fach({ farbe }: { farbe: string | null | undefined }) {
 
 /**
  * Zentraler Hub als Schreibtisch (Aufgabe 16c, Leinwand „Neudesign“): Satz aus den Daten, „Jetzt dran“ mit
- * „Dazu offen“ (Prüfungen und „Dein Tag“ folgen im nächsten Schritt). Ein Fach ist der rote Faden. Ersetzt die Bühne
+ * „Dazu offen“, Prüfungen bis zur letzten, rechts „Dein Tag“. Ein Fach ist der rote Faden. Ersetzt die Bühne
  * mit Kapiteln (Befund B1, B2: keine Riesenzahl, keine 01/02).
  */
 export function HubTisch({ d }: { d: TischDaten }) {
@@ -46,13 +51,26 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const kartenJeFach = useMemo(() => d.karten.stapel.map((s) => ({ fachId: s.fachId, anzahl: s.anzahl })), [d.karten]);
   const tage = woche({ stundenplan: d.stundenplan, deadlines: d.deadlines, pruefungen: d.pruefungen, todos: d.todos, fachName }, jetzt);
   const heute = tage.find((t) => t.heute);
+  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  const tag = tage.find((t) => t.datum === gewaehlt) ?? heute ?? tage[0];
 
   const j = jetztDran({ deadlines: d.deadlines, pruefungen: d.pruefungen, karten: kartenJeFach }, jetzt);
   const jFach = j ? fach(j.fachId) : undefined;
+  const pruef = pruefungsLeiste({ pruefungen: d.pruefungen, sitzt: sitztJeFach(d.kartenStand), karten: kartenJeFach, fachName }, jetzt);
 
   // Voller Tag: weitere Fristen heute stehen statt „Dazu offen“ unter Jetzt dran
   const danach = alsNaechstes(d, jetzt).filter((e) => e.id !== j?.id && e.quelle !== "pruefung" && e.wann && berlinTageZwischen(jetzt, new Date(e.wann)) <= 0);
   const offen = dazuOffen(d.dateien, j?.fachId ?? null);
+
+  // Lücke im Tagesplan: Lernrunde zum Fach von Jetzt dran, wenn dort Karten fällig sind
+  const lernFach = j?.fachId ? kartenJeFach.filter((k) => k.fachId === j.fachId).reduce((n, k) => n + k.anzahl, 0) : 0;
+  const plan = tagesplan(tag.ereignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null);
+  const linie = tag.heute ? jetztStunde(jetzt) : null;
+
+  // Klausurphase (Personalisierung): Vorschlag bleibt, jetzt bei den Prüfungen
+  const darstellung = usePersoenlich("darstellung", d.darstellung);
+  const cluster = useMemo(() => klausurCluster(d.pruefungen, jetzt), [d.pruefungen, jetzt]);
+  const klausurVorschlag = vorschlagZeigen(cluster, darstellung.klausurphase, jetzt);
 
   const abhaken = (id: string) =>
     starte(async () => {
@@ -162,8 +180,99 @@ export function HubTisch({ d }: { d: TischDaten }) {
           ) : null}
         </section>
 
+        {pruef.spalten.length ? (
+          <section className="tisch-pruefungen" aria-labelledby="tisch-pruef-titel">
+            <h2 id="tisch-pruef-titel" className="tisch-abschnitt">
+              Prüfungen <span className="tisch-leise">bis {pruef.bis}</span>
+            </h2>
+            <div className="tisch-zeitleiste" aria-hidden="true">
+              <span className="tisch-zeitleiste-heute">heute</span>
+              {pruef.spalten.map((s) => (
+                <span key={s.id} className="fach-quadrat gross" style={{ "--c": fach(s.fachId)?.farbe ?? "var(--text-3)", "--lage": s.lage } as CSSProperties} />
+              ))}
+            </div>
+            <div className="tisch-spalten">
+              {pruef.spalten.map((s) => (
+                <div key={s.id} className="tisch-spalte" style={{ "--c": fach(s.fachId)?.farbe ?? "var(--linie-2)" } as CSSProperties}>
+                  <p className="tisch-spalte-titel">{s.titel}</p>
+                  <p className="tisch-meta">{s.wann}</p>
+                  <span className="tisch-felder" role="img" aria-label={`Bereitschaft ${s.felder} von 10`}>
+                    {Array.from({ length: 10 }, (_, i) => (
+                      <i key={i} className={i < s.felder ? "an" : undefined} />
+                    ))}
+                  </span>
+                  <p className="tisch-meta">{s.sitzt}</p>
+                  {s.faellig ? (
+                    <Link className="tisch-link" href={s.fachId ? `/karteikarten/lernen?fachId=${s.fachId}` : "/karteikarten"}>
+                      {s.faellig === 1 ? "1 Karte fällig" : `${s.faellig} Karten fällig`}
+                    </Link>
+                  ) : (
+                    <span className="tisch-meta">nichts fällig</span>
+                  )}
+                </div>
+              ))}
+            </div>
+            {klausurVorschlag && cluster ? (
+              <p className="tisch-klausur">
+                Ab jetzt kann der Hub in die Klausurphase wechseln.{" "}
+                <button type="button" className="knopf leise klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { bis: cluster.bis } })}>
+                  Klausurphase starten
+                </button>{" "}
+                <button type="button" className="knopf leise klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { abgelehnt: cluster.erste.id } })}>
+                  Nicht jetzt
+                </button>
+              </p>
+            ) : null}
+          </section>
+        ) : null}
       </div>
 
+      <aside className="tisch-tag" aria-label="Dein Tag">
+        <div className="tisch-woche" role="group" aria-label="Tag wählen">
+          {tage.map((t) => (
+            <button key={t.datum} type="button" aria-pressed={t.datum === tag.datum} aria-current={t.heute ? "date" : undefined} onClick={() => setGewaehlt(t.datum)}>
+              {t.kurz}
+              <span>{t.zahl}</span>
+            </button>
+          ))}
+        </div>
+        <div className="tisch-plan" style={{ "--stunden": TAGESPLAN.bis - TAGESPLAN.von } as CSSProperties}>
+          {[8, 11, 14, 17].map((h) => (
+            <span key={h} className="tisch-uhr" style={{ "--h": h - TAGESPLAN.von } as CSSProperties}>
+              {h}:00
+            </span>
+          ))}
+          {plan.map((b) => {
+            const stil = { "--von": b.von - TAGESPLAN.von, "--dauer": b.bis - b.von, "--c": fach(b.fachId)?.farbe ?? "var(--text-3)" } as CSSProperties;
+            const inhalt = (
+              <>
+                <span className="tisch-block-titel">{b.titel}</span>
+                {b.unter ? <span className="tisch-meta">{b.unter}</span> : null}
+              </>
+            );
+            return b.art === "luecke" ? (
+              <Link key={b.id} className="tisch-block luecke" style={stil} href={lernFach && j?.fachId ? `/karteikarten/lernen?fachId=${j.fachId}` : "/aufgaben"}>
+                {inhalt}
+              </Link>
+            ) : (
+              <div key={b.id} className={`tisch-block ${b.art}${b.vorbei ? " vorbei" : ""}`} style={stil}>
+                {inhalt}
+              </div>
+            );
+          })}
+          {linie !== null ? (
+            <span className="tisch-jetztlinie" style={{ "--von": linie - TAGESPLAN.von } as CSSProperties}>
+              <span>{uhrText(Math.floor(linie * 60) / 60).replace(/^(\d+)$/, "$1:00")}</span>
+            </span>
+          ) : null}
+        </div>
+        {d.mensa && tag.heute && d.mensa.gerichte?.length ? (
+          <p className="tisch-meta tisch-mensa">
+            Mensa heute: {d.mensa.gerichte.slice(0, 2).map((g) => g.name).join(", ")}
+          </p>
+        ) : null}
+        <p className="tisch-rueckblick">{wochenRueckblick(d.lernSessions, jetzt)}</p>
+      </aside>
       </div>
     </div>
   );
