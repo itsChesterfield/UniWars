@@ -13624,7 +13624,10 @@ html[data-bewegung="reduziert"] :is(.rail, .kopfleiste, .kontext, .bk, .notiz-re
 }
 
 .dashboard-main:has(.notiz-layout[data-ansicht="inhalt"]) > .bk {
+  /* Bei offener Notiz bleibt vom Kopf nur die Aktionszeile: ohne Trennlinie und Abstand des neuen Kopfs (16e) */
+  margin-bottom: 0;
   padding: var(--space-4) 0 var(--space-3);
+  border-bottom: 0;
 }
 
 html[data-eingebettet] .dashboard-main:has(.notiz-layout[data-ansicht="inhalt"]) > :is(.seitenkopf, .bk) {
@@ -21623,10 +21626,11 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   color: var(--text-3);
 }
 
+/* Überschneidungen stehen nebeneinander (--spur von --spuren) */
 .tisch-block {
   position: absolute;
-  left: 10px;
-  right: 0;
+  left: calc(10px + (100% - 10px) * var(--spur, 0) / var(--spuren, 1));
+  width: calc((100% - 10px) / var(--spuren, 1) - 2px);
   top: calc(var(--von) * var(--stunde));
   height: calc(var(--dauer) * var(--stunde) - 2px);
   display: flex;

@@ -6,7 +6,7 @@ import type { Ereignis } from "./hub-buehne.ts";
 // Freitag, 4. Dezember 2026, 12:20 Uhr in Berlin (UTC+1)
 const FR = new Date("2026-12-04T11:20:00Z");
 const SA = new Date("2026-12-05T09:00:00Z");
-const frist = (id: string, faellig: string, extra: Record<string, unknown> = {}) => ({ id, titel: `Frist ${id}`, faellig_am: faellig, erledigt: false, fach_id: "boden", ...extra });
+const frist = (id: string, faellig: string, extra: Record<string, unknown> = {}) => ({ id, titel: `Frist ${id}`, faellig_am: faellig, erledigt: false, fach_id: "boden", typ: "ABGABE", ...extra });
 const pruef = (id: string, datum: string, fach: string) => ({ id, titel: `Klausur ${id}`, datum, fach_id: fach, status: "ANSTEHEND" });
 const stunde = (id: string, von: number, bis: number, art: Ereignis["art"] = "stunde"): Ereignis => ({ id, von, bis, titel: id, ort: "", fachId: "boden", art });
 
@@ -47,12 +47,16 @@ test("Jetzt dran: sonst die nächste Frist, ohne alles null; Unteraufgaben zähl
   assert.equal(jetztDran({ deadlines: [frist("spaeter", "2026-12-10T10:00:00Z")], pruefungen: [], karten: [] }, FR)?.id, "spaeter");
   assert.equal(jetztDran({ deadlines: [frist("teil", "2026-12-04T10:00:00Z", { todo_id: "x" })], pruefungen: [], karten: [] }, FR), null);
   assert.equal(jetztMeta(jetztDran({ deadlines: [frist("alt", "2026-12-01T10:00:00Z")], pruefungen: [], karten: [] }, FR)!, FR), "überfällig");
+  assert.equal(jetztMeta(jetztDran({ deadlines: [frist("f", "2026-12-04T13:00:00Z", { typ: "FRIST" })], pruefungen: [], karten: [] }, FR)!, FR), "fällig 14:00, noch 1 Stunde 40");
+  assert.equal(jetztMeta(jetztDran({ deadlines: [frist("w", "2026-12-10T10:00:00Z")], pruefungen: [], karten: [] }, FR)!, FR), "Abgabe in 6 Tagen");
 });
 
 test("Satz aus den Daten", () => {
   assert.equal(hubSatz({ deadlines: [frist("a", "2026-12-04T13:00:00Z")], pruefungen: [], heute: [] }, FR), "Noch eine Abgabe heute, dann ist Wochenende.");
   assert.equal(hubSatz({ deadlines: [frist("a", "2026-12-03T13:00:00Z"), frist("b", "2026-12-03T15:00:00Z")], pruefungen: [], heute: [] }, new Date("2026-12-03T11:20:00Z")), "Noch zwei Abgaben heute.");
   assert.equal(hubSatz({ deadlines: [frist("a", "2026-12-01T13:00:00Z"), frist("b", "2026-12-02T13:00:00Z")], pruefungen: [], heute: [] }, FR), "Zwei Abgaben sind überfällig.");
+  assert.equal(hubSatz({ deadlines: [frist("a", "2026-12-04T13:00:00Z", { typ: "FRIST" })], pruefungen: [], heute: [] }, FR), "Noch eine Frist heute, dann ist Wochenende.");
+  assert.equal(hubSatz({ deadlines: [frist("a", "2026-12-01T13:00:00Z", { typ: "FRIST" }), frist("b", "2026-12-02T13:00:00Z")], pruefungen: [], heute: [] }, FR), "Zwei Fristen sind überfällig.");
   assert.equal(hubSatz({ deadlines: [], pruefungen: [], heute: [stunde("Tutorium", 15, 16.5)] }, FR), "Heute noch ein Termin, keine Frist.");
   assert.equal(hubSatz({ deadlines: [], pruefungen: [pruef("Statistik", "2026-12-08T09:00:00Z", "stat")], heute: [] }, FR), "Klausur Statistik ist in 4 Tagen.");
   assert.equal(hubSatz({ deadlines: [], pruefungen: [], heute: [] }, SA), "Heute gibt es keinen Termin und keine Frist.");
@@ -109,7 +113,15 @@ test("Tagesplan: Blöcke im Rahmen, vorbei, längste Lücke mit Vorschlag", () =
   assert.equal(luecke?.titel, "Frei von 17:30 bis 20 Uhr");
   assert.equal(luecke?.unter, "Lernrunde Bodenkunde einplanen, etwa 14 Minuten");
   assert.equal(plan.find((b) => b.id === "VL Geo")?.vorbei, true);
-  assert.equal(plan.find((b) => b.art === "frist")?.titel, "Abgabe Protokoll");
+  assert.equal(plan.find((b) => b.art === "frist")?.titel, "Protokoll");
+  // Lücke nach einer Frist um 9 Uhr beginnt um 10, nicht 9:55
+  assert.equal(tagesplan([stunde("Frist", 9, 9, "frist")], null, null).find((b) => b.art === "luecke")?.titel, "Frei von 10 bis 20 Uhr");
+  // Vergangener Tag: alles vorbei, keine Lücke
+  const gestern = tagesplan([stunde("VL", 9, 11)], null, { fach: "Bodenkunde", minuten: 14 }, true);
+  assert.deepEqual(gestern.map((b) => [b.art, b.vorbei]), [["stunde", true]]);
+  // Überschneidung: nebeneinander in zwei Spalten
+  const zwei = tagesplan([stunde("A", 9, 11), stunde("B", 10, 12), stunde("C", 13, 14)], null, null);
+  assert.deepEqual(zwei.filter((b) => b.art !== "luecke").map((b) => [b.id, b.spur, b.spuren]), [["A", 0, 2], ["B", 1, 2], ["C", 0, 1]]);
   // Leerer Tag ohne „jetzt“ (anderer Tag): ganzer Tag frei
   assert.equal(tagesplan([], null, null)[0].titel, "Frei von 8 bis 20 Uhr");
   // Keine Lücke von einer Stunde: keine Lücke
