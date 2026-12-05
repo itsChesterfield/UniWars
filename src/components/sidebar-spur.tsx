@@ -2,6 +2,9 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useChatUngelesen } from "@/components/chat/chat-punkt";
+import { useTimerZustand } from "@/lib/work-station/timer-store";
+import { SPUR_VOLL, spurAnteil, spurText, timerAnteil } from "@/lib/spur";
 
 /** Fällige Karten und offene Hauptfristen der nächsten 7 Tage (überfällige eingeschlossen) für die Spur der Seitenleiste (Aufgabe 16b). */
 export function useSpurDaten(): { karten: number; fristen: number } {
@@ -57,4 +60,15 @@ export function Spur({ anteil, text }: { anteil: number; text?: string }) {
       {text ? <span className="sr-only">, {text}</span> : null}
     </>
   );
+}
+
+/** Eigene kleine Bauteile: Der Timer tickt jede Sekunde, so rendert nur die Spur neu, nicht die ganze Leiste */
+export function TimerSpur() {
+  const a = timerAnteil(useTimerZustand());
+  return <Spur anteil={a} text={a > 0 ? "Fokus-Timer läuft" : undefined} />;
+}
+
+export function ChatSpur() {
+  const n = useChatUngelesen();
+  return <Spur anteil={spurAnteil(n, SPUR_VOLL.chat)} text={spurText("chat", n)} />;
 }
