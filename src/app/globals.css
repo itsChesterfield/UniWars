@@ -131,7 +131,7 @@
   --neben-hover: rgb(0 0 0 / 0.08);
   --ebene-rand: rgb(0 0 0 / 0.1);
   --ebene-schatten: 0 8px 24px rgb(0 0 0 / 0.12);
-  --ebene-licht: none;
+  --ebene-licht: 0 0 0 transparent;
   --zeit: oklch(0.62 calc(0.129 * var(--p3)) 78);
   --zeit-text: oklch(0.51 calc(0.108 * var(--p3)) 73);
   --fach-farn: oklch(0.51 calc(0.124 * var(--p3)) 150);
@@ -24484,4 +24484,193 @@ html[data-bewegung="reduziert"] .tisch-bestanden-balken > b {
 
 html[data-bewegung="reduziert"] .hub-schalter > span::after {
   transition: none;
+}
+
+/* ==========================================================================
+   Aufgabe 17, Schritt 7a: Notizen (Brett Entwurf6Notizen)
+   Lesefläche hell im dunklen Design, Markierung als Unterstrich, Auswahl-Leiste.
+   ========================================================================== */
+
+/* Wahl der Lesefläche nur im dunklen Design; im hellen ist die Fläche schon hell */
+.lf-wahl {
+  display: none;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-end;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+[data-theme="nacht"] .lf-wahl {
+  display: flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .lf-wahl {
+    display: flex;
+  }
+}
+
+.lf-wahl span {
+  margin-right: var(--space-1);
+}
+
+/* Auswahl als Strich (DESIGN.md): aktive Wahl mit 2-px-Strich unten */
+.lf-wahl button {
+  position: relative;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lf-wahl button[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.lf-wahl button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.lf-wahl button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: 0;
+  height: 2px;
+  background: currentColor;
+}
+
+.md-flaeche.lf-hell {
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-flaeche);
+  background: var(--karte);
+  color: var(--text);
+}
+
+/* Markierung: 2-px-Unterstrich in der Fachfarbe statt Fläche */
+.md-flaeche .md-notiz mark {
+  padding: 0 0 1px;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--mark-farbe);
+}
+
+.al-leiste {
+  display: flex;
+  gap: var(--space-half);
+  padding: var(--space-1);
+  border-radius: var(--radius-s);
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  animation: al-ein var(--dauer-popover) var(--kurve-aus);
+}
+
+.al-knopf {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-meta);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.al-knopf[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--mark-farbe, var(--text-2));
+}
+
+.al-knopf:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.al-knopf:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.al-knopf:disabled {
+  color: var(--text-2);
+  cursor: progress;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .al-knopf:hover {
+    background: var(--neben);
+  }
+}
+
+@keyframes al-ein {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+
+.al-satz {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--space-8);
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: fit-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  font-size: var(--text-meta);
+  animation: al-satz var(--dauer-umordnen) var(--kurve-aus);
+}
+
+.al-satz p {
+  margin: 0;
+}
+
+@keyframes al-satz {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .md-flaeche.lf-hell {
+    padding: var(--space-4);
+  }
+
+  .al-satz {
+    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .al-leiste,
+  .al-satz {
+    animation: al-blende 120ms ease-out;
+  }
+}
+
+html[data-bewegung="reduziert"] .al-leiste,
+html[data-bewegung="reduziert"] .al-satz {
+  animation: al-blende 120ms ease-out;
+}
+
+@keyframes al-blende {
+  from {
+    opacity: 0;
+  }
 }
