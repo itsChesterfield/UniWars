@@ -8,6 +8,7 @@ import { pruefungErgebnis } from "@/app/pruefung/actions";
 import { todoEinplanen } from "@/app/todo/actions";
 import type { BuehneDaten } from "@/components/hub/hub-buehne";
 import { AbhakListe } from "@/components/hub/freude";
+import { AnpassenLeiste, Rahmen, useUmordnen } from "@/components/hub/hub-anpassen";
 import { meldung } from "@/components/meldung";
 import { SCHNELL_ERFASSEN } from "@/components/quick-add";
 import { fehlerMelden } from "@/lib/analytics";
@@ -138,6 +139,22 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const cluster = useMemo(() => klausurCluster(d.pruefungen, jetzt), [d.pruefungen, jetzt]);
   const klausurVorschlag = vorschlagZeigen(cluster, darstellung.klausurphase, jetzt);
 
+  // Hub anpassen (16d): Abschnitte zeigen, ausblenden, verschieben; wirkt sofort, gespeichert in der Darstellung
+  const wahl = darstellung.hub;
+  const [bearbeiten, setBearbeiten] = useState(false);
+  const hubSetzen = (w: typeof wahl) => darstellungWaehlen({ ...darstellung, hub: w });
+  const merken = useUmordnen(wahl.reihe.join(","));
+  useEffect(() => {
+    if (!bearbeiten) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setBearbeiten(false);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [bearbeiten]);
+  const r = { bearbeiten, wahl, setzen: hubSetzen, merken };
+  // Zuletzt steht rechts neben dem Lernstand, wenn beide sichtbar sind und es direkt darauf folgt; sonst über die ganze Breite
+  const nebeneinander =
+    !bearbeiten && d.dateien.length > 0 && !wahl.aus.includes("zuletzt") && !wahl.aus.includes("lernstand") && wahl.reihe.indexOf("zuletzt") === wahl.reihe.indexOf("lernstand") + 1;
+
   const [speiseplan, setSpeiseplan] = useState(false);
   const naechsteFrist = d.deadlines
     .filter((x) => !x.erledigt && !x.parent_deadline_id && new Date(x.faellig_am).getTime() > jetzt.getTime())
@@ -264,7 +281,8 @@ export function HubTisch({ d }: { d: TischDaten }) {
 
   return (
     <div className="tisch">
-      <div className="tisch-raster">
+      {bearbeiten ? <AnpassenLeiste wahl={wahl} setzen={hubSetzen} fertig={() => setBearbeiten(false)} /> : null}
+      <div className={`tisch-raster${!bearbeiten && wahl.aus.includes("tag") ? " ohne-tag" : ""}`}>
       <div className="tisch-haupt">
         <header className="tisch-kopf">
           <h1 className="tisch-satz">{hubSatz({ deadlines: d.deadlines, pruefungen: d.pruefungen, heute: heute?.ereignisse ?? [] }, jetzt)}</h1>
@@ -350,6 +368,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
           )}
         </section>
 
+        <Rahmen id="danach" {...r}>
         {danach.length ? (
           <section className="tisch-danach" aria-labelledby="tisch-danach-titel">
             <div className="tisch-abschnitt-kopf">
@@ -394,9 +413,10 @@ export function HubTisch({ d }: { d: TischDaten }) {
             ) : null}
           </section>
         ) : null}
-
+        </Rahmen>
       </div>
 
+      <Rahmen id="tag" {...r}>
       <aside className="tisch-tag" aria-labelledby="tisch-tag-titel">
         <div className="tisch-abschnitt-kopf">
           <h2 id="tisch-tag-titel" className="tisch-abschnitt">
@@ -473,8 +493,12 @@ export function HubTisch({ d }: { d: TischDaten }) {
           ) : null}
         </div>
       </aside>
+      </Rahmen>
       </div>
 
+      {/* 14 Tage, Lernstand, Zuletzt in der gewählten Reihenfolge (CSS order im gemeinsamen Raster) */}
+      <div className="tisch-unten">
+      <Rahmen id="tage" platz="breit" ordnung={wahl.reihe.indexOf("tage")} {...r}>
       <section className="tisch-tage" aria-labelledby="tisch-tage-titel">
         <div className="tisch-abschnitt-kopf links">
           <h2 id="tisch-tage-titel" className="tisch-abschnitt">
@@ -501,8 +525,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
         </ol>
         </div>
       </section>
+      </Rahmen>
 
-      <div className="tisch-unten">
+      <Rahmen id="lernstand" platz={nebeneinander ? "links" : "breit"} ordnung={wahl.reihe.indexOf("lernstand")} {...r}>
         <section className="tisch-lernstand" aria-labelledby="tisch-lernstand-titel">
           <h2 id="tisch-lernstand-titel" className="tisch-abschnitt">
             Lernstand je Prüfung
@@ -614,7 +639,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
             </p>
           ) : null}
         </section>
+      </Rahmen>
 
+      <Rahmen id="zuletzt" platz={nebeneinander ? "rechts" : "breit"} ordnung={wahl.reihe.indexOf("zuletzt")} {...r}>
         {d.dateien.length ? (
           <section className="tisch-zuletzt" aria-labelledby="tisch-zuletzt-titel">
             <h2 id="tisch-zuletzt-titel" className="tisch-abschnitt">
@@ -637,7 +664,15 @@ export function HubTisch({ d }: { d: TischDaten }) {
             </ul>
           </section>
         ) : null}
+      </Rahmen>
       </div>
+      {bearbeiten ? null : (
+        <p className="hub-anpassen-auf">
+          <button type="button" className="knopf leise klein" onClick={() => setBearbeiten(true)}>
+            Hub anpassen
+          </button>
+        </p>
+      )}
     </div>
   );
 }

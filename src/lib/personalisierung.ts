@@ -9,6 +9,7 @@
  */
 
 import { zustandLesen, type KlausurZustand } from "./klausurphase.ts";
+import { STANDARD_HUB, hubLesen, type HubWahl } from "./hub-abschnitte.ts";
 
 // ---------------------------------------------------------------------------
 // Design
@@ -53,9 +54,11 @@ export type Darstellung = {
   design_schalter: boolean;
   /** Klausurphase im Hub: angenommen bis zum Tag der letzten Klausur oder für eine erste Klausur abgelehnt (lib/klausurphase.ts) */
   klausurphase: KlausurZustand;
+  /** Hub anpassen: Abschnitte zeigen, ausblenden, verschieben (lib/hub-abschnitte.ts) */
+  hub: HubWahl;
 };
 
-export const STANDARD_DARSTELLUNG: Darstellung = { schrift: "normal", dichte: "normal", bewegung: "system", leiste: "auto", design_schalter: false, klausurphase: null };
+export const STANDARD_DARSTELLUNG: Darstellung = { schrift: "normal", dichte: "normal", bewegung: "system", leiste: "auto", design_schalter: false, klausurphase: null, hub: STANDARD_HUB };
 
 const WERTE = {
   schrift: ["normal", "gross"],
@@ -77,6 +80,7 @@ export function darstellungLesen(roh: unknown): Darstellung {
     leiste: wahl("leiste"),
     design_schalter: o.design_schalter === true,
     klausurphase: zustandLesen(o.klausurphase),
+    hub: hubLesen(o.hub),
   };
 }
 
