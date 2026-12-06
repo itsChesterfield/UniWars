@@ -44,3 +44,7 @@ Neue oder geänderte Skripte hier einchecken (eigener Commit auf diesem Branch, 
 - `a17_freude.py`: Bilderfolgen Aufgabe erledigt, Abgabe raus, Einplanen, Bestanden; `A17_UHR=2026-12-06T17:30 MODUS=leer` für den freien Abend; `THEMA`, `BREITE`, `PREFIX`.
 - `a17_anpassen.py`: Hub anpassen (Modus, Ausblenden, Umordnen, Fertig, Zurücksetzen) mit Rundgang im Modus.
 - `a17_uebergang.py`: Reiterwechsel bei 1440 und Wischen am Handy über CDP-Touch (390).
+
+## Aufgabe 17, Schritt 5b (6.12., abends)
+- Ersatz-Server: POST auf `pruefung`, `deadline`, `todo`, `note` gibt die Zeile zurück und merkt sie; DELETE mit `id=eq.` löscht neu angelegte Zeilen (Rückgängig).
+- `a17_palette.py`: Eingabe für alles (Eintritt, Erkannt, Anlegen, Satz mit Rückgängig, Fach fehlt, Termin, Aufgabe, Suche); `THEMA`, `BREITE`, `PREFIX`, `REDUZIERT=1`.

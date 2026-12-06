@@ -278,13 +278,17 @@ class H(BaseHTTPRequestHandler):
             except ValueError: pass
         if methode != "GET" and tabelle == "settings":
             return self.antwort(200, settings() if "pgrst.object" in (self.headers.get("Accept") or "") else [settings()])
-        if methode == "POST" and tabelle in ("pdf_markierung", "kk_stapel", "literatur_quelle", "datei"):
+        if methode == "POST" and tabelle in ("pdf_markierung", "kk_stapel", "literatur_quelle", "datei", "pruefung", "deadline", "todo", "note"):
             import uuid
             try: neu = json.loads(self.koerper or b"{}")
             except ValueError: neu = {}
             zeile = {"id": str(uuid.uuid4()), "notiz": None, "user_id": UID, "erstellt_am": "2026-12-01T12:00:00Z", **(neu if isinstance(neu, dict) else neu[0])}
             Z.setdefault("neu", {}).setdefault(tabelle, []).append(zeile)
             return self.antwort(201, zeile if "pgrst.object" in (self.headers.get("Accept") or "") else [zeile])
+        # Löschen neu angelegter Zeilen (Rückgängig nach der Eingabe für alles)
+        if methode == "DELETE" and "id" in q:
+            weg = q["id"][0].removeprefix("eq.")
+            Z.setdefault("neu", {})[tabelle] = [z for z in Z["neu"].get(tabelle, []) if z.get("id") != weg]
         # Ändern merkt sich der Ersatz für todo, pruefung, deadline (Hub: Einplanen, Ergebnis, Abhaken); /__modus setzt zurück
         if methode == "PATCH" and tabelle in ("todo", "pruefung", "deadline") and "id" in q:
             try: neu = json.loads(self.koerper or b"{}")
