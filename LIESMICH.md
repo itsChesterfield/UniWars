@@ -32,3 +32,9 @@ Neue oder geänderte Skripte hier einchecken (eigener Commit auf diesem Branch, 
 - `a16_kilook.py [seiten]`: KI-Look-Messung je Seite (beide Designs, 1440, dazu Hub am Handy): Pillen, Lichtschein (ohne reine Ringe), Mono, Riesenzahlen ab 64 px, Unschärfe, Großbuchstaben, runde Symbolenden. Letzte Zeile `SUMME`. Ziel nach 16e: alles außer `ring` 0.
 - Ergebnisse in `messung/`: `vorher.txt` (main 488fb86: pille 425, mono 382, riese 42, unschaerfe 48, rund 1440), `nach-16a.txt`, `nach-16b.txt` (alles 0 außer riese 42), `nach-16c.txt` (riese 34), `nach-16e-kopf.txt` (alles 0).
 - `a16_leiste.py`: Seitenleiste schmal (1100), ausgeklappt (1440), Handy-Leiste (390), beide Designs, nur sichtbarer Ausschnitt; Bilder in `bilder/a16/`.
+
+## Aufgabe 17 Modernes Design (6.12.)
+- `einrichten.sh` kopiert jetzt auch `pruefung/messung` (vorher brach `cp` ohne `-r` ab).
+- Schrift-Ersatz kennt Atkinson Hyperlegible Next und Mono (`@fontsource-variable/atkinson-hyperlegible-*`).
+- `a16_kilook.py`: Mono zählt nicht bei tickenden Zahlen (nur Ziffern und Doppelpunkt); neu `trenn` (Trennlinien zwischen Listenzeilen, Achsen ausgenommen) und `text3ebene` (Text 3 auf Menü, Palette, Popover, Dialog, Lernkarte). Ziel überall 0.
+- `messung/a17-1a.txt`: nach Token-PR alles 0 außer `trenn=83` (Hub-Spalte, Fachzeilen, Einstellungen, Listen; Abbau in Hub-PR und 16e-Rest).

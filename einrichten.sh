@@ -4,7 +4,7 @@
 set -e
 WZ=$(cd "$(dirname "$0")" && pwd)
 mkdir -p /home/claude/pruefung/bilder /home/claude/ext
-cp "$WZ"/pruefung/* /home/claude/pruefung/
+cp -r "$WZ"/pruefung/* /home/claude/pruefung/
 cp -r "$WZ"/ext/fonts "$WZ"/ext/axe /home/claude/ext/
 (cd /home/claude/ext/fonts && npm ci --silent) && (cd /home/claude/ext/axe && npm ci --silent)
 python3 -c "import playwright" 2>/dev/null || pip install -q --break-system-packages playwright

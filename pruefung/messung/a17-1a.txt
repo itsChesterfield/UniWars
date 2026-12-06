@@ -1,0 +1,48 @@
+DUNKEL 1440 /                                pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=3 text3ebene=0  {"trenn": ["LI", "tisch-spalte", "tisch-spalte"]}
+DUNKEL 1440 /termine                         pille=0 schein=0 ring=3 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /aufgaben                        pille=0 schein=0 ring=7 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=5 text3ebene=0  {"trenn": ["entry-row entry-row-mit-unteraufgaben  e", "entry-row entry-row-mit-unteraufgaben  e", "entry-row entry-row-mit-unteraufgaben  e", "entry-row entry-row-mit-unteraufgaben"]}
+DUNKEL 1440 /noten                           pille=0 schein=0 ring=7 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=2 text3ebene=0  {"trenn": ["entry-row fach-zeile", "entry-row fach-zeile"]}
+DUNKEL 1440 /fortschritt                     pille=0 schein=0 ring=3 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=1 text3ebene=0  {"trenn": ["entry-row fach-zeile"]}
+DUNKEL 1440 /faecher                         pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=2 text3ebene=0  {"trenn": ["entry-row fach-zeile", "entry-row fach-zeile"]}
+DUNKEL 1440 /work-station                    pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=1 text3ebene=0  {"trenn": ["entry-row fach-zeile"]}
+DUNKEL 1440 /karteikarten                    pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /notizen                         pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /pdf-reader                      pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=3 text3ebene=0  {"trenn": ["pdf-ordner-kachel ", "pdf-ordner-kachel ", "pdf-ordner-kachel "]}
+DUNKEL 1440 /lernraum                        pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=3 text3ebene=0  {"trenn": ["lr-raum", "lr-raum", "lr-raum"]}
+DUNKEL 1440 /dateiablage                     pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=1 text3ebene=0  {"trenn": ["TH"]}
+DUNKEL 1440 /literaturverwaltung             pille=0 schein=0 ring=4 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /transkription                   pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=2 text3ebene=0  {"trenn": ["LI", "LI"]}
+DUNKEL 1440 /chat                            pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /textverarbeitung                pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /tabellen                        pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /praesentationen                 pille=0 schein=0 ring=5 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /mindmap                         pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /whiteboard                      pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+DUNKEL 1440 /einstellungen                   pille=0 schein=0 ring=11 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=9 text3ebene=0  {"trenn": ["einst-abschnitt", "einst-abschnitt", "einst-abschnitt", "einst-zeile"]}
+DUNKEL 1440 /einstellungen/personalisierung  pille=0 schein=0 ring=10 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=6 text3ebene=0  {"trenn": ["p-sek", "p-sek", "p-sek", "p-zeile"]}
+DUNKEL 390 /                                pille=0 schein=0 ring=1 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=3 text3ebene=0  {"trenn": ["LI", "tisch-spalte", "tisch-spalte"]}
+HELL   1440 /                                pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=3 text3ebene=0  {"trenn": ["LI", "tisch-spalte", "tisch-spalte"]}
+HELL   1440 /termine                         pille=0 schein=0 ring=3 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /aufgaben                        pille=0 schein=0 ring=7 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=5 text3ebene=0  {"trenn": ["entry-row entry-row-mit-unteraufgaben  e", "entry-row entry-row-mit-unteraufgaben  e", "entry-row entry-row-mit-unteraufgaben  e", "entry-row entry-row-mit-unteraufgaben"]}
+HELL   1440 /noten                           pille=0 schein=0 ring=7 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=2 text3ebene=0  {"trenn": ["entry-row fach-zeile", "entry-row fach-zeile"]}
+HELL   1440 /fortschritt                     pille=0 schein=0 ring=3 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=1 text3ebene=0  {"trenn": ["entry-row fach-zeile"]}
+HELL   1440 /faecher                         pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=2 text3ebene=0  {"trenn": ["entry-row fach-zeile", "entry-row fach-zeile"]}
+HELL   1440 /work-station                    pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=1 text3ebene=0  {"trenn": ["entry-row fach-zeile"]}
+HELL   1440 /karteikarten                    pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=1 text3ebene=0  {"trenn": ["entry-row fach-zeile"]}
+HELL   1440 /notizen                         pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /pdf-reader                      pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=3 text3ebene=0  {"trenn": ["pdf-ordner-kachel ", "pdf-ordner-kachel ", "pdf-ordner-kachel "]}
+HELL   1440 /lernraum                        pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=3 text3ebene=0  {"trenn": ["lr-raum", "lr-raum", "lr-raum"]}
+HELL   1440 /dateiablage                     pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=1 text3ebene=0  {"trenn": ["TH"]}
+HELL   1440 /literaturverwaltung             pille=0 schein=0 ring=4 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /transkription                   pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=2 text3ebene=0  {"trenn": ["LI", "LI"]}
+HELL   1440 /chat                            pille=0 schein=0 ring=6 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /textverarbeitung                pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /tabellen                        pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /praesentationen                 pille=0 schein=0 ring=5 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /mindmap                         pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /whiteboard                      pille=0 schein=0 ring=2 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=0 text3ebene=0  {}
+HELL   1440 /einstellungen                   pille=0 schein=0 ring=11 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=9 text3ebene=0  {"trenn": ["einst-abschnitt", "einst-abschnitt", "einst-abschnitt", "einst-zeile"]}
+HELL   1440 /einstellungen/personalisierung  pille=0 schein=0 ring=10 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=6 text3ebene=0  {"trenn": ["p-sek", "p-sek", "p-sek", "p-zeile"]}
+HELL   390 /                                pille=0 schein=0 ring=1 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=3 text3ebene=0  {"trenn": ["LI", "tisch-spalte", "tisch-spalte"]}
+SUMME pille=0 schein=0 ring=194 mono=0 riese=0 unschaerfe=0 gross=0 rund=0 trenn=83 text3ebene=0
+fertig
