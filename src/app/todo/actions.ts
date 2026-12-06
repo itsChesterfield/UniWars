@@ -116,3 +116,12 @@ export async function deleteTodo(id: string) {
   revalidatePath("/");
   await kalenderAbgleichAnstossen(supabase);
 }
+
+/** Einplanen im Hub: setzt nur die Fälligkeit (Uhrzeit in der freien Lücke); Rückgängig gibt den alten Wert zurück */
+export async function todoEinplanen(id: string, faelligAm: string | null) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("todo").update({ faellig_am: faelligAm }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+  await kalenderAbgleichAnstossen(supabase);
+}
