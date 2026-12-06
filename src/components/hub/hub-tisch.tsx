@@ -1,12 +1,12 @@
 "use client";
 
+import type { HubDaten } from "@/components/hub/hub-daten";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { toggleDeadlineErledigt } from "@/app/deadline/actions";
 import { pruefungErgebnis } from "@/app/pruefung/actions";
 import { todoEinplanen } from "@/app/todo/actions";
-import type { BuehneDaten } from "@/components/hub/hub-buehne";
 import { AbhakListe } from "@/components/hub/freude";
 import { AnpassenLeiste, Rahmen, useUmordnen } from "@/components/hub/hub-anpassen";
 import { meldung } from "@/components/meldung";
@@ -31,6 +31,12 @@ const ohne = <T,>(o: Record<string, T>, k: string) => {
   const n = { ...o };
   delete n[k];
   return n;
+};
+
+/** Hub-Daten plus Notenschnitt und zuletzt geänderte Dateien (früher in `hub-buehne.tsx`). */
+export type BuehneDaten = HubDaten & {
+  notenschnitt: number | null;
+  dateien: { id: string; name: string; mime_typ: string; geaendert_am: string; fach_id: string | null }[];
 };
 
 export type TischDaten = BuehneDaten & {
