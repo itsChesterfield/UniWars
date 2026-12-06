@@ -21501,9 +21501,14 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 
 .tisch-abschnitt-kopf {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
+}
+
+.tisch-abschnitt-kopf > h2 {
+  white-space: nowrap;
 }
 
 .tisch-abschnitt-kopf .tisch-meta {
@@ -21511,82 +21516,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   font-size: var(--text-meta);
 }
 
-.tisch-offen {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: var(--space-5);
-}
-
-.tisch-datei {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.tisch-datei:hover .tisch-datei-name {
-  text-decoration: underline;
-}
-
 /* Vorschau ohne echtes Bild (Rückfall): Seite mit Zeilen, Notiz, Wellenform */
-.tisch-vorschau {
-  display: flex;
-  align-items: flex-start;
-  height: 132px;
-  padding: var(--space-4);
-  border-radius: var(--radius-l);
-  background: var(--flaeche-2);
-  box-shadow: inset 0 0 0 1px var(--linie);
-  box-sizing: border-box;
-}
-
-.tisch-vorschau.pdf {
-  background: var(--papier);
-}
-
-.tisch-vorschau.pdf > i,
-.tisch-vorschau.text > i {
-  width: 80%;
-  height: 4px;
-  background: var(--linie-2);
-  box-shadow:
-    0 12px 0 var(--linie-2),
-    0 24px 0 var(--linie-2),
-    0 36px 0 var(--linie-2);
-}
-
-.tisch-vorschau.pdf > i {
-  background: var(--papier-linie);
-  box-shadow:
-    0 12px 0 var(--papier-linie),
-    0 24px 0 var(--papier-linie),
-    0 36px 0 var(--papier-linie);
-}
-
-.tisch-vorschau.audio {
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-}
-
-.tisch-vorschau.audio > i {
-  width: 3px;
-  height: calc(var(--h) * 1px);
-  background: var(--text-3);
-}
-
-.tisch-datei-name {
-  margin-top: var(--space-2);
-  font-size: var(--text-lesen);
-  overflow-wrap: anywhere;
-}
-
-.tisch-datei .tisch-meta {
-  margin-top: 2px;
-  font-size: var(--text-sm);
-}
-
 /* Danach heute: höchstens drei Zeilen, getrennt über Abstand, keine Linien */
 .tisch-danach {
   margin-top: var(--space-9);
@@ -21652,10 +21582,6 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   font-size: var(--text-meta);
 }
 
-.tisch-pruefungen {
-  margin-top: var(--space-12);
-}
-
 .tisch-abschnitt {
   margin: 0 0 var(--space-4);
   font-size: var(--text-xl);
@@ -21665,84 +21591,6 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 .tisch-leise {
   font-weight: 400;
   color: var(--text-3);
-}
-
-.tisch-zeitleiste {
-  position: relative;
-  height: 34px;
-  margin-bottom: var(--space-2);
-}
-
-.tisch-zeitleiste::before {
-  content: "";
-  position: absolute;
-  inset: 10px 0 auto;
-  height: 1px;
-  background: var(--linie-2);
-}
-
-.tisch-zeitleiste::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 4px;
-  width: 2px;
-  height: 13px;
-  background: var(--akzent);
-}
-
-.tisch-zeitleiste-heute {
-  position: absolute;
-  left: 0;
-  top: 20px;
-  font-size: var(--text-xs);
-  color: var(--akzent-text);
-}
-
-.tisch-zeitleiste .fach-quadrat.gross {
-  position: absolute;
-  top: 5px;
-  left: calc(var(--lage) * (100% - 11px));
-  width: 11px;
-  height: 11px;
-}
-
-.tisch-spalten {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-8);
-  margin-top: var(--space-3);
-}
-
-.tisch-spalte {
-  padding-top: var(--space-4);
-  border-top: 2px solid var(--c);
-}
-
-.tisch-spalte-titel {
-  margin: 0;
-  font-size: var(--text-lead);
-  font-weight: 500;
-}
-
-.tisch-spalte .tisch-meta {
-  font-size: var(--text-sm);
-}
-
-.tisch-felder {
-  display: flex;
-  gap: 3px;
-  margin: var(--space-3) 0 0;
-}
-
-.tisch-felder > i {
-  width: 10px;
-  height: 10px;
-  background: var(--linie-2);
-}
-
-.tisch-felder > i.an {
-  background: var(--text);
 }
 
 .tisch-link {
@@ -21761,6 +21609,168 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 }
 
 /* Dein Tag: rechts hinter einer Trennlinie, keine Karte */
+/* Nächste 14 Tage: eine Achse, Wochenenden halb so breit, Fach als Quadrat (Entwurf 6.12.) */
+.tisch-tage {
+  padding: 0 var(--space-10);
+  margin-top: var(--space-6);
+}
+
+.tisch-abschnitt-kopf.links {
+  justify-content: flex-start;
+}
+
+.tisch-tage-rollen {
+  overflow-x: auto;
+}
+
+.tisch-tage-achse {
+  display: grid;
+  min-width: 880px;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  background: linear-gradient(var(--rand), var(--rand)) 0 25px / 100% 1px no-repeat;
+}
+
+.tisch-tage-achse > li {
+  min-width: 0;
+  padding-right: var(--space-2);
+}
+
+.tisch-tage-tag {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  font-size: var(--text-klein);
+  color: var(--text-2);
+}
+
+.tisch-tage-achse > li.we .tisch-tage-tag {
+  color: var(--text-3);
+}
+
+.tisch-tage-ein {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  width: 100%;
+  min-height: var(--space-6);
+  margin-top: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-meta);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tisch-tage-titel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tisch-tage-titel > .fach-quadrat {
+  margin-top: var(--space-1);
+}
+
+/* lange Titel: höchstens zwei Zeilen, ganz im Tooltip */
+.tisch-tage-titel > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  hyphens: auto;
+}
+
+.tisch-tage-ein.pruefung .tisch-tage-titel {
+  font-weight: 600;
+}
+
+.tisch-tage-ein .tisch-meta {
+  margin: 0 0 0 var(--space-4);
+  font-size: var(--text-klein);
+}
+
+/* Lernstand und Zuletzt nebeneinander, getrennt durch Abstand */
+.tisch-unten {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 56px;
+  align-items: start;
+  padding: var(--space-16) var(--space-10) var(--space-12);
+}
+
+.tisch-lernstand ul,
+.tisch-zuletzt ul {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tisch-lz {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto;
+  gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-3) 0;
+}
+
+.tisch-lz-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-liste);
+  font-weight: 500;
+}
+
+.tisch-lz .tisch-meta {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.tisch-balken {
+  display: block;
+  height: 4px;
+  background: var(--rand-hover);
+}
+
+.tisch-balken > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--c);
+  transform: scaleX(var(--anteil));
+  transform-origin: left;
+}
+
+.tisch-lz-leer {
+  margin-top: var(--space-2);
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.tisch-zuletzt li + li {
+  margin-top: var(--space-4);
+}
+
+.tisch-zuletzt a {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tisch-zuletzt .tisch-meta {
+  margin: 0;
+  font-size: var(--text-meta);
+}
+
 /* Dein Tag: rechts, ohne Trennlinie (Struktur spüren, nicht sehen) */
 .tisch-tag {
   min-width: 0;
@@ -21926,6 +21936,12 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
     padding: var(--space-8) var(--space-4) var(--space-8);
   }
 
+  .tisch-tage,
+  .tisch-unten {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
   .tisch-satz {
     font-size: var(--text-2xl);
   }
@@ -21938,9 +21954,13 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
     font-size: var(--text-xl);
   }
 
-  .tisch-spalten {
+  .tisch-unten {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
+  }
+
+  .tisch-lz {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
   }
 
   .tisch-fortschritt {

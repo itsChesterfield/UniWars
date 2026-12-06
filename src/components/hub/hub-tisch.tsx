@@ -8,10 +8,10 @@ import type { BuehneDaten } from "@/components/hub/hub-buehne";
 import { meldung } from "@/components/meldung";
 import { SCHNELL_ERFASSEN } from "@/components/quick-add";
 import { fehlerMelden } from "@/lib/analytics";
-import { alsNaechstes, wannKurz, woche } from "@/lib/hub-buehne";
+import { alsNaechstes, dateiTyp, kuerzen, wannKurz, woche, zuletztText } from "@/lib/hub-buehne";
 import { fachFarbe } from "@/lib/fach-farben";
 import {
-  fachKuerzel, hubSatz, jetztDran, jetztStunde, kartenMinuten, mensaZeile, minutenWort, naechsterTermin, planFenster, pruefungsLeiste, restZeit, sitztJeFach, tagesplan, uhrText, wochenRueckblick,
+  fachKuerzel, hubSatz, jetztDran, jetztStunde, kartenMinuten, mensaZeile, minutenWort, mitDosis, naechsterTermin, planFenster, pruefungsLeiste, restZeit, sitztJeFach, tagesplan, uhrText, vierzehnTage, wochenRueckblick,
 } from "@/lib/hub-tisch";
 import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
 import { darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
@@ -79,7 +79,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
 
   const j = jetztDran({ deadlines: d.deadlines, pruefungen: d.pruefungen, karten: kartenJeFach }, jetzt);
   const jFach = j ? fach(j.fachId) : undefined;
-  const pruef = pruefungsLeiste({ pruefungen: d.pruefungen, sitzt: sitztJeFach(d.kartenStand), karten: kartenJeFach, fachName }, jetzt);
+  const sitzt = sitztJeFach(d.kartenStand);
+  const lernstand = mitDosis(pruefungsLeiste({ pruefungen: d.pruefungen, sitzt, karten: kartenJeFach, fachName }, jetzt).spalten, sitzt);
+  const vierzehn = vierzehnTage(d, jetzt);
 
   // Voller Tag: weitere Fristen heute stehen statt „Dazu offen“ unter Jetzt dran
   // Teile von „Jetzt dran“ stehen schon in dessen Fortschritt, darum hier nicht noch einmal
@@ -97,6 +99,8 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const linie = stunde !== null && stunde >= fenster.von && stunde <= fenster.bis ? stunde : null;
   const luecke = plan.find((b) => b.art === "luecke");
   const mensa = mensaZeile(plan, d.mensa ?? null, tag.heute ? jetzt : null);
+  // Mensa gewählt, aber kein Speiseplan geladen: mittags ein leiser Fehler mit „Erneut versuchen“ (Zustand Fehler, Entwurf 6.12.)
+  const mensaFehler = Boolean(d.mensaGewaehlt && !d.mensa && stunde !== null && stunde >= 11 && stunde < 14);
   // Wochenrückblick nur sonntags und montags (Entwurf 6.12.), sonst eigene Ansicht
   const rueckblickTag = ["So", "Mo"].includes(tag.kurz);
   const unterzeile = naechsterTermin(heute?.ereignisse ?? [], jetzt);
@@ -234,51 +238,6 @@ export function HubTisch({ d }: { d: TischDaten }) {
           </section>
         ) : null}
 
-        {pruef.spalten.length ? (
-          <section className="tisch-pruefungen" aria-labelledby="tisch-pruef-titel">
-            <h2 id="tisch-pruef-titel" className="tisch-abschnitt">
-              Prüfungen <span className="tisch-leise">bis {pruef.bis}</span>
-            </h2>
-            <div className="tisch-zeitleiste" aria-hidden="true">
-              <span className="tisch-zeitleiste-heute">heute</span>
-              {pruef.spalten.map((s) => (
-                <span key={s.id} className="fach-quadrat gross" style={{ "--c": fachFarbe(fach(s.fachId)?.farbe) ?? "var(--text-3)", "--lage": s.lage } as CSSProperties} />
-              ))}
-            </div>
-            <div className="tisch-spalten">
-              {pruef.spalten.map((s) => (
-                <div key={s.id} className="tisch-spalte" style={{ "--c": fachFarbe(fach(s.fachId)?.farbe) ?? "var(--rand-hover)" } as CSSProperties}>
-                  <p className="tisch-spalte-titel">{s.titel}</p>
-                  <p className="tisch-meta">{s.wann}</p>
-                  <span className="tisch-felder" role="img" aria-label={`Bereitschaft ${s.felder} von 10`}>
-                    {Array.from({ length: 10 }, (_, i) => (
-                      <i key={i} className={i < s.felder ? "an" : undefined} />
-                    ))}
-                  </span>
-                  <p className="tisch-meta">{s.sitzt}</p>
-                  {s.faellig ? (
-                    <Link className="tisch-link" href={s.fachId ? `/karteikarten/lernen?fachId=${s.fachId}` : "/karteikarten"}>
-                      {s.faellig === 1 ? "1 Karte fällig" : `${s.faellig} Karten fällig`}
-                    </Link>
-                  ) : (
-                    <span className="tisch-meta">nichts fällig</span>
-                  )}
-                </div>
-              ))}
-            </div>
-            {klausurVorschlag && cluster ? (
-              <p className="tisch-klausur">
-                Ab jetzt kann der Hub in die Klausurphase wechseln.{" "}
-                <button type="button" className="knopf leise klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { bis: cluster.bis } })}>
-                  Klausurphase starten
-                </button>{" "}
-                <button type="button" className="knopf leise klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { abgelehnt: cluster.erste.id } })}>
-                  Nicht jetzt
-                </button>
-              </p>
-            ) : null}
-          </section>
-        ) : null}
       </div>
 
       <aside className="tisch-tag" aria-labelledby="tisch-tag-titel">
@@ -320,6 +279,14 @@ export function HubTisch({ d }: { d: TischDaten }) {
               </button>
             </p>
           ) : null}
+          {mensaFehler && stunde !== null ? (
+            <p className="tisch-vorschlag" role="status" style={{ "--von": Math.max(11, stunde) - fenster.von } as CSSProperties}>
+              Speiseplan gerade nicht erreichbar.
+              <button type="button" className="tisch-link" onClick={() => router.refresh()}>
+                Erneut versuchen
+              </button>
+            </p>
+          ) : null}
           {mensa && speiseplan && d.mensa ? (
             <div id="tisch-speiseplan" className="tisch-speiseplan ebene" role="dialog" aria-label={`Speiseplan ${d.mensa.mensa}`} style={{ "--von": mensa.von - fenster.von + 0.5 } as CSSProperties}>
               <ul>
@@ -339,6 +306,114 @@ export function HubTisch({ d }: { d: TischDaten }) {
           ) : null}
         </div>
       </aside>
+      </div>
+
+      <section className="tisch-tage" aria-labelledby="tisch-tage-titel">
+        <div className="tisch-abschnitt-kopf links">
+          <h2 id="tisch-tage-titel" className="tisch-abschnitt">
+            Nächste 14 Tage
+          </h2>
+          <p className="tisch-meta">{vierzehn.satz}</p>
+        </div>
+        <div className="tisch-tage-rollen">
+        <ol className="tisch-tage-achse" style={{ gridTemplateColumns: vierzehn.tage.map((t) => (t.wochenende ? "minmax(0, 0.5fr)" : "minmax(0, 1fr)")).join(" ") }}>
+          {vierzehn.tage.map((t) => (
+            <li key={t.datum} className={t.wochenende ? "we" : undefined}>
+              <p className="tisch-tage-tag">{t.kurz}</p>
+              {t.eintraege.map((e) => (
+                <button key={e.id} type="button" className={`tisch-tage-ein${e.pruefung ? " pruefung" : ""}`} title={e.titel} onClick={() => oeffne(e.pruefung ? "pruefung" : "deadline", e.id)}>
+                  <span className="tisch-tage-titel">
+                    <span className="fach-quadrat" style={{ "--c": fachFarbe(fach(e.fachId)?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden="true" />
+                    <span>{e.titel}</span>
+                  </span>
+                  <span className="tisch-meta">{e.zeit}</span>
+                </button>
+              ))}
+            </li>
+          ))}
+        </ol>
+        </div>
+      </section>
+
+      <div className="tisch-unten">
+        <section className="tisch-lernstand" aria-labelledby="tisch-lernstand-titel">
+          <h2 id="tisch-lernstand-titel" className="tisch-abschnitt">
+            Lernstand je Prüfung
+          </h2>
+          {lernstand.length ? (
+            <ul>
+              {lernstand.map((s) =>
+                s.dosis ? (
+                  <li key={s.id} className="tisch-lz">
+                    <div>
+                      <p className="tisch-lz-name">
+                        <Kuerzel name={s.titel} farbe={fach(s.fachId)?.farbe} />
+                        {s.titel}
+                      </p>
+                      <p className="tisch-meta">Klausur {s.wann}</p>
+                    </div>
+                    <div>
+                      <span className="tisch-balken" style={{ "--c": fachFarbe(fach(s.fachId)?.farbe) ?? "var(--text)", "--anteil": s.anteil } as CSSProperties} role="img" aria-label={`${Math.round(s.anteil * 100)} Prozent sitzen`}>
+                        <i />
+                      </span>
+                      <p className="tisch-meta">{s.dosis}</p>
+                    </div>
+                    {s.faellig ? (
+                      <Link className="knopf neben" href={s.fachId ? `/karteikarten/lernen?fachId=${s.fachId}` : "/karteikarten/lernen"}>
+                        Lernrunde starten
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+                  </li>
+                ) : (
+                  <li key={s.id} className="tisch-lz-leer">
+                    {s.titel}, Klausur {s.wann}: noch keine Karten.{" "}
+                    <Link className="tisch-link" href="/karteikarten">
+                      Karten anlegen
+                    </Link>
+                  </li>
+                ),
+              )}
+            </ul>
+          ) : (
+            <p className="tisch-meta">Keine Prüfung eingetragen.</p>
+          )}
+          {klausurVorschlag && cluster ? (
+            <p className="tisch-klausur">
+              Ab jetzt kann der Hub in die Klausurphase wechseln.{" "}
+              <button type="button" className="knopf leise klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { bis: cluster.bis } })}>
+                Klausurphase starten
+              </button>{" "}
+              <button type="button" className="knopf leise klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { abgelehnt: cluster.erste.id } })}>
+                Nicht jetzt
+              </button>
+            </p>
+          ) : null}
+        </section>
+
+        {d.dateien.length ? (
+          <section className="tisch-zuletzt" aria-labelledby="tisch-zuletzt-titel">
+            <h2 id="tisch-zuletzt-titel" className="tisch-abschnitt">
+              Zuletzt geöffnet
+            </h2>
+            <ul>
+              {d.dateien.slice(0, 3).map((f) => {
+                const typ = dateiTyp(f.mime_typ, f.name);
+                return (
+                  <li key={f.id}>
+                    <Link href={typ === "PDF" ? `/pdf-reader/${f.id}` : "/dateiablage"}>
+                      <span className="tisch-zuletzt-name">{kuerzen(f.name.replace(/\.[^.]+$/, ""), 48)}</span>
+                      <span className="tisch-meta">
+                        {typ}, {zuletztText(f.geaendert_am, jetzt)}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </div>
   );
