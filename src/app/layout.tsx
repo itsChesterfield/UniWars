@@ -43,18 +43,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="de"
-      data-erscheinen="kaesten"
       suppressHydrationWarning
       className={`${schrift.variable} ${tickend.variable}`}
     >
       <body>
-        {/* Vor dem ersten Zeichnen: zweiter Hub der geteilten Ansicht ohne Sidebar, eingeklappte Sidebar.
-            data-erscheinen="kaesten": nach dem Neuladen kommen die Kästen nacheinander (nur CSS), danach nie wieder. */}
+        {/* Vor dem ersten Zeichnen: zweiter Hub der geteilten Ansicht ohne Sidebar, eingeklappte Sidebar. */}
         <Script id="geteilte-ansicht" strategy="beforeInteractive">
           {`if (window.name === ${JSON.stringify(FRAME_NAME)}) document.documentElement.setAttribute("data-eingebettet", "");
 try { if (localStorage.getItem("uniwars-sidebar-eingeklappt") === "1") document.documentElement.setAttribute("data-sidebar-eingeklappt", ""); } catch (e) {}
-${grundtonSkript}
-setTimeout(function () { if (document.documentElement.getAttribute("data-erscheinen") === "kaesten") document.documentElement.removeAttribute("data-erscheinen"); }, 900);`}
+${grundtonSkript}`}
         </Script>
         {children}
         <AnalyticsBanner />
