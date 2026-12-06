@@ -7,6 +7,6 @@ def lauf(wo, f):
     r = subprocess.run(["node", SL, "--scope", "app", "--genre", "modern-minimal", "--json", f], cwd=wo, capture_output=True, text=True)
     return collections.Counter((x["grade"], x["gate"], x["evidence"]) for x in json.loads(r.stdout)["findings"])
 for f in sys.argv[1:]:
-    a, b = lauf(BASIS, f), lauf("/home/claude/uniwars", f)
+    a, b = lauf(BASIS, f), lauf(os.environ.get("ZWEIG","/home/claude/uniwars"), f)
     for k in sorted((b - a).keys()): print("NEU ", f, (b-a)[k], k)
     for k in sorted((a - b).keys()): print("WEG ", f, (a-b)[k], k)
