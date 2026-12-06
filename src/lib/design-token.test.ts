@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { FACH_TOENE, fachFarbe, fachTon, naechsteFarbe } from "./fach-farben.ts";
 
 /**
  * Kontrastprüfung je Fläche (DESIGN.md Abschnitt 2): rechnet die Token aus globals.css nach WCAG 2.
@@ -70,7 +71,7 @@ const neutral = block('[data-theme="nacht"][data-scheme="neutral"] {');
 DESIGNS.push(["Sternenhimmel neutral", { ...DESIGNS[0][1], ...neutral }]);
 
 const FLAECHEN = ["rahmen", "flaeche", "karte", "flaeche-hover", "ebene"];
-const FAECHER = ["farn", "himbeere", "stahl", "moos", "stein", "kobalt", "flieder", "magenta"].map((n) => `fach-${n}`);
+const FAECHER = FACH_TOENE.map((t) => `fach-${t.name}`);
 
 for (const [name, t] of DESIGNS) {
   const grund = (f: string) => farbe(t[f], t).rgb;
@@ -113,4 +114,18 @@ test("System dunkel gleicht Sternenhimmel", () => {
   const nacht = block('\n[data-theme="nacht"] {');
   const system = block('@media (prefers-color-scheme: dark) {\n  [data-theme="system"] {');
   assert.deepEqual(system, nacht);
+});
+
+test("Fachfarben: Standardvergabe und Zuordnung alter Farben", () => {
+  assert.equal(naechsteFarbe([]), "#76CF8A");
+  assert.equal(naechsteFarbe([{ farbe: "#76cf8a" }]), "#E57693");
+  assert.equal(fachTon("#E57693"), "himbeere");
+  assert.equal(fachFarbe("#76CF8A"), "var(--fach-farn)");
+  // alte Palette vor Aufgabe 17
+  assert.equal(fachTon("#4C9A6B"), "farn");
+  assert.equal(fachTon("#3E6FB0"), "kobalt");
+  assert.equal(fachTon("#C0568A"), "magenta");
+  assert.equal(fachTon("#8A8A8A"), "stein");
+  assert.equal(fachTon(null), null);
+  assert.equal(fachTon("rot"), null);
 });
