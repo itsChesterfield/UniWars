@@ -100,8 +100,8 @@ export function DesignRahmen({
       if (gesetzt[a]) html.setAttribute(a, gesetzt[a]);
       else html.removeAttribute(a);
     }
-    // Installierte App: Statusleiste in der Farbe des Grunds; die Offline-Seite übernimmt das zuletzt gewählte Design
-    const grund = getComputedStyle(document.querySelector(".dashboard") ?? html).getPropertyValue("--grund").trim();
+    // Installierte App: Statusleiste in der Farbe des Rahmens; die Offline-Seite übernimmt das zuletzt gewählte Design
+    const grund = getComputedStyle(document.querySelector(".dashboard") ?? html).getPropertyValue("--rahmen").trim();
     if (grund) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", grund));
     try {
       if (gesetzt["data-theme"]) localStorage.setItem("universe-design", gesetzt["data-theme"]);

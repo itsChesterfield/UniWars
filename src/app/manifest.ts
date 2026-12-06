@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 /**
  * Installierbare App (Didi, 20.11.): Symbol im Design Sternenhimmel. Farben stehen hier als feste Werte,
- * weil das Manifest keine CSS-Variablen kennt; sie entsprechen `--grund` im Design Sternenhimmel (DESIGN.md Abschnitt 2).
+ * weil das Manifest keine CSS-Variablen kennt; sie entsprechen `--rahmen` im Design Sternenhimmel (DESIGN.md Abschnitt 2).
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
-    background_color: "#0f1422",
-    theme_color: "#0f1422",
+    background_color: "#0a0907",
+    theme_color: "#0a0907",
     icons: [
       { src: "/app/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/app/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

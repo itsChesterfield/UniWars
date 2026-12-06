@@ -187,8 +187,8 @@ const hexHell = (hex: string) => {
  * Der Schleier hat die Farbe `--bild-schleier` (in beiden Designs der Grund).
  */
 export const SCHLEIER_FARBEN = {
-  DUNKEL: { text: "#b7bcc6", schleier: "#0f1422" },
-  HELL: { text: "#454b56", schleier: "#ffffff" },
+  DUNKEL: { text: "#a6a49f", schleier: "#0a0907" },
+  HELL: { text: "#55575c", schleier: "#ffffff" },
 } as const;
 
 /** Untergrenze, damit ein Bild nie ganz ungedämpft hinter der Oberfläche steht */

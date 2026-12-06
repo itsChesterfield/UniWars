@@ -1,8 +1,8 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full */
 /* ==========================================================================
-   Design B3 – Token (DESIGN.md Abschnitt 2 und 3)
-   Komponenten nutzen nur Token. Die alten Namen (--card, --muted …) zeigen
-   unten auf die neuen, bis die Bereiche einzeln umgestellt sind.
+   Token (DESIGN.md Abschnitt 2, 3, 7). Namen nach Aufgabe, nicht nach Aussehen.
+   Komponenten nutzen nur Token. Die alten Namen (--grund, --akzent, --card …)
+   zeigen unten auf die neuen, bis die Bereiche einzeln umgestellt sind.
    ========================================================================== */
 :root {
   /* Whiteboard-Papier: in beiden Designs hell (Entscheidung Didi), deshalb ohne Design-Umschaltung */
@@ -10,13 +10,13 @@
   --papier-text: #2a2318;
   --papier-text-2: #5c544a;
   /* Abgedunkelter Hintergrund hinter Dialogen */
-  --abdunkeln: rgb(20 16 10 / 0.4);
+  --abdunkeln: rgb(10 9 7 / 0.5);
   --papier-linie: rgba(42, 35, 24, 0.16);
   --papier-akzent: #946318;
 
-  /* Schrift: Bricolage Grotesque für alles, auch für Zahlen (mit tabular-nums, DESIGN.md Abschnitt 3).
-     --font-mono bleibt als Name, bis die Stellen einzeln umgestellt sind (Aufgabe 16e) */
+  /* Schrift: Atkinson Hyperlegible Next für alles, Mono nur für tickende Zahlen (DESIGN.md Abschnitt 3) */
   --font-display: var(--font-body);
+  /* entfällt mit Teil 1b */
   --font-mono: var(--font-body);
   --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -29,127 +29,182 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-9: 36px;
   --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
   --space-24: 96px;
   --space-32: 128px;
 
-  /* Schriftgrößen */
-  --text-xs: 12px;
-  --text-sm: 13px;
-  --text-md: 14px;
-  --text-lg: 16px;
+  /* Schriftskala nach Aufgabe (DESIGN.md Abschnitt 3) */
+  --text-satz: 32px;
+  --text-titel: 24px;
+  --text-abschnitt: 20px;
+  --text-liste: 16px;
+  --text-standard: 14px;
+  --text-meta: 13px;
+  --text-klein: 12px;
+  /* Alte Namen auf die Skala */
+  --text-xs: var(--text-klein);
+  --text-sm: var(--text-meta);
+  --text-md: var(--text-standard);
+  --text-lg: var(--text-liste);
   --text-lead: 18px;
-  /* Lesegröße für längeren Fließtext (Notizen, Studio-Antworten), angenehm wie in den Notizen */
-  --text-lesen: 15px;
-  --text-xl: 20px;
-  --text-2xl: 28px;
-  --text-3xl: 40px;
-  /* Hub-Bühne (19.11.): große Typografie wie im Entwurf „A · Bühne“ */
+  --text-lesen: var(--text-liste);
+  --text-xl: var(--text-abschnitt);
+  --text-2xl: var(--text-titel);
+  --text-3xl: var(--text-satz);
+  /* Alte Hub-Bühne, wird mit 16e gelöscht */
   --text-buehne: clamp(34px, 3.4vw, 52px);
   --text-kapitel: clamp(72px, 8vw, 128px);
   --text-riese: clamp(112px, 12vw, 184px);
 
-  /* Formen (DESIGN.md Abschnitt 3): 4 px für alles, 10 px nur für Vorschaubilder; keine Pillen.
-     --radius-pill bleibt als Name, zeigt aber auf 4 px, bis die Stellen einzeln umgestellt sind */
+  /* Ecken: 4 px für alles, Arbeitsfläche 6, Lernkarte 8, Vorschaubilder 10; rund nur Avatar und Ladekreisel */
   --radius-s: 4px;
   --radius-m: 4px;
+  --radius-flaeche: 6px;
+  --radius-karte: 8px;
   --radius-l: 10px;
   --radius-xl: 10px;
-  --radius-pill: 4px;
+  /* entfällt mit Teil 1b */
+  --radius-pill: var(--radius-s);
   /* Fach als Quadrat statt Punkt (DESIGN.md Abschnitt 9) */
   --fach-quadrat: 8px;
   --fach-quadrat-ecke: 2px;
 
-  /* Bewegung */
-  --dur-micro: 120ms;
-  --dur-short: 200ms;
+  /* Bewegung (DESIGN.md Abschnitt 7): Dauer nach Anlass, nie Ease-in */
+  --dauer-hover: 100ms;
+  --dauer-druck: 120ms;
+  --dauer-tooltip: 150ms;
+  --dauer-popover: 160ms;
+  --dauer-palette: 180ms;
+  --dauer-ausgleiten: 200ms;
+  --dauer-umordnen: 240ms;
+  --dauer-umdrehen: 240ms;
+  --dauer-schublade: 340ms;
+  --kurve-aus: cubic-bezier(0.23, 1, 0.32, 1);
+  --kurve-inaus: cubic-bezier(0.77, 0, 0.175, 1);
+  --kurve-schublade: cubic-bezier(0.32, 0.72, 0, 1);
+  --druck: scale(0.97);
+  /* Alte Namen */
+  --dur-micro: var(--dauer-druck);
+  --dur-short: var(--dauer-ausgleiten);
   --dur-long: 320ms;
   --dur-spur: 640ms;
-  --ease-out: cubic-bezier(0.22, 0.9, 0.24, 1);
-  --ease-in: cubic-bezier(0.4, 0, 0.9, 0.5);
+  --ease-out: var(--kurve-aus);
+  --ease-in: var(--kurve-aus);
   --weg: 6px;
   --stagger: 30ms;
+
+  /* P3-Bildschirme: Fächer und Zeit etwa 15 % kräftiger bei gleicher Helligkeit */
+  --p3: 1;
 
   --z-raised: 10;
   --z-sticky: 200;
   --z-modal: 400;
 }
 
-/* Hochschule (hell) – Standard, solange nichts anderes gewählt ist. Auch als eigenes Attribut,
-   damit eine helle Fläche in einer dunklen Umgebung hell bleibt (Vorschau in der Personalisierung). */
+@media (color-gamut: p3) {
+  :root {
+    --p3: 1.15;
+  }
+}
+
+/* Hochschule (hell): Standard, solange nichts anderes gewählt ist. Auch als eigenes Attribut,
+   damit eine helle Fläche in einer dunklen Umgebung hell bleibt (Vorschau in der Personalisierung).
+   Gleiche Rollen wie Sternenhimmel: Tinte handelt, dunkles Gold zeigt Zeit, kein Blau. */
 :root,
 [data-theme="hochschule"] {
-  --grund: #ffffff;
-  /* Eigene Bilder: 1 im dunklen Design, Farbe des Schleiers über dem Bild */
   --dunkel: 0;
-  --bild-schleier: #ffffff;
+  --rahmen: #efefec;
   --flaeche: #ffffff;
-  --flaeche-2: #f4f5f7;
-  --flaeche-3: #eceef1;
-  --hover: rgba(10, 20, 40, 0.04);
-  --aktiv: rgba(10, 20, 40, 0.07);
-  --linie: rgba(20, 23, 31, 0.1);
-  --linie-2: rgba(20, 23, 31, 0.16);
-  --text: #14171f;
-  --text-2: #454b56;
-  --text-3: #5f6672;
-  --akzent: #2f5bd3;
-  /* etwas dunkler als der Akzent: Text auf 14-%-Tönung braucht 4,5:1 */
-  --akzent-text: #2a52c0;
-  --auf-akzent: #ffffff;
-  --auf-fehler: #ffffff;
-  --fehler-text: #9f1e23;
-  --auf-warnung: #ffffff;
-  --fokus: #2f5bd3;
+  --karte: #f7f7f5;
+  --flaeche-hover: #f1f1ee;
+  --ebene: #ffffff;
+  --text: #1a1b1e;
+  --text-2: #55575c;
+  --text-3: #686b71;
+  --rand: rgb(0 0 0 / 0.07);
+  --rand-hover: rgb(0 0 0 / 0.11);
+  --rand-aktiv: rgb(0 0 0 / 0.18);
+  --rand-eingabe: rgb(0 0 0 / 0.42);
+  --handeln: #1a1b1e;
+  --auf-handeln: #ffffff;
+  --handeln-kante: none;
+  --neben: rgb(0 0 0 / 0.05);
+  --neben-hover: rgb(0 0 0 / 0.08);
+  --ebene-rand: rgb(0 0 0 / 0.1);
+  --ebene-schatten: 0 8px 24px rgb(0 0 0 / 0.12);
+  --ebene-licht: none;
+  --zeit: oklch(0.62 calc(0.129 * var(--p3)) 78);
+  --zeit-text: oklch(0.51 calc(0.108 * var(--p3)) 73);
+  --fach-farn: oklch(0.51 calc(0.124 * var(--p3)) 150);
+  --fach-kobalt: oklch(0.5 calc(0.115 * var(--p3)) 262);
+  --fach-himbeere: oklch(0.5 calc(0.133 * var(--p3)) 5);
+  --fach-stahl: oklch(0.52 calc(0.076 * var(--p3)) 225);
+  --fach-flieder: oklch(0.52 calc(0.095 * var(--p3)) 310);
+  --fach-moos: oklch(0.52 calc(0.095 * var(--p3)) 125);
+  --fach-magenta: oklch(0.5 calc(0.124 * var(--p3)) 340);
+  --fach-stein: oklch(0.52 calc(0.019 * var(--p3)) 251);
+  --fokus: #1a1b1e;
   --ok: #1d8a57;
-  --warnung: #946318;
   --color-error: #c62a2f;
-  --f1: #2e8c7a;
-  --f2: #b8613e;
-  --f3: #5470c9;
-  --f4: #6b4f9a;
-  --schatten: rgba(20, 30, 50, 0.14);
+  --fehler-text: #9f1e23;
+  --auf-fehler: #ffffff;
+  --warnung: var(--zeit-text);
+  --auf-warnung: #ffffff;
+  --bild-schleier: #ffffff;
+  --schatten: rgb(0 0 0 / 0.12);
   --stern: transparent;
-  --shadow: 0 1px 2px rgba(20, 30, 50, 0.06), 0 2px 8px rgba(20, 30, 50, 0.04);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.04);
   color-scheme: light;
 }
 
-/* Sternenhimmel (dunkel). Das Attribut sitzt heute auf .dashboard,
-   später auf <html> (DESIGN.md Abschnitt 2). */
+/* Sternenhimmel (dunkel), warmer Grundton: OKLCH Chroma 0,004, Farbton 70.
+   Je höher die Ebene, desto heller; keine Schatten auf Flächen. */
 [data-theme="nacht"] {
-  --grund: #0f1422;
-  /* Eigene Bilder: 1 im dunklen Design, Farbe des Schleiers über dem Bild */
   --dunkel: 1;
-  --bild-schleier: #0f1422;
-  --flaeche: #141a2a;
-  --flaeche-2: #19202f;
-  --flaeche-3: #1f2738;
-  --hover: rgba(255, 255, 255, 0.045);
-  --aktiv: rgba(255, 255, 255, 0.08);
-  --linie: rgba(255, 255, 255, 0.075);
-  --linie-2: rgba(255, 255, 255, 0.13);
-  --text: #ecedef;
-  --text-2: #b7bcc6;
-  --text-3: #9097a3;
-  --akzent: #e9c46a;
-  --akzent-text: #e9c46a;
-  --auf-akzent: #17130a;
-  --auf-fehler: #17110a;
-  --fehler-text: #f2777a;
-  --auf-warnung: #17110a;
-  --fokus: #e9c46a;
+  --rahmen: #0a0907;
+  --flaeche: #11100e;
+  --karte: #161513;
+  --flaeche-hover: #1a1917;
+  --ebene: #1d1c1a;
+  --text: #eeedea;
+  --text-2: #a6a49f;
+  --text-3: #84827d;
+  --rand: rgb(255 255 255 / 0.06);
+  --rand-hover: rgb(255 255 255 / 0.1);
+  --rand-aktiv: rgb(255 255 255 / 0.16);
+  --rand-eingabe: rgb(255 255 255 / 0.34);
+  --handeln: #eeedea;
+  --auf-handeln: #11100e;
+  --handeln-kante: inset 0 -1px 0 rgb(0 0 0 / 0.28);
+  --neben: rgb(255 255 255 / 0.06);
+  --neben-hover: rgb(255 255 255 / 0.1);
+  --ebene-rand: rgb(255 255 255 / 0.1);
+  --ebene-schatten: 0 8px 24px rgb(0 0 0 / 0.5);
+  --ebene-licht: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --zeit: oklch(0.86 calc(0.12 * var(--p3)) 90);
+  --zeit-text: var(--zeit);
+  --fach-farn: oklch(0.78 calc(0.13 * var(--p3)) 150);
+  --fach-kobalt: oklch(0.7 calc(0.12 * var(--p3)) 262);
+  --fach-himbeere: oklch(0.7 calc(0.14 * var(--p3)) 5);
+  --fach-stahl: oklch(0.8 calc(0.08 * var(--p3)) 225);
+  --fach-flieder: oklch(0.78 calc(0.1 * var(--p3)) 310);
+  --fach-moos: oklch(0.8 calc(0.1 * var(--p3)) 125);
+  --fach-magenta: oklch(0.7 calc(0.13 * var(--p3)) 340);
+  --fach-stein: oklch(0.78 calc(0.02 * var(--p3)) 250);
+  --fokus: #eeedea;
   --ok: #5fd39a;
-  --warnung: #e9c46a;
   --color-error: #e5484d;
-  --f1: #6fb7a8;
-  --f2: #d99a7a;
-  --f3: #8fa5e6;
-  --f4: #a99cc4;
-  --schatten: rgba(0, 0, 0, 0.55);
-  --stern: rgba(255, 255, 255, 0.32);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 3px 12px rgba(0, 0, 0, 0.4);
+  --fehler-text: #f2777a;
+  --auf-fehler: #11100e;
+  --warnung: var(--zeit);
+  --auf-warnung: #11100e;
+  --bild-schleier: #0a0907;
+  --schatten: rgb(0 0 0 / 0.55);
+  --stern: rgb(255 255 255 / 0.32);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 3px 12px rgb(0 0 0 / 0.4);
   color-scheme: dark;
 }
 
@@ -157,52 +212,112 @@
    Reines CSS, damit nichts aufblitzt. Muss dem Block oben gleichen (Test in personalisierung.test.ts). */
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
-    --grund: #0f1422;
-    /* Eigene Bilder: 1 im dunklen Design, Farbe des Schleiers über dem Bild */
     --dunkel: 1;
-    --bild-schleier: #0f1422;
-    --flaeche: #141a2a;
-    --flaeche-2: #19202f;
-    --flaeche-3: #1f2738;
-    --hover: rgba(255, 255, 255, 0.045);
-    --aktiv: rgba(255, 255, 255, 0.08);
-    --linie: rgba(255, 255, 255, 0.075);
-    --linie-2: rgba(255, 255, 255, 0.13);
-    --text: #ecedef;
-    --text-2: #b7bcc6;
-    --text-3: #9097a3;
-    --akzent: #e9c46a;
-    --akzent-text: #e9c46a;
-    --auf-akzent: #17130a;
-    --auf-fehler: #17110a;
-    --fehler-text: #f2777a;
-    --auf-warnung: #17110a;
-    --fokus: #e9c46a;
+    --rahmen: #0a0907;
+    --flaeche: #11100e;
+    --karte: #161513;
+    --flaeche-hover: #1a1917;
+    --ebene: #1d1c1a;
+    --text: #eeedea;
+    --text-2: #a6a49f;
+    --text-3: #84827d;
+    --rand: rgb(255 255 255 / 0.06);
+    --rand-hover: rgb(255 255 255 / 0.1);
+    --rand-aktiv: rgb(255 255 255 / 0.16);
+    --rand-eingabe: rgb(255 255 255 / 0.34);
+    --handeln: #eeedea;
+    --auf-handeln: #11100e;
+    --handeln-kante: inset 0 -1px 0 rgb(0 0 0 / 0.28);
+    --neben: rgb(255 255 255 / 0.06);
+    --neben-hover: rgb(255 255 255 / 0.1);
+    --ebene-rand: rgb(255 255 255 / 0.1);
+    --ebene-schatten: 0 8px 24px rgb(0 0 0 / 0.5);
+    --ebene-licht: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    --zeit: oklch(0.86 calc(0.12 * var(--p3)) 90);
+    --zeit-text: var(--zeit);
+    --fach-farn: oklch(0.78 calc(0.13 * var(--p3)) 150);
+    --fach-kobalt: oklch(0.7 calc(0.12 * var(--p3)) 262);
+    --fach-himbeere: oklch(0.7 calc(0.14 * var(--p3)) 5);
+    --fach-stahl: oklch(0.8 calc(0.08 * var(--p3)) 225);
+    --fach-flieder: oklch(0.78 calc(0.1 * var(--p3)) 310);
+    --fach-moos: oklch(0.8 calc(0.1 * var(--p3)) 125);
+    --fach-magenta: oklch(0.7 calc(0.13 * var(--p3)) 340);
+    --fach-stein: oklch(0.78 calc(0.02 * var(--p3)) 250);
+    --fokus: #eeedea;
     --ok: #5fd39a;
-    --warnung: #e9c46a;
     --color-error: #e5484d;
-    --f1: #6fb7a8;
-    --f2: #d99a7a;
-    --f3: #8fa5e6;
-    --f4: #a99cc4;
-    --schatten: rgba(0, 0, 0, 0.55);
-    --stern: rgba(255, 255, 255, 0.32);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 3px 12px rgba(0, 0, 0, 0.4);
+    --fehler-text: #f2777a;
+    --auf-fehler: #11100e;
+    --warnung: var(--zeit);
+    --auf-warnung: #11100e;
+    --bild-schleier: #0a0907;
+    --schatten: rgb(0 0 0 / 0.55);
+    --stern: rgb(255 255 255 / 0.32);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 3px 12px rgb(0 0 0 / 0.4);
     color-scheme: dark;
   }
 }
 
-/* Persönliche Darstellung (DESIGN.md Abschnitt 6). Sitzt neben data-theme,
-   gilt nur für die Token des neuen Designs; ältere Regeln mit festen Pixeln folgen in Schritt 6. */
+/* Nur zum Vergleich in der Vorschau (?grundton=neutral, nicht im Live-Betrieb): neutraler Grundton.
+   Entscheidung warm gegen neutral am echten Bildschirm, danach fällt einer der beiden weg. */
+[data-grundton="neutral"] [data-theme="nacht"],
+[data-grundton="neutral"][data-theme="nacht"] {
+  --rahmen: #08090a;
+  --flaeche: #0f1012;
+  --karte: #141518;
+  --flaeche-hover: #18191d;
+  --ebene: #1b1c20;
+  --text: #ededef;
+  --text-2: #a1a4ab;
+  --text-3: #7d828a;
+  --auf-handeln: #0f1012;
+  --bild-schleier: #08090a;
+}
+@media (prefers-color-scheme: dark) {
+  [data-grundton="neutral"] [data-theme="system"],
+  [data-grundton="neutral"][data-theme="system"] {
+    --rahmen: #08090a;
+    --flaeche: #0f1012;
+    --karte: #141518;
+    --flaeche-hover: #18191d;
+    --ebene: #1b1c20;
+    --text: #ededef;
+    --text-2: #a1a4ab;
+    --text-3: #7d828a;
+    --auf-handeln: #0f1012;
+    --bild-schleier: #08090a;
+  }
+}
+
+/* Auf schwebenden Ebenen und der Lernkarte reicht Text 3 nicht für 4,5:1: dort gilt Text 2 */
+[role="menu"],
+[role="listbox"],
+[role="dialog"],
+[role="tooltip"],
+.ebene {
+  --text-3: var(--text-2);
+  --faint: var(--text-2);
+}
+
+/* Persönliche Darstellung (DESIGN.md Abschnitt 6). Sitzt neben data-theme. */
 [data-schrift="gross"] {
+  --text-klein: 13px;
+  --text-meta: 14px;
+  --text-standard: 15px;
+  --text-liste: 17px;
+  --text-lead: 19px;
+  --text-abschnitt: 22px;
+  --text-titel: 26px;
+  --text-satz: 34px;
+  /* alte Namen hier erneut, weil var() dort aufgelöst wird, wo es steht */
   --text-xs: 13px;
   --text-sm: 14px;
   --text-md: 15px;
   --text-lg: 17px;
-  --text-lead: 19px;
-  --text-lesen: 16px;
+  --text-lesen: 17px;
   --text-xl: 22px;
-  --text-2xl: 30px;
+  --text-2xl: 26px;
+  --text-3xl: 34px;
 }
 
 [data-dichte="kompakt"] {
@@ -213,31 +328,45 @@
   --space-12: 40px;
 }
 
-/* Alte Namen → B3-Token. Steht auf jedem Element, das ein Design setzt,
+/* Alte Namen → neue Token. Steht auf jedem Element, das ein Design setzt,
    damit die Verweise dort mit den Farben des Designs aufgelöst werden. */
 :root,
 [data-theme] {
-  --page-bg: var(--grund);
-  --bg: var(--grund);
+  --grund: var(--rahmen);
+  --flaeche-2: var(--karte);
+  --flaeche-3: var(--flaeche-hover);
+  --hover: var(--neben);
+  --aktiv: var(--neben-hover);
+  --linie: var(--rand);
+  --linie-2: var(--rand-hover);
+  --akzent: var(--handeln);
+  --akzent-text: var(--text);
+  --auf-akzent: var(--auf-handeln);
+  --f1: var(--fach-farn);
+  --f2: var(--fach-himbeere);
+  --f3: var(--fach-stahl);
+  --f4: var(--fach-moos);
+  --page-bg: var(--rahmen);
+  --bg: var(--rahmen);
   --card: var(--flaeche);
-  --card2: var(--flaeche-3);
-  --border: var(--linie-2);
-  --border-soft: var(--linie);
+  --card2: var(--flaeche-hover);
+  --border: var(--rand-hover);
+  --border-soft: var(--rand);
   --muted: var(--text-2);
   --faint: var(--text-3);
-  --accent: var(--akzent);
-  --accent-strong: var(--akzent-text);
-  --accent-soft: color-mix(in srgb, var(--akzent) 14%, transparent);
-  --sidebar: var(--grund);
-  --sidebar-border: var(--linie);
+  --accent: var(--handeln);
+  --accent-strong: var(--text);
+  --accent-soft: var(--neben);
+  --sidebar: var(--rahmen);
+  --sidebar-border: var(--rand);
   --danger: var(--color-error);
   --danger-soft: color-mix(in srgb, var(--color-error) 14%, transparent);
   --warn: var(--warnung);
   --warn-soft: color-mix(in srgb, var(--warnung) 14%, transparent);
-  --btn-bg: var(--akzent);
-  --btn-fg: var(--auf-akzent);
-  --blue: var(--f3);
-  --purple: var(--f4);
+  --btn-bg: var(--handeln);
+  --btn-fg: var(--auf-handeln);
+  --blue: var(--fach-stahl);
+  --purple: var(--fach-flieder);
   --success: var(--ok);
   --radius: var(--radius-m);
 }
@@ -265,7 +394,7 @@ body {
   color: var(--text);
   background: var(--page-bg);
   font-family: var(--font-body), system-ui, sans-serif;
-  /* Zahlen in Bricolage, gleich breit, damit Zeiten und Zähler beim Ändern nicht springen (DESIGN.md Abschnitt 3) */
+  /* Ziffern gleich breit (Atkinson Next hat tnum), damit Zeiten und Zähler beim Ändern nicht springen (DESIGN.md Abschnitt 3) */
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -278,8 +407,8 @@ h4 {
   font-family: var(--font-display), system-ui, sans-serif;
   margin: 0;
   color: var(--text);
-  letter-spacing: -0.02em;
-  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-weight: 600;
   text-wrap: balance;
 }
 
@@ -5798,7 +5927,7 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
 .gold-linie {
   position: relative;
   height: 3px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--linie);
   overflow: hidden;
 }
@@ -5807,7 +5936,7 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--akzent);
+  background: var(--zeit);
   transform: scaleX(var(--wert, 0));
   transform-origin: 0 50%;
   transition: transform var(--dur-spur) var(--ease-out);
@@ -5832,7 +5961,7 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
 
 .gold-ring-wert {
   fill: none;
-  stroke: var(--akzent);
+  stroke: var(--zeit);
   stroke-linecap: round;
   transition: stroke-dashoffset var(--dur-spur) var(--ease-out);
 }
@@ -6245,6 +6374,8 @@ html[data-bewegung="reduziert"] .ws-zielfrage {
 }
 
 .ws-zeit {
+  /* tickt im Sekundentakt: einzige Stelle für die Mono (DESIGN.md Abschnitt 3) */
+  font-family: var(--font-tickend), var(--font-body);
   font-size: var(--text-buehne);
   font-weight: 600;
   line-height: 1;
@@ -21679,7 +21810,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   right: 0;
   top: calc(var(--von) * var(--stunde));
   height: 1px;
-  background: var(--akzent);
+  background: var(--zeit);
   pointer-events: none;
 }
 
@@ -21690,7 +21821,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   top: -4px;
   width: 9px;
   height: 9px;
-  background: var(--akzent);
+  background: var(--zeit);
 }
 
 .tisch-jetztlinie > span {
@@ -21698,7 +21829,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   right: 0;
   bottom: 4px;
   font-size: var(--text-xs);
-  color: var(--akzent-text);
+  color: var(--zeit-text);
 }
 
 .tisch-mensa {
