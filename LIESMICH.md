@@ -49,3 +49,4 @@ Neue oder geänderte Skripte hier einchecken (eigener Commit auf diesem Branch, 
 - Ersatz-Server: POST auf `pruefung`, `deadline`, `todo`, `note` gibt die Zeile zurück und merkt sie; DELETE mit `id=eq.` löscht neu angelegte Zeilen (Rückgängig).
 - `a17_palette.py`: Eingabe für alles (Eintritt, Erkannt, Anlegen, Satz mit Rückgängig, Fach fehlt, Termin, Aufgabe, Suche); `THEMA`, `BREITE`, `PREFIX`, `REDUZIERT=1`.
 - `a17_lernrunde.py`: Lernrunde (Fokus, Quelle, Bewertungen, Abschluss mit Bilderfolge); `WERTUNG=3,4,2`, `THEMA`, `BREITE`, `REDUZIERT=1`. Ersatz-Server: Karte kk1 hat eine Quelle-Notiz.
+- `a17_notizen.py`: Notizen (Lesefläche, Auswahl-Leiste, Markieren, Karte daraus); Notiz `no1`. Ersatz-Server: POST auf `kk_karte` gibt die Zeile zurück.

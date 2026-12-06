@@ -278,7 +278,7 @@ class H(BaseHTTPRequestHandler):
             except ValueError: pass
         if methode != "GET" and tabelle == "settings":
             return self.antwort(200, settings() if "pgrst.object" in (self.headers.get("Accept") or "") else [settings()])
-        if methode == "POST" and tabelle in ("pdf_markierung", "kk_stapel", "literatur_quelle", "datei", "pruefung", "deadline", "todo", "note"):
+        if methode == "POST" and tabelle in ("pdf_markierung", "kk_stapel", "literatur_quelle", "datei", "pruefung", "deadline", "todo", "note", "kk_karte"):
             import uuid
             try: neu = json.loads(self.koerper or b"{}")
             except ValueError: neu = {}
