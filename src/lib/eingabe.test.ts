@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anlegenText, eingabeLesen, uhr } from "./eingabe.ts";
+import { anlegenText, artName, eingabeLesen, erkanntZeigen, fehlt, uhr } from "./eingabe.ts";
 
 // Freitag, 4. Dezember 2026, 12:20 Uhr in Berlin
 const jetzt = new Date("2026-12-04T11:20:00Z");
@@ -91,4 +91,16 @@ test("Wörter im Satz werden kein Datum, Räume kein Datum", () => {
   assert.equal(r.raum, "R 2.101");
   assert.equal(r.datum, "2026-12-04");
   assert.equal(uhr(r.von!), "16:00");
+});
+
+test("Palette: wann Erkannt erscheint, Name der Art, was fehlt", () => {
+  assert.equal(erkanntZeigen(lies("Statistik")), false, "nur ein Fach bleibt Suche");
+  assert.equal(erkanntZeigen(lies("Folien morgen")), true);
+  assert.equal(artName(lies("Klausur Statistik 4.2.")), "Klausur");
+  assert.equal(artName(lies("Tutorium Statistik morgen 16 c.t.")), "Tutorium");
+  assert.equal(artName(lies("Folien morgen")), "Aufgabe");
+  assert.equal(fehlt(lies("Klausur Statistik 4.2. 10 c.t.")), null);
+  assert.match(fehlt(lies("Klausur 4.2. 10 Uhr"))!, /Fach fehlt/);
+  assert.match(fehlt(lies("Abgabe Protokoll Bodenkunde"))!, /Datum fehlt/);
+  assert.equal(fehlt(lies("Aufgabe Folien lesen")), null, "Aufgabe geht auch ohne Datum");
 });

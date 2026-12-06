@@ -57,7 +57,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
 
   return (
     <DesignRahmen theme={theme} darstellung={darstellung} bilder={bilder}>
-      <Sidebar userId={user.id} name={name} email={user.email ?? ""} avatarUrl={avatarUrl} theme={theme} symbolleiste={symbolleiste} kiVerfuegbar={kiVerfuegbar} />
+      <Sidebar userId={user.id} name={name} email={user.email ?? ""} avatarUrl={avatarUrl} theme={theme} symbolleiste={symbolleiste} kiVerfuegbar={kiVerfuegbar} faecher={faecher ?? []} />
       <EinstellungenKontext kiVerfuegbar={kiVerfuegbar} />
       <TeamUpdateDialog />
       <SegmentMarke />

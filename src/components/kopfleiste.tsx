@@ -160,7 +160,7 @@ export function Kopfleiste({
       )}
 
       <Suspense fallback={null}><FaecherImHub /></Suspense>
-      {/* Eingabe für alles: öffnet die Palette; erkennt Termine und Fristen ab Schritt 5 (Aufgabe 17) */}
+      {/* Eingabe für alles: öffnet die Palette, die Art, Fach, Datum, Zeit und Ort ohne KI erkennt (Aufgabe 17, Schritt 5) */}
       <button
         type="button"
         className="eingabe-alles"
@@ -168,7 +168,9 @@ export function Kopfleiste({
         aria-keyshortcuts="Control+K Meta+K Control+O Meta+O"
       >
         <Icon name="plus" groesse={16} />
-        <span className="eingabe-alles-text">Neu oder suchen</span>
+        <span className="eingabe-alles-text">
+          Neu oder suchen<span className="eingabe-alles-beispiel">, z. B. Klausur Statistik 4.2. 10 c.t.</span>
+        </span>
         <span className="eingabe-alles-kuerzel" aria-hidden>
           Strg K
         </span>

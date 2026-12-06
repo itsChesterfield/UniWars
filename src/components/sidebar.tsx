@@ -6,6 +6,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { AssistentStarter } from "@/components/assistent/assistent-starter";
 import { Befehlspalette } from "@/components/befehlspalette";
+import type { PaletteFach } from "@/components/palette-erkannt";
 import { AllesRaster, allesOeffnen } from "@/components/alles-raster";
 import { SCHNELL_ERFASSEN } from "@/components/quick-add";
 import { InaktivitaetsWaechter } from "@/components/inaktivitaet-waechter";
@@ -149,6 +150,7 @@ export function Sidebar({
   theme = "HELL",
   symbolleiste,
   kiVerfuegbar = false,
+  faecher = [],
 }: {
   userId: string;
   /** Anzeigename (Nutzername) */
@@ -160,6 +162,8 @@ export function Sidebar({
   symbolleiste: Symbolleiste;
   /** KI-12: Mistral-Key gesetzt → Knopf für UniVerse Studio (Strg+J) */
   kiVerfuegbar?: boolean;
+  /** Eingabe für alles erkennt Fächer (Aufgabe 17, Schritt 5b) */
+  faecher?: PaletteFach[];
 }) {
   const pfad = usePathname();
   const [zuNachKlick, setZuNachKlick] = useState(false);
@@ -300,7 +304,7 @@ export function Sidebar({
           <AssistentStarter />
         </Suspense>
       )}
-      <Befehlspalette userId={userId} kiVerfuegbar={kiVerfuegbar} theme={theme} />
+      <Befehlspalette userId={userId} kiVerfuegbar={kiVerfuegbar} theme={theme} faecher={faecher} />
       <InaktivitaetsWaechter />
       <Rueckfrage />
       <Meldung />

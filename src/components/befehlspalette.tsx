@@ -24,6 +24,8 @@ import { studioOeffnen } from "@/lib/ki/studio-kontext";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { DESIGN_NAMEN, THEMES, type Theme } from "@/lib/personalisierung";
 import { designWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
+import { eingabeLesen, erkanntZeigen, fehlt } from "@/lib/eingabe";
+import { angelegtSatz, erkanntAnlegen, PaletteAngelegt, PaletteErkannt, type Angelegt, type PaletteFach } from "@/components/palette-erkannt";
 
 /** Ereignis: Befehlspalette öffnen (z. B. Knopf in der Seitenleiste) */
 export const BEFEHLE_OEFFNEN = "uniwars-befehle-oeffnen";
@@ -84,7 +86,17 @@ const SCHNELL: ErstellArt[] = ["abgabe", "pruefung", "todo", "notiz", "stapel", 
  * Strg/⌘+O: eine Suchleiste für alles – Bereiche öffnen, PDFs/Notizen/Stapel … finden (auch im Text der PDFs),
  * Deadlines, Prüfungen, To-dos, Notizen, Whiteboards … erstellen. Strg+J bleibt die KI.
  */
-export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userId: string; kiVerfuegbar: boolean; theme?: Theme }) {
+export function Befehlspalette({
+  userId,
+  kiVerfuegbar,
+  theme = "HELL",
+  faecher = [],
+}: {
+  userId: string;
+  kiVerfuegbar: boolean;
+  theme?: Theme;
+  faecher?: PaletteFach[];
+}) {
   const router = useRouter();
   const design = usePersoenlich("theme", theme);
   const [offen, setOffen] = useState(false);
@@ -95,6 +107,11 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
   const [beschaeftigt, setBeschaeftigt] = useState<string | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [zuletzt, setZuletzt] = useState<SuchTreffer[]>([]);
+  // Eingabe für alles: Uhr beim Öffnen (Datum „morgen“ usw.), per Kürzel ohne Eintritt, Satz nach dem Anlegen
+  const [jetzt, setJetzt] = useState(() => new Date(0));
+  const [perKuerzel, setPerKuerzel] = useState(false);
+  const [angelegt, setAngelegt] = useState<{ a: Angelegt; von: DOMRect | null } | null>(null);
+  const anlegenKnopf = useRef<HTMLButtonElement>(null);
   const eingabe = useRef<HTMLInputElement>(null);
   const liste = useRef<HTMLDivElement>(null);
   const eingebettet = istEingebettet();
@@ -106,7 +123,9 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
     setBeschaeftigt(null);
   }, []);
 
-  const oeffnen = useCallback(() => {
+  const oeffnen = useCallback((kuerzel = false) => {
+    setJetzt(new Date());
+    setPerKuerzel(kuerzel);
     try {
       const roh = window.localStorage.getItem(ZULETZT_SCHLUESSEL);
       setZuletzt([]);
@@ -126,11 +145,11 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
         e.preventDefault();
         if (eingebettet) window.parent.postMessage({ typ: NACHRICHT }, window.location.origin);
         else if (offen) schliessen();
-        else oeffnen();
+        else oeffnen(true);
       }
     };
     const nachricht = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && (e.data as { typ?: string })?.typ === NACHRICHT) oeffnen();
+      if (e.origin === window.location.origin && (e.data as { typ?: string })?.typ === NACHRICHT) oeffnen(true);
     };
     window.addEventListener("keydown", taste);
     const ausEreignis = (e: Event) => {
@@ -255,6 +274,32 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
     [gehe, router, schliessen],
   );
 
+  const erkannt = useMemo(() => {
+    const e = q.trim().length >= 3 ? eingabeLesen(q, { faecher, jetzt }) : null;
+    return e && erkanntZeigen(e) ? e : null;
+  }, [q, faecher, jetzt]);
+
+  // Lokal zuerst: Palette zu und Satz mit Rückgängig sofort, der Server danach; schlägt er fehl, kommt die Palette mit dem Text zurück
+  const anlegen = useCallback(() => {
+    if (!erkannt || fehlt(erkannt)) return;
+    const text = q;
+    const von = anlegenKnopf.current?.getBoundingClientRect() ?? null;
+    const versprechen = erkanntAnlegen(erkannt);
+    track("befehle_erstellt", { art: erkannt.art.toLowerCase(), ort: "eingabe_fuer_alles" });
+    schliessen();
+    setAngelegt({ a: { ...angelegtSatz(erkannt, faecher), rueckgaengig: async () => (await versprechen)() }, von });
+    versprechen.then(
+      () => router.refresh(),
+      (err) => {
+        fehlerMelden(err, { ort: "befehle_anlegen", art: erkannt.art });
+        setAngelegt(null);
+        oeffnen(true);
+        setQ(text);
+        setFehler("Das wurde nicht angelegt. Bitte versuch es noch einmal.");
+      },
+    );
+  }, [erkannt, faecher, oeffnen, q, router, schliessen]);
+
   const eintraege = useMemo<Eintrag[]>(() => {
     const suche = q.trim();
     const liste: Eintrag[] = [];
@@ -322,8 +367,10 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
     }
 
     // 1. Ausdrücklich erstellen („neue Notiz …“, „klausur Mathe am 3.2.“)
+    // Was die Eingabe für alles anlegt, steht schon oben als „Erkannt“
     const absicht = absichtErkennen(suche);
-    if (absicht) liste.push(erstellEintrag(absicht.art, absicht.titel));
+    const doppelt = erkannt && absicht && ["abgabe", "deadline", "pruefung", "termin", "todo"].includes(absicht.art);
+    if (absicht && !doppelt) liste.push(erstellEintrag(absicht.art, absicht.titel));
 
     // 2. Bereiche
     const seiten = SEITEN.map((s) => ({ s, p: Math.max(bewertung(s.name, suche), s.woerter ? bewertung(s.woerter, suche) * 0.6 : 0) }))
@@ -352,7 +399,7 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
       const passend = ERSTELLEN.filter((e) => bewertung(e.name, suche) >= 60 || e.woerter.some((w) => bewertung(w, suche) >= 80));
       for (const e of passend.slice(0, 3)) liste.push(erstellEintrag(e.art, ""));
       // Freitext als neuer Eintrag
-      if (suche.length >= 3 && !passend.length) {
+      if (suche.length >= 3 && !passend.length && !erkannt) {
         liste.push(erstellEintrag("abgabe", suche));
         liste.push(erstellEintrag("todo", suche));
         liste.push(erstellEintrag("notiz", suche));
@@ -374,26 +421,36 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
       });
     }
     return liste;
-  }, [q, gefunden, zuletzt, kiVerfuegbar, erstellen, gehe, merken, schliessen, design]);
+  }, [q, gefunden, zuletzt, kiVerfuegbar, erstellen, gehe, merken, schliessen, design, erkannt]);
 
-  const aktivIndex = Math.min(aktiv, Math.max(0, eintraege.length - 1));
+  // Mit „Erkannt“ ist der Knopf zum Anlegen die erste Wahl (Index 0), die Liste rückt um eins
+  const versatz = erkannt ? 1 : 0;
+  const anzahl = eintraege.length + versatz;
+  const aktivIndex = Math.min(aktiv, Math.max(0, anzahl - 1));
+  const anlegenAktiv = versatz === 1 && aktivIndex === 0;
+  const zu = useCallback(() => setAngelegt(null), []);
+  const meldung = angelegt && <PaletteAngelegt key={angelegt.a.text} angelegt={angelegt.a} von={angelegt.von} onZu={zu} />;
 
   useEffect(() => {
-    liste.current?.querySelector(`[data-index="${aktivIndex}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [aktivIndex]);
+    liste.current?.querySelector(`[data-index="${aktivIndex - versatz}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [aktivIndex, versatz]);
 
-  if (!offen) return null;
+  if (!offen) return meldung || null;
 
   function tasten(e: React.KeyboardEvent) {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setAktiv((i) => (Math.min(i, eintraege.length - 1) + 1) % Math.max(1, eintraege.length));
+      setAktiv((i) => (Math.min(i, anzahl - 1) + 1) % Math.max(1, anzahl));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setAktiv((i) => (Math.min(i, eintraege.length - 1) - 1 + eintraege.length) % Math.max(1, eintraege.length));
+      setAktiv((i) => (Math.min(i, anzahl - 1) - 1 + anzahl) % Math.max(1, anzahl));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const ziel = eintraege[aktivIndex];
+      if (anlegenAktiv) {
+        if (!beschaeftigt) anlegen();
+        return;
+      }
+      const ziel = eintraege[aktivIndex - versatz];
       if (ziel && !beschaeftigt) void ziel.ausfuehren(e.ctrlKey || e.metaKey);
     } else if (e.key === "Escape") {
       e.preventDefault();
@@ -403,11 +460,14 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
 
   let letzteGruppe = "";
   // Direkt an <body>: sonst liegt die Palette in der Ebene der Seitenleiste und Dashboard-Elemente überdecken sie
-  return createPortal(
+  return (
+    <>
+      {meldung}
+      {createPortal(
     <div className="bp-hintergrund" onMouseDown={(e) => e.target === e.currentTarget && schliessen()}>
-      <div className="bp-fenster" role="dialog" aria-modal="true" aria-label="Suchen, öffnen, erstellen">
+      <div className={`bp-fenster${perKuerzel ? "" : " bp-ein"}`} role="dialog" aria-modal="true" aria-label="Eingabe für alles">
         <div className="bp-eingabe">
-          <Icon name="suchen" groesse={16} />
+          <Icon name="plus" groesse={16} />
           <input
             ref={eingabe}
             value={q}
@@ -417,10 +477,10 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
               setFehler(null);
             }}
             onKeyDown={tasten}
-            placeholder="Suchen, öffnen oder erstellen … (z. B. „neue Notiz Statistik“)"
-            aria-label="Suchen, öffnen oder erstellen"
+            placeholder="Neu oder suchen"
+            aria-label="Neu oder suchen"
             aria-controls="bp-liste"
-            aria-activedescendant={eintraege[aktivIndex] ? `bp-${aktivIndex}` : undefined}
+            aria-activedescendant={anlegenAktiv ? "bp-anlegen" : eintraege[aktivIndex - versatz] ? `bp-${aktivIndex - versatz}` : undefined}
             role="combobox"
             aria-expanded
             autoComplete="off"
@@ -431,9 +491,20 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
         </div>
         {fehler && <p className="auth-error bp-fehler">{fehler}</p>}
         <div className="bp-liste" id="bp-liste" role="listbox" ref={liste}>
-          {eintraege.length === 0 && <p className="faint bp-leer">{laedt ? "Suche …" : "Nichts gefunden."}</p>}
+          {erkannt && (
+            <PaletteErkannt
+              e={erkannt}
+              faecher={faecher}
+              aktiv={anlegenAktiv}
+              beschaeftigt={beschaeftigt !== null}
+              onAnlegen={anlegen}
+              knopf={anlegenKnopf}
+            />
+          )}
+          {eintraege.length === 0 && !erkannt && <p className="faint bp-leer">{laedt ? "Suche …" : "Nichts gefunden."}</p>}
           {eintraege.map((e, i) => {
             const kopf = e.gruppe !== letzteGruppe ? e.gruppe : null;
+            const an = i + versatz === aktivIndex;
             letzteGruppe = e.gruppe;
             return (
               <div key={e.schluessel}>
@@ -443,9 +514,9 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
                   id={`bp-${i}`}
                   data-index={i}
                   role="option"
-                  aria-selected={i === aktivIndex}
-                  className={`bp-eintrag ${i === aktivIndex ? "aktiv" : ""}`}
-                  onMouseMove={() => i !== aktivIndex && setAktiv(i)}
+                  aria-selected={an}
+                  className={`bp-eintrag ${an ? "aktiv" : ""}`}
+                  onMouseMove={() => !an && setAktiv(i + versatz)}
                   onClick={(ev) => !beschaeftigt && void e.ausfuehren(ev.ctrlKey || ev.metaKey)}
                   disabled={beschaeftigt !== null}
                 >
@@ -461,7 +532,7 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
                       </span>
                     )}
                   </span>
-                  {i === aktivIndex && <span className="bp-enter">{e.href ? "↵ öffnen" : "↵"}</span>}
+                  {an && <span className="bp-enter">{e.href ? "↵ öffnen" : "↵"}</span>}
                 </button>
               </div>
             );
@@ -489,5 +560,7 @@ export function Befehlspalette({ userId, kiVerfuegbar, theme = "HELL" }: { userI
       </div>
     </div>,
     document.body,
+      )}
+    </>
   );
 }
