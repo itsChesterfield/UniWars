@@ -131,7 +131,7 @@
   --neben-hover: rgb(0 0 0 / 0.08);
   --ebene-rand: rgb(0 0 0 / 0.1);
   --ebene-schatten: 0 8px 24px rgb(0 0 0 / 0.12);
-  --ebene-licht: none;
+  --ebene-licht: 0 0 0 transparent;
   --zeit: oklch(0.62 calc(0.129 * var(--p3)) 78);
   --zeit-text: oklch(0.51 calc(0.108 * var(--p3)) 73);
   --fach-farn: oklch(0.51 calc(0.124 * var(--p3)) 150);
@@ -24484,4 +24484,210 @@ html[data-bewegung="reduziert"] .tisch-bestanden-balken > b {
 
 html[data-bewegung="reduziert"] .hub-schalter > span::after {
   transition: none;
+}
+
+/* ==========================================================================
+   Aufgabe 17, Schritt 5b: Eingabe für alles als Ebene (Brett Entwurf6Palette)
+   Erkannte Teile als Chips, Hinweise, Vorschau im Tag, Anlegen; danach ein Satz mit Rückgängig.
+   ========================================================================== */
+.bp-hintergrund {
+  padding-top: var(--space-16);
+}
+
+.bp-fenster {
+  --text-3: var(--text-2);
+  width: min(700px, 100%);
+  border: 0;
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  transform-origin: 50% 0;
+}
+
+/* Per Maus oder Feld 180 ms aus der Mitte oben; per Kürzel ohne Eintritt */
+.bp-fenster.bp-ein {
+  animation: pe-ein var(--dauer-palette) var(--kurve-aus);
+}
+
+@keyframes pe-ein {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+
+.bp-eingabe {
+  height: 56px;
+  padding: 0 var(--space-4);
+  border-bottom: 0;
+  color: var(--text-2);
+}
+
+.bp-eingabe input {
+  font-size: var(--text-lead);
+}
+
+.bp-fuss {
+  border-top: 0;
+}
+
+.pe-erkannt {
+  padding: var(--space-1) var(--space-3) var(--space-4);
+}
+
+.pe-klein {
+  margin: 0;
+  font-size: var(--text-klein);
+  color: var(--text-2);
+}
+
+.pe-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-s);
+  /* wie ein Nebenknopf getönt, aber aus der Textfarbe: erkannte Teile sind Daten, keine Handlung */
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+  font-size: var(--text-meta);
+  animation: pe-chip var(--dauer-popover) var(--kurve-aus);
+}
+
+.pe-chip-art {
+  font-size: var(--text-klein);
+  color: var(--text-2);
+}
+
+.pe-chip-wert {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pe-chip .fach-kuerzel {
+  height: 18px;
+}
+
+@keyframes pe-chip {
+  from {
+    transform: translateY(3px);
+    opacity: 0;
+  }
+}
+
+.pe-hinweis {
+  margin-top: var(--space-2);
+}
+
+.pe-tag {
+  margin-top: var(--space-4);
+}
+
+.pe-tag-kopf {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Die Stundenstriche sind die Achse des Tags (Linien nur als Achse) */
+.pe-tag-leiste {
+  position: relative;
+  height: 24px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--karte);
+}
+
+.pe-tag-stunde {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--rand);
+}
+
+.pe-tag-block {
+  position: absolute;
+  inset-block: var(--space-1);
+  border-radius: var(--radius-s);
+}
+
+.pe-anlegen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.pe-anlegen .knopf.aktiv:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--ebene), 0 0 0 4px var(--text-2);
+}
+
+/* Mittig unten: liegt nie auf der Seitenleiste; ohne translate, damit die Bewegung transform frei hat */
+.pe-angelegt {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--space-8);
+  width: fit-content;
+  margin-inline: auto;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  font-size: var(--text-meta);
+}
+
+.pe-angelegt p {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .bp-hintergrund {
+    padding-top: var(--space-2);
+  }
+
+  .pe-angelegt {
+    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+  }
+
+  .kopfleiste .eingabe-alles-beispiel {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-fenster.bp-ein {
+    animation-name: pe-blende;
+    animation-duration: 120ms;
+  }
+
+  .pe-chip {
+    animation-name: pe-blende;
+    animation-duration: 120ms;
+  }
+}
+
+html[data-bewegung="reduziert"] .bp-fenster.bp-ein,
+html[data-bewegung="reduziert"] .pe-chip {
+  animation-name: pe-blende;
+  animation-duration: 120ms;
+}
+
+@keyframes pe-blende {
+  from {
+    opacity: 0;
+  }
 }
