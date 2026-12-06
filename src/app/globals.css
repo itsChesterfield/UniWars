@@ -24523,7 +24523,7 @@ html[data-bewegung="reduziert"] .hub-schalter > span::after {
 }
 
 .bp-eingabe input {
-  font-size: var(--text-lg);
+  font-size: var(--text-lead);
 }
 
 .bp-fuss {
