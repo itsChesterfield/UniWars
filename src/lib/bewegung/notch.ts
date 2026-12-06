@@ -14,6 +14,21 @@ export function pfeilFuerNotch(ziel: { tag: string; rolle: string | null; bearbe
   return !(ziel.rolle && EIGENE_ROLLEN.has(ziel.rolle));
 }
 
+/**
+ * Wischen am Handy (Übergänge im Hub, 16d): ab 56 px waagerecht und deutlich flacher als steil.
+ * Nach links gewischt kommt der nächste Bereich (1), nach rechts der vorige (-1), sonst nichts (0).
+ */
+export function wischRichtung(dx: number, dy: number, schwelle = 56): -1 | 0 | 1 {
+  if (Math.abs(dx) < schwelle || Math.abs(dy) * 1.5 > Math.abs(dx)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+/** Wohin gewischt wird: am Rand bleibt man stehen (anders als die Pfeiltasten, die ringsum laufen) */
+export const wischZiel = (index: number, richtung: -1 | 0 | 1, anzahl: number): number | null => {
+  const z = index + richtung;
+  return richtung === 0 || z < 0 || z >= anzahl ? null : z;
+};
+
 export type Lage = { x: number; breite: number };
 
 /**

@@ -12467,38 +12467,37 @@ html[data-bewegung="reduziert"] .entry-title::after {
   }
 }
 
-/* Wechsel über die Notch: der neue Bereich baut sich aus der Richtung auf (nur nach einem Wechsel, nie beim Laden) */
+/* Wechsel über die Notch (Übergänge im Hub, 16d auf Aufgabe 17): der neue Bereich kommt in 240 ms 32 px aus der Richtung,
+   nur nach einem Wechsel, nie beim Laden; bei reduzierter Bewegung nur Überblendung */
 html[data-notch-richtung="zurueck"] .bereich-ein {
   --r: -1;
 }
 
-html[data-notch-richtung] .bereich-ein .steig-z {
-  animation: steig-ein 620ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
+html[data-notch-richtung] .bereich-ein {
+  animation: notch-ein 240ms var(--kurve-aus);
 }
 
-html[data-notch-richtung] .bereich-ein > :not(.seitenkopf, .bk) {
-  animation: aufbau-heben 520ms var(--ease-out) both;
-  animation-delay: 160ms;
-}
-
-html[data-notch-richtung] .bereich-ein > .seitenkopf p {
-  animation: aufbau-heben 420ms var(--ease-out) both;
-  animation-delay: 220ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html[data-notch-richtung] .bereich-ein .steig-z,
-  html[data-notch-richtung] .bereich-ein > *,
-  html[data-notch-richtung] .bereich-ein > .seitenkopf p {
-    animation: none;
+@keyframes notch-ein {
+  from {
+    opacity: 0;
+    transform: translateX(calc(32px * var(--r, 1)));
   }
 }
 
-html[data-bewegung="reduziert"][data-notch-richtung] .bereich-ein .steig-z,
-html[data-bewegung="reduziert"][data-notch-richtung] .bereich-ein > *,
-html[data-bewegung="reduziert"][data-notch-richtung] .bereich-ein > .seitenkopf p {
-  animation: none;
+@keyframes notch-ein-ruhig {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-notch-richtung] .bereich-ein {
+    animation: notch-ein-ruhig 120ms linear;
+  }
+}
+
+html[data-bewegung="reduziert"][data-notch-richtung] .bereich-ein {
+  animation: notch-ein-ruhig 120ms linear;
 }
 
 .aufgaben-voll {

@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { BEREICHE, type Bereich } from "@/lib/dashboard-bereiche";
-import { flugBilder, nachbar, pfeilFuerNotch, type Lage } from "@/lib/bewegung/notch";
+import { flugBilder, nachbar, pfeilFuerNotch, wischRichtung, wischZiel, type Lage } from "@/lib/bewegung/notch";
 import { bewegungReduziert } from "@/lib/personalisierung-store";
+
+/** Hier hat Wischen schon eine Bedeutung (waagerecht scrollen, zeichnen, schreiben) */
+const WISCH_NICHT = ".tisch-tage-rollen, .haupt-notch, [data-pfeile], input, textarea, select, [contenteditable], canvas, [role=slider], .tb-raster";
 
 /**
  * Notch des Zentralen Hubs: schmale Leiste oben mit den Bereichen.
@@ -72,6 +75,42 @@ export function HauptNotch({ aktiv }: { aktiv: Bereich }) {
     return () => window.removeEventListener("keydown", taste);
   }, [index, gehen]);
 
+  // Handy: über den Inhalt wischen wechselt den Bereich; der Inhalt folgt dem Finger (gedämpft) und rastet ab 56 px ein
+  useEffect(() => {
+    let start: { x: number; y: number; el: HTMLElement } | null = null;
+    const ab = (e: TouchEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      const el = t?.closest<HTMLElement>(".bereich-ein");
+      start = e.touches.length === 1 && el && !t?.closest(WISCH_NICHT) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, el } : null;
+    };
+    const zieh = (e: TouchEvent) => {
+      if (!start || bewegungReduziert()) return;
+      const dx = e.touches[0].clientX - start.x;
+      const dy = e.touches[0].clientY - start.y;
+      start.el.style.transform = Math.abs(dy) * 1.5 > Math.abs(dx) ? "" : `translateX(${Math.round(dx * 0.4)}px)`;
+    };
+    const los = (e: TouchEvent) => {
+      if (!start) return;
+      const { el, x, y } = start;
+      start = null;
+      const ziel = wischZiel(index, wischRichtung(e.changedTouches[0].clientX - x, e.changedTouches[0].clientY - y), BEREICHE.length);
+      const war = el.style.transform;
+      el.style.transform = "";
+      if (ziel !== null) gehen(ziel);
+      else if (war && el.animate) el.animate([{ transform: war }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    };
+    document.addEventListener("touchstart", ab, { passive: true });
+    document.addEventListener("touchmove", zieh, { passive: true });
+    document.addEventListener("touchend", los, { passive: true });
+    document.addEventListener("touchcancel", los, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", ab);
+      document.removeEventListener("touchmove", zieh);
+      document.removeEventListener("touchend", los);
+      document.removeEventListener("touchcancel", los);
+    };
+  }, [index, gehen]);
+
   // Markierung: messen, beim Wechsel fliegen, bei Größenänderung still nachziehen
   useLayoutEffect(() => {
     const nav = leiste.current;
@@ -93,7 +132,7 @@ export function HauptNotch({ aktiv }: { aktiv: Bereich }) {
         nav.scrollTo({ left: ziel, behavior: bewegungReduziert() ? "auto" : "smooth" });
       }
       if (fliegen && alt && alt.x !== neu.x && !bewegungReduziert() && m.animate) {
-        m.animate(flugBilder(alt, neu), { duration: 420, easing: "cubic-bezier(.22,.9,.24,1)" });
+        m.animate(flugBilder(alt, neu), { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
       }
       nav.dataset.marke = "da";
     };
