@@ -24485,3 +24485,155 @@ html[data-bewegung="reduziert"] .tisch-bestanden-balken > b {
 html[data-bewegung="reduziert"] .hub-schalter > span::after {
   transition: none;
 }
+
+/* ==========================================================================
+   Aufgabe 17, Schritt 6: Lernrunde (Brett Entwurf6Lernrunde)
+   Abschluss nach Peak-End: drei Zahlen nacheinander (60 ms Abstand), Lernstand wächst,
+   Zugewinn erst Gold, dann Fachfarbe. Nur transform und opacity; reduziert nur Überblendung.
+   ========================================================================== */
+.rg-ende {
+  max-width: 560px;
+}
+
+.rg-ende h1 {
+  font-size: var(--text-satz);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.rg-zahlen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-10);
+  margin: var(--space-2) 0 0;
+}
+
+.rg-zahlen > div {
+  animation: rg-zahl var(--dauer-popover) var(--kurve-aus) backwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.rg-zahlen dt {
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.rg-zahlen dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-abschnitt);
+  font-weight: 600;
+}
+
+@keyframes rg-zahl {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+.rg-stand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.rg-stand p {
+  color: var(--text);
+}
+
+.rg-stand .rg-satz {
+  color: var(--text-2);
+}
+
+.rg-balken {
+  position: relative;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: color-mix(in oklab, var(--c) 14%, transparent);
+}
+
+.rg-balken i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  background: var(--c);
+  transform-origin: 0 50%;
+}
+
+/* Zugewinn: wächst 280 ms nach den Zahlen in Gold, nach 900 ms blendet das Gold in 240 ms zur Fachfarbe */
+.rg-balken .rg-dazu {
+  animation: rg-dazu 280ms var(--kurve-aus) 180ms backwards;
+}
+
+.rg-balken .rg-dazu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--zeit);
+  animation: rg-gold 240ms var(--kurve-aus) 1360ms forwards;
+}
+
+@keyframes rg-dazu {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rg-gold {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Tastenhinweise in der Textschrift: Mono nur für tickende Zahlen (DESIGN.md §3) */
+kbd {
+  font-family: inherit;
+}
+
+.rg-fokus {
+  margin-left: auto;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.rg-quelle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.rg-quelle a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-zahlen > div,
+  .rg-balken .rg-dazu {
+    animation: rg-blende 120ms ease-out backwards;
+  }
+
+  .rg-balken .rg-dazu::after {
+    animation: rg-gold 120ms ease-out 900ms forwards;
+  }
+}
+
+html[data-bewegung="reduziert"] .rg-zahlen > div,
+html[data-bewegung="reduziert"] .rg-balken .rg-dazu {
+  animation: rg-blende 120ms ease-out backwards;
+}
+
+html[data-bewegung="reduziert"] .rg-balken .rg-dazu::after {
+  animation: rg-gold 120ms ease-out 900ms forwards;
+}
+
+@keyframes rg-blende {
+  from {
+    opacity: 0;
+  }
+}

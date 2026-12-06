@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { karteBeantworten, lernrundeAbschliessen } from "@/app/(hubs)/karteikarten/actions";
 import { MarkdownAnzeige } from "@/components/hubs/markdown-editor";
@@ -12,7 +12,9 @@ import { SternbildBild } from "@/components/karteikarten/sternbild";
 import { KarteVerbessern } from "@/components/karteikarten/karte-verbessern";
 import { bewegungReduziert } from "@/lib/personalisierung-store";
 import { ablegen } from "@/lib/bewegung/ablegen";
-import { linieFlug, linieVon, papierFlug, type Linie } from "@/lib/bewegung/fluege";
+import { papierFlug } from "@/lib/bewegung/fluege";
+import { rundenEnde, wiederholText } from "@/lib/karteikarten/runden-ende";
+import { fachFarbe } from "@/lib/fach-farben";
 import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
 import { studioMelden, studioOeffnen } from "@/lib/ki/studio-kontext";
 import { abrufFuer, luecke, vorschlagFrei, vorschlagLuecke, type Abruf } from "@/lib/karteikarten/abruf";
@@ -23,7 +25,6 @@ import {
   intervallText,
   NOCHMAL_MINUTEN,
   reife,
-  STREAK_MIN_KARTEN,
   willNichtSitzen,
   type Bewertung,
   type KartenStand,
@@ -40,6 +41,9 @@ export type LernKarte = KartenStand & {
   naechste_abfrage: string;
   zuletzt_gelernt: string | null;
   erstellt_am: string;
+  /** Notiz, aus der die Karte entstand (Quelle an der Antwort) */
+  quelle_notiz_id?: string | null;
+  quelle?: { titel: string } | null;
 };
 
 export type RundenStapel = { id: string; name: string; fach: { name: string; farbe: string | null } | null };
@@ -67,12 +71,13 @@ function reihenfolge(karten: LernKarte[], stapelFolge: string[]) {
 const NOCHMAL_ABSTAND = 3;
 
 type Zaehler = Record<Bewertung, number>;
-type Runde = { karten: LernKarte[]; index: number; umgedreht: boolean; zaehler: Zaehler; fertig: boolean };
+/** schwer: Karten, die in dieser Runde mit Nochmal oder War schwer bewertet wurden */
+type Runde = { karten: LernKarte[]; index: number; umgedreht: boolean; zaehler: Zaehler; fertig: boolean; schwer: string[] };
 
 const LEER: Zaehler = { 1: 0, 2: 0, 3: 0, 4: 0 };
 
 function neueRunde(karten: LernKarte[], stapelFolge: string[]): Runde {
-  return { karten: reihenfolge(karten, stapelFolge), index: 0, umgedreht: false, zaehler: { ...LEER }, fertig: false };
+  return { karten: reihenfolge(karten, stapelFolge), index: 0, umgedreht: false, zaehler: { ...LEER }, fertig: false, schwer: [] };
 }
 
 const summe = (z: Zaehler) => z[1] + z[2] + z[3] + z[4];
@@ -82,10 +87,6 @@ const HINWEIS_SCHLUESSEL = "universe-kk-hinweise";
 const HINWEIS_ANZAHL = 3;
 
 
-
-/** Im Uhrzeigersinn ab oben: Einfach, Gut, Schwer, Nochmal (Bewegungskonzept „Ablage wird Ring“). */
-const RING_FOLGE = [4, 3, 2, 1] as const;
-const STUFEN = [...BEWERTUNGEN].sort((a, b) => RING_FOLGE.indexOf(a.wert) - RING_FOLGE.indexOf(b.wert));
 
 /**
  * Vier Fächer neben der Karte: jede bewertete Karte legt sich als Linie auf ihr Fach,
@@ -115,98 +116,6 @@ function Ablage({ zaehler }: { zaehler: Zaehler }) {
     </aside>
   );
 }
-
-/** Linie aus der Ablage, die am Ende in den Ring fliegt */
-type AblageLinie = { wert: Bewertung; nr: number; linie: Linie; farbe: string };
-
-/** Alle Linien der Ablage, dazu die gerade abgelegte, die noch nicht gezeichnet ist */
-function ablageLinien(dazu?: AblageLinie): AblageLinie[] {
-  const liste: AblageLinie[] = [];
-  document.querySelectorAll<HTMLElement>(".kk-fach[data-wert]").forEach((fach) => {
-    const wert = Number(fach.dataset.wert) as Bewertung;
-    const farbe = getComputedStyle(fach).getPropertyValue("--farbe");
-    fach.querySelectorAll(".kk-fach-linien i").forEach((i, nr) => liste.push({ wert, nr, linie: linieVon(i.getBoundingClientRect()), farbe }));
-  });
-  return dazu ? [...liste, dazu] : liste;
-}
-
-/**
- * Ergebnis der Runde als Ring. Die Zahlen stehen daneben als Text, der Ring selbst ist Schmuck.
- * Kommt die Runde gerade aus der Ablage, fliegen deren Linien in den Ring und ordnen sich nach Stufe;
- * danach zeichnet eine Lichtspur den Ring nach und schließt ihn zum Haken (Prototyp „Ablage wird Ring“).
- */
-function Ergebnisring({ zaehler, karten, linien }: { zaehler: Zaehler; karten: number; linien: AblageLinie[] }) {
-  const gesamt = summe(zaehler);
-  const anteile = STUFEN.map((b) => ({ ...b, laenge: (zaehler[b.wert] / gesamt) * 100 }));
-  // Jeder Bogen beginnt dort, wo die Bögen vor ihm enden.
-  const boegen = anteile.map((b, i) => ({ ...b, anfang: anteile.slice(0, i).reduce((s, x) => s + x.laenge, 0) }));
-  const ring = useRef<HTMLDivElement>(null);
-  const [phase, setPhase] = useState<"sammelt" | "schliesst" | "ruhig">(() => (linien.length > 0 && !bewegungReduziert() ? "sammelt" : "ruhig"));
-
-  useLayoutEffect(() => {
-    if (phase !== "sammelt" || !ring.current) return;
-    const r = ring.current.getBoundingClientRect();
-    const mitte = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    const radius = (r.width / 120) * 50;
-    const anfang = Object.fromEntries(boegen.map((b) => [b.wert, b.anfang]));
-    const einheit = 100 / Math.max(1, gesamt);
-    const takt = Math.min(25, 400 / linien.length);
-    let aktiv = true;
-    Promise.all(
-      linien.map((l, i) => {
-        const winkel = ((anfang[l.wert] + (l.nr + 0.5) * einheit) * 3.6 - 90) * (Math.PI / 180);
-        const p = { x: mitte.x + Math.cos(winkel) * radius, y: mitte.y + Math.sin(winkel) * radius };
-        return linieFlug(l.linie, { x: p.x - 4, y: p.y, w: 8 }, l.farbe, { verzug: i * takt });
-      }),
-    ).then(() => aktiv && setPhase("schliesst"));
-    return () => {
-      aktiv = false;
-    };
-    // nur einmal beim Erscheinen des Ergebnisses
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return (
-    <div className="kk-ergebnis">
-      <div className={`kk-ring ${phase}`} ref={ring} aria-hidden>
-        <svg viewBox="-60 -60 120 120">
-          <circle className="kk-ring-bahn" r="50" />
-          {boegen.map((b) => (
-            <circle
-              key={b.wert}
-              className={`kk-ring-bogen ${b.klasse}`}
-              r="50"
-              pathLength={100}
-              strokeDasharray={`${Math.max(0, b.laenge - 1)} 100`}
-              strokeDashoffset={-b.anfang}
-              transform="rotate(-90)"
-            />
-          ))}
-          {phase === "schliesst" && <circle className="kk-ring-schluss" r="50" pathLength={100} transform="rotate(-90)" />}
-        </svg>
-        <span className="kk-ring-zahl">
-          {phase !== "sammelt" && (
-            <svg className={`kk-ring-haken${phase === "schliesst" ? " zeichnet" : ""}`} viewBox="-8 -8 16 16">
-              <path d="M-4 0.5 L-1.2 3.3 L4.4 -3.2" pathLength={1} />
-            </svg>
-          )}
-          <span className="zahl">{karten}</span>
-          <small>{karten === 1 ? "Karte" : "Karten"}</small>
-        </span>
-      </div>
-      <ul className="kk-auswertung" aria-label="Bewertungen">
-        {STUFEN.map((b) => (
-          <li key={b.wert} className={b.klasse}>
-            <i aria-hidden />
-            <span>{b.name}</span>
-            <span className="zahl">{zaehler[b.wert]}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 
 const ABRUF_TEXT: Record<Exclude<Abruf, "umdrehen">, string> = { luecke: "Lücke füllen", frei: "Frei abrufen" };
 const STUFE_TEXT = { jung: ": frisch gelernt", sicher: ": sitzt schon" } as const;
@@ -283,7 +192,13 @@ export function Lernmodus({
   const himmel = useRef<SVGSVGElement>(null);
   const nochZaehler = useRef<HTMLSpanElement>(null);
   const vorschlagKnopf = useRef<HTMLButtonElement>(null);
-  const [ringLinien, setRingLinien] = useState<AblageLinie[]>([]);
+  // Fokus in Minuten seit Beginn der Runde (höchstens ein tickender Wert, minütlich)
+  const [beginn] = useState(() => Date.now());
+  const [minuten, setMinuten] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setMinuten(Math.floor((Date.now() - beginn) / 60_000)), 15_000);
+    return () => window.clearInterval(id);
+  }, [beginn]);
   const [imFlug, setImFlug] = useState(false);
   const [verbessern, setVerbessern] = useState(false);
 
@@ -359,12 +274,12 @@ export function Lernmodus({
         index: runde.index + 1,
         umgedreht: false,
         zaehler: { ...runde.zaehler, [bewertung]: runde.zaehler[bewertung] + 1 },
+        schwer: bewertung <= 2 && !runde.schwer.includes(karte.id) ? [...runde.schwer, karte.id] : runde.schwer,
       };
       track("kk_bewertet", { bewertung, abruf, vorschlag: vorschlag ?? undefined });
       if (hinweise < HINWEIS_ANZAHL) browserWertSchreiben(HINWEIS_SCHLUESSEL, String(hinweise + 1));
 
       const karteEl = lernkarte.current;
-      let abgelegt: AblageLinie | undefined;
       const imHimmel = (himmel.current?.getBoundingClientRect().width ?? 0) > 0;
       if (imHimmel && karteEl) {
         // Dunkles Design: Gewusst fliegt in den eigenen Stern, Nochmal ans Ende der Runde (Entwurf F)
@@ -391,7 +306,6 @@ export function Lernmodus({
           const oben = fach.lastElementChild?.getBoundingClientRect();
           const linie = { x: f.left, y: oben ? oben.top - 3 : f.bottom - 1, w: f.width };
           const farbe = getComputedStyle(fach).getPropertyValue("--farbe");
-          abgelegt = { wert: bewertung, nr: runde.zaehler[bewertung], linie, farbe };
           if (!bewegungReduziert()) {
             fliegt.current = true;
             const von = karteEl.getBoundingClientRect();
@@ -403,10 +317,8 @@ export function Lernmodus({
       }
       setStaende((s) => ({ ...s, [karte.id]: aktualisiert }));
       setEingabe("");
-      if (naechsteRunde.index >= naechsteRunde.karten.length) {
-        if (!imHimmel) setRingLinien(ablageLinien(abgelegt));
-        beenden(naechsteRunde);
-      } else setRunde(naechsteRunde);
+      if (naechsteRunde.index >= naechsteRunde.karten.length) beenden(naechsteRunde);
+      else setRunde(naechsteRunde);
     },
     [runde, beenden, bild, abruf, vorschlag, hinweise],
   );
@@ -428,10 +340,15 @@ export function Lernmodus({
   }, [umdrehen, antworten, abruf]);
 
   function alleLernen() {
-    setRingLinien([]);
     setEingabe("");
     setRunde(neueRunde(karten.map((k) => staende[k.id] ?? k), folge));
     track("kk_lernen_gestartet", { karten: karten.length, alle: true });
+  }
+
+  function schwereNochmal(ids: string[]) {
+    setEingabe("");
+    setRunde(neueRunde(ids.map((id) => staende[id]).filter(Boolean), folge));
+    track("kk_lernen_gestartet", { karten: ids.length, alle: false, schwere: true });
   }
 
   const zurueckLink = (
@@ -467,42 +384,67 @@ export function Lernmodus({
   if (runde.fertig) {
     const beantwortet = summe(runde.zaehler);
     const gelernt = runde.karten.slice(0, runde.index);
-    const anzahl = new Set(gelernt.map((k) => k.id)).size;
+    const ids = new Set(gelernt.map((k) => k.id));
+    const anzahl = ids.size;
     const beruehrt = stapel.filter((s) => gelernt.some((k) => k.stapel_id === s.id));
-    // Sterne, die in dieser Runde heller geworden sind, leuchten am Ende einmal auf
+    const imStapel = karten.filter((k) => beruehrt.some((s) => s.id === k.stapel_id));
+    const ende = rundenEnde(imStapel, imStapel.map((k) => staende[k.id] ?? k), ids, new Date());
+    const sicher = gelernt.filter((k, i, l) => l.findIndex((x) => x.id === k.id) === i && !runde.schwer.includes(k.id)).length;
+    const fach = beruehrt.length > 0 && beruehrt.every((s) => s.fach?.name === beruehrt[0].fach?.name) ? beruehrt[0].fach : null;
+    const name = fach?.name ?? (beruehrt.length === 1 ? beruehrt[0].name : "dieser Stapel");
+    const zugewinn = ende.nachher - ende.vorher;
+    // Sterne, die in dieser Runde heller geworden sind, leuchten am Ende einmal auf (dunkles Design)
     const heller = Object.values(staende).filter((k) => reifeRang(reife(k)) > (startRang[k.id] ?? 0));
     const hellerJe = (id: string) => {
       const b = bilder[id];
       return [...new Set(heller.filter((k) => k.stapel_id === id).map((k) => sternVon(b, k.id)))].filter((i) => i >= 0);
     };
-    const titelHimmel = heller.length === 0 ? "Runde beendet." : beruehrt.length > 1 ? "Deine Sternbilder sind heller geworden." : "Das Sternbild ist heller geworden.";
     return (
       <>
         {zurueckLink}
-        <section className="kk-ende">
-          <h1 className="kk-nur-hell">Runde beendet.</h1>
-          <h1 className="kk-nur-dunkel">{titelHimmel}</h1>
-          <p>
-            <span className="zahl">{anzahl}</span> {anzahl === 1 ? "Karte" : "Karten"} in <span className="zahl">{beantwortet}</span> Antworten.
-            {heller.length > 0 && (
-              <span className="kk-nur-dunkel-inline">
-                {" "}
-                <span className="zahl">{heller.length}</span> {heller.length === 1 ? "Stern leuchtet" : "Sterne leuchten"} heller.
-              </span>
-            )}
-            {anzahl >= STREAK_MIN_KARTEN && " Zählt für deinen Streak."}
-          </p>
+        <section className="kk-ende rg-ende" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--text-2)" } as CSSProperties}>
+          <h1>{beantwortet > 0 ? "Runde geschafft." : "Runde beendet."}</h1>
           {beantwortet > 0 && (
-            <div className="kk-nur-hell">
-              <Ergebnisring zaehler={runde.zaehler} karten={anzahl} linien={ringLinien} />
-            </div>
+            <>
+              {/* Peak-End: drei Zahlen nacheinander, dann wächst der Lernstand (Zugewinn erst Gold, dann Fachfarbe) */}
+              <dl className="rg-zahlen">
+                <div style={{ "--i": 0 } as CSSProperties}>
+                  <dt>Karten</dt>
+                  <dd className="zahl">{anzahl}</dd>
+                </div>
+                <div style={{ "--i": 1 } as CSSProperties}>
+                  <dt>Sicher gewusst</dt>
+                  <dd>
+                    <span className="zahl">{sicher}</span> von <span className="zahl">{anzahl}</span>
+                  </dd>
+                </div>
+                {ende.naechste && (
+                  <div style={{ "--i": 2 } as CSSProperties}>
+                    <dt>Nächste Wiederholung</dt>
+                    <dd>{wiederholText(ende.naechste, new Date())}</dd>
+                  </div>
+                )}
+              </dl>
+              <div className="rg-stand">
+                <p>
+                  Lernstand {name}: {zugewinn > 0 ? <><span className="zahl">{ende.vorher} %</span> auf <span className="zahl">{ende.nachher} %</span></> : <span className="zahl">{ende.nachher} %</span>} sitzen.
+                </p>
+                <span className="rg-balken" role="img" aria-label={`${ende.nachher} Prozent sitzen`}>
+                  <i className="rg-vorher" style={{ width: `${ende.vorher}%` }} />
+                  {zugewinn > 0 && <i className="rg-dazu" style={{ left: `${ende.vorher}%`, width: `${zugewinn}%` }} />}
+                </span>
+                <p className="rg-satz">
+                  {ende.morgen > 0 ? `Bis morgen ${ende.morgen === 1 ? "ist eine Karte" : `sind ${ende.morgen} Karten`} fällig.` : "Bis morgen ist nichts mehr fällig."}
+                </p>
+              </div>
+            </>
           )}
-          {beruehrt.length > 0 && (
+          {beruehrt.length > 0 && heller.length > 0 && (
             <div className="kk-nur-dunkel">
               <div className="kk-ende-himmel">
                 {beruehrt.map((s) => (
                   <figure key={s.id} className="kk-ende-bild">
-                    <SternbildBild bild={bilder[s.id]} breite={560} hoehe={beruehrt.length > 1 ? 150 : 220} massstab={1.7} hervor={hellerJe(s.id)} label={`Sternbild ${s.name}`} />
+                    <SternbildBild bild={bilder[s.id]} breite={560} hoehe={beruehrt.length > 1 ? 150 : 180} massstab={1.7} hervor={hellerJe(s.id)} label={`Sternbild ${s.name}`} />
                     {beruehrt.length > 1 && <figcaption>{s.name}</figcaption>}
                   </figure>
                 ))}
@@ -518,9 +460,15 @@ export function Lernmodus({
             <Link href={zurueck.href} className="knopf haupt">
               {zurueck.href === "/karteikarten" ? "Zur Übersicht" : "Zurück zum Stapel"}
             </Link>
-            <button type="button" className="knopf leise" onClick={alleLernen}>
-              Nochmal alle lernen
-            </button>
+            {runde.schwer.length > 0 ? (
+              <button type="button" className="knopf leise" onClick={() => schwereNochmal(runde.schwer)}>
+                Schwere noch einmal
+              </button>
+            ) : (
+              <button type="button" className="knopf leise" onClick={alleLernen}>
+                Nochmal alle lernen
+              </button>
+            )}
           </div>
         </section>
       </>
@@ -544,7 +492,7 @@ export function Lernmodus({
         onClick={() => void antworten(b)}
       >
         <span className="kk-bewert-name">{info.name}</span>
-        <span className="kk-bewert-zeit">in {intervallText(vorschau(k, b), true)}</span>
+        <span className="kk-bewert-zeit">{b === 1 ? "gleich wieder" : `in ${intervallText(vorschau(k, b), true)}`}</span>
         <kbd>{b}</kbd>
       </button>
     );
@@ -566,6 +514,7 @@ export function Lernmodus({
         </span>
         <span className="kk-runde-stapel">{aktStapel?.name}</span>
         <RollText className="zahl kk-nur-hell kk-runde-zahl" wert={`${runde.index + 1} / ${runde.karten.length}`} />
+        {minuten > 0 && <span className="rg-fokus">Fokus seit {minuten} Min.</span>}
       </div>
       <span
         className="balkenf kk-fortschritt kk-nur-hell"
@@ -696,6 +645,12 @@ export function Lernmodus({
                 label={gezeigt ? "Rückseite vorlesen" : "Vorderseite vorlesen"}
               />
             </div>
+          )}
+
+          {gezeigt && k.quelle && k.quelle_notiz_id && (
+            <p className="rg-quelle">
+              Quelle: <Link href={`/notizen?id=${k.quelle_notiz_id}`}>Notiz {k.quelle.titel}</Link>
+            </p>
           )}
 
           {/* Tastenkürzel nur mit Tastatur; am Handy ein Knopf (Testbefund 1.12.: „Strg + J“ gibt es dort nicht) */}
