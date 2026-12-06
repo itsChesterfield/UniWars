@@ -6,6 +6,7 @@ import { PdfNotch } from "@/components/pdf-reader/pdf-notch";
 import { PdfReader } from "@/components/pdf-reader/pdf-reader";
 import { alsRechtecke, istFarbe } from "@/lib/pdf-reader/markierungen";
 import { markdownAlsText } from "@/lib/markdown-text";
+import { fachFarbe } from "@/lib/fach-farben";
 
 export default async function PdfAnsehenSeite({
   params,
@@ -22,7 +23,7 @@ export default async function PdfAnsehenSeite({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) notFound();
   const [{ data: datei, error }, { data: stand }, { data: markierungen }, { data: links }, { count: eingelesen }, { data: pdfs }] = await Promise.all([
-    supabase.from("datei").select("id, name, mime_typ, speicher_pfad").eq("id", id).maybeSingle(),
+    supabase.from("datei").select("id, name, mime_typ, speicher_pfad, fach_id").eq("id", id).maybeSingle(),
     supabase.from("pdf_stand").select("letzte_seite, lesezeichen").eq("datei_id", id).maybeSingle(),
     // Fehlt die Tabelle noch, bleibt die Liste einfach leer
     supabase.from("pdf_markierung").select("id, seite, farbe, rechtecke, text, notiz").eq("datei_id", id).order("seite").order("erstellt_am"),
@@ -42,6 +43,9 @@ export default async function PdfAnsehenSeite({
     ? await supabase.from("notiz").select("id, titel, inhalt, geaendert_am").in("id", [...seitenProNotiz.keys()]).order("geaendert_am", { ascending: false })
     : { data: [] as { id: string; titel: string; inhalt: string; geaendert_am: string }[] };
 
+  // Aufgabe 17, Schritt 7b: Markierungen in der Fachfarbe
+  const { data: fach } = datei?.fach_id ? await supabase.from("fach").select("farbe").eq("id", datei.fach_id).maybeSingle() : { data: null };
+
   if (tabelleFehlt(error)) {
     return (
       <>
@@ -60,6 +64,7 @@ export default async function PdfAnsehenSeite({
       <PdfReader
         key={`${datei.id}:${zielSeite ?? "letzte"}`}
         datei={{ id: datei.id, name: datei.name }}
+        fachFarbe={fachFarbe(fach?.farbe)}
         url={`/dateiablage/inhalt/${datei.id}`}
         startSeite={zielSeite ?? stand?.letzte_seite ?? 1}
         startLesezeichen={stand?.lesezeichen ?? []}

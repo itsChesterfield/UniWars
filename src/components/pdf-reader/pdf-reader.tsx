@@ -10,6 +10,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs
 import {
   markierungAendern,
   markierungAnlegen,
+  kartenAusMarkierungen,
   markierungAlsKarte,
   markierungLoeschen,
   pdfStandSpeichern,
@@ -17,7 +18,6 @@ import {
 } from "@/app/(hubs)/pdf-reader/actions";
 import { fehlerMelden, track } from "@/lib/analytics";
 import {
-  FARB_INFO,
   istFarbe,
   markierungenAlsText,
   punktTrifft,
@@ -26,11 +26,12 @@ import {
   type Rechteck,
 } from "@/lib/pdf-reader/markierungen";
 import { quelleSeitenSpeichern } from "@/app/(hubs)/lernraum/actions";
-import { studioMelden } from "@/lib/ki/studio-kontext";
+import { karteLoeschen } from "@/app/(hubs)/karteikarten/actions";
+import { studioMelden, studioOeffnen } from "@/lib/ki/studio-kontext";
 import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
 import { inZweiterAnsichtOeffnen } from "@/lib/geteilte-ansicht";
 import { notizZuPdfAnlegen } from "@/app/(hubs)/notizen/actions";
-import { AuswahlMenue, FarbPunkte, MarkierungMenue, MarkierungsListe, type MenuePosition } from "@/components/pdf-reader/markier-menue";
+import { AuswahlMenue, MarkierungMenue, MarkierungsListe, type MenuePosition } from "@/components/pdf-reader/markier-menue";
 import { meldung } from "@/components/meldung";
 import { GoldLinie } from "@/components/bewegung/gold-fuellung";
 import { ablegen } from "@/lib/bewegung/ablegen";
@@ -87,8 +88,11 @@ export function PdfReader({
   startMarkierungen,
   eingelesen = 0,
   startNotizen = [],
+  fachFarbe = null,
 }: {
   datei: { id: string; name: string };
+  /** Aufgabe 17, Schritt 7b: Markierungen als Unterstrich in dieser Farbe (`fachFarbe()`), ohne Fach Text 2 */
+  fachFarbe?: string | null;
   url: string;
   startSeite: number;
   startLesezeichen: number[];
@@ -123,6 +127,9 @@ export function PdfReader({
   const [trefferIndex, setTrefferIndex] = useState(0);
   const [sucht, setSucht] = useState(false);
   const [vollbild, setVollbild] = useState(false);
+  const [satz, setSatz] = useState<{ text: string; karteIds: string[] } | null>(null);
+  const [kartenLaufen, setKartenLaufen] = useState(false);
+  const zurueck = useRef<HTMLButtonElement>(null);
   // Fließend scrollen oder Seite für Seite blättern (pro Gerät gemerkt)
   const ansicht: Ansicht = useBrowserWert(ANSICHT_SPEICHER, "fliessend") === "seitenweise" ? "seitenweise" : "fliessend";
   const seitenweise = ansicht === "seitenweise";
@@ -541,6 +548,38 @@ export function PdfReader({
     track("pdf_markierung_geloescht");
   }
 
+  /** Aufgabe 17, Schritt 7b: alle Markierungen als Karten, Satz mit Rückgängig am Ort (7 s) */
+  async function kartenAusAllen() {
+    if (kartenLaufen) return;
+    setKartenLaufen(true);
+    try {
+      const r = await kartenAusMarkierungen(datei.id);
+      track("pdf_karten_aus_markierungen", { anzahl: r.karteIds.length });
+      const n = r.karteIds.length;
+      setSatz({
+        text: n === 0 ? "Zu allen Markierungen gibt es schon Karten." : `${n === 1 ? "1 Karte" : `${n} Karten`} im Stapel ${r.stapelName} angelegt.`,
+        karteIds: r.karteIds,
+      });
+    } catch (err) {
+      fehlerMelden(err, { ort: "pdf_karten_aus_markierungen" });
+      meldung("Die Karten ließen sich nicht anlegen.", "fehler", () => kartenAusAllen());
+    } finally {
+      setKartenLaufen(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!satz) return;
+    zurueck.current?.focus({ preventScroll: true });
+    const id = window.setTimeout(() => setSatz(null), 7000);
+    return () => window.clearTimeout(id);
+  }, [satz]);
+
+  function erklaeren() {
+    const auswahl = window.getSelection()?.toString().trim();
+    studioOeffnen(auswahl ? `Erklär mir diese Stelle aus ${datei.name}: ${auswahl}` : `Erklär mir Seite ${seite} aus ${datei.name}.`);
+  }
+
   function stiftUmschalten(farbe?: Farbe) {
     setAuswahlMenue(null);
     if (!farbe && stift) {
@@ -709,7 +748,11 @@ export function PdfReader({
   );
 
   return (
-    <div ref={readerRef} className={`pdf-reader ${vollbild ? "vollbild" : ""}`}>
+    <div
+      ref={readerRef}
+      className={`pdf-reader ${vollbild ? "vollbild" : ""}`}
+      style={{ "--mark-farbe": fachFarbe ?? "var(--text-2)" } as React.CSSProperties}
+    >
       <div className="pdf-leiste" role="toolbar" aria-label="PDF-Steuerung">
         <Link href="/pdf-reader" className="knopf leise klein nur-symbol pdf-zurueck" aria-label="Alle PDFs" title="Alle PDFs">
           <Icon name="pfeil-links" groesse={16} />
@@ -827,7 +870,6 @@ export function PdfReader({
           <button
             type="button"
             className="knopf leise klein nur-symbol pdf-stift"
-            style={stift ? ({ "--marker": FARB_INFO[stift].wert } as React.CSSProperties) : undefined}
             aria-label={stift ? "Textmarker ausschalten" : "Textmarker einschalten"}
             title={stift ? "Textmarker aus (Esc)" : "Textmarker: ausgewählter Text wird sofort markiert"}
             aria-pressed={stift !== null}
@@ -841,7 +883,6 @@ export function PdfReader({
               <path d="M3 21h6" className="pdf-stift-strich" />
             </svg>
           </button>
-          {stift && <FarbPunkte aktiv={stift} onWahl={(f) => stiftUmschalten(f)} />}
         </div>
 
         <div className="pdf-gruppe">
@@ -1053,6 +1094,7 @@ export function PdfReader({
                 aktiverTreffer={aktiverTreffer?.seite === i + 1 ? aktiverTreffer.nr : -1}
                 markierungen={nachSeite.get(i + 1) ?? KEINE_MARKIERUNGEN}
                 aktiveMarkierung={aktiv?.id ?? null}
+                markFarbe={fachFarbe}
               />
               ),
             )}
@@ -1060,7 +1102,54 @@ export function PdfReader({
 
       </div>
 
-      {auswahlMenue && <AuswahlMenue pos={auswahlMenue} onMarkieren={markieren} onKopieren={() => {
+      {anzahl > 0 && (
+        <div className="pdf-werkzeuge" role="toolbar" aria-label="Werkzeuge">
+          <button
+            type="button"
+            className="pdf-wz"
+            aria-label="Markieren"
+            title="Markieren: ausgewählter Text wird sofort markiert"
+            aria-pressed={stift !== null}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => stiftUmschalten()}
+          >
+            <Icon name="markieren" groesse={16} />
+          </button>
+          <span className="pdf-wz-trenner" aria-hidden />
+          <button
+            type="button"
+            className="pdf-wz text"
+            onClick={() => void kartenAusAllen()}
+            disabled={kartenLaufen || !markierungen.some((m) => m.text.trim())}
+            aria-busy={kartenLaufen}
+          >
+            Karten aus Markierungen
+          </button>
+          <button type="button" className="pdf-wz text" onPointerDown={(e) => e.preventDefault()} onClick={erklaeren}>
+            Erklären
+          </button>
+        </div>
+      )}
+      {satz && (
+        <div className="al-satz pdf-satz" role="status" aria-live="polite">
+          <p>{satz.text}</p>
+          {satz.karteIds.length > 0 && (
+            <button
+              ref={zurueck}
+              type="button"
+              className="knopf leise klein"
+              onClick={() => {
+                const ids = satz.karteIds;
+                setSatz(null);
+                Promise.all(ids.map((id) => karteLoeschen(id))).catch((err) => fehlerMelden(err, { ort: "pdf_karten_rueckgaengig" }));
+              }}
+            >
+              Rückgängig
+            </button>
+          )}
+        </div>
+      )}
+      {auswahlMenue && <AuswahlMenue pos={auswahlMenue} onMarkieren={() => markieren(gespeicherteFarbe())} onKopieren={() => {
         const text = window.getSelection()?.toString() ?? "";
         void navigator.clipboard?.writeText(text).catch(() => undefined);
         setAuswahlMenue(null);
@@ -1070,7 +1159,6 @@ export function PdfReader({
           key={aktiveMarkierung.id}
           markierung={aktiveMarkierung}
           pos={aktiv.pos}
-          onFarbe={(f) => markierungAktualisieren(aktiveMarkierung.id, { farbe: f })}
           onNotiz={(n) => markierungAktualisieren(aktiveMarkierung.id, { notiz: n })}
           onLoeschen={() => markierungEntfernen(aktiveMarkierung)}
           onKarte={(notiz) => void alsKarte(aktiveMarkierung, notiz)}
@@ -1091,6 +1179,7 @@ type SeitenProps = {
   aktiverTreffer: number;
   markierungen: Markierung[];
   aktiveMarkierung: string | null;
+  markFarbe: string | null;
   ref: (el: HTMLDivElement | null) => void;
 };
 
@@ -1105,6 +1194,7 @@ const PdfSeite = memo(function PdfSeite({
   aktiverTreffer,
   markierungen,
   aktiveMarkierung,
+  markFarbe,
   ref,
 }: SeitenProps) {
   const box = useRef<HTMLDivElement | null>(null);
@@ -1238,7 +1328,12 @@ const PdfSeite = memo(function PdfSeite({
     >
       <canvas ref={canvas} style={{ width: breite, height: hoehe }} aria-label={`Seite ${nummer}`} />
       {markierungen.length > 0 && (
-        <div className="pdf-markierungen" aria-hidden>
+        <div
+          className="pdf-markierungen"
+          data-theme="hochschule"
+          style={{ "--mark-farbe": markFarbe ?? "var(--text-2)" } as React.CSSProperties}
+          aria-hidden
+        >
           {markierungen.map((m) =>
             m.rechtecke.map(([x, y, w, h], k) => (
               <div
@@ -1249,7 +1344,6 @@ const PdfSeite = memo(function PdfSeite({
                   top: `${y * 100}%`,
                   width: `${w * 100}%`,
                   height: `${h * 100}%`,
-                  background: FARB_INFO[m.farbe].wert,
                 }}
               />
             )),

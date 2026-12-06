@@ -100,25 +100,57 @@ export async function markierungAlsKarte(markierungId: string, notiz?: string): 
   const { data: m, error } = await supabase.from("pdf_markierung").select("text, notiz, datei_id").eq("id", markierungId).single();
   if (error || !m) throw new Error(error?.message ?? "Markierung nicht gefunden");
   if (!m.text.trim()) throw new Error("Die Markierung enthält keinen Text.");
-  const { data: datei } = await supabase.from("datei").select("fach_id").eq("id", m.datei_id).maybeSingle();
-  const fachId = datei?.fach_id ?? null;
-  let stapel: { id: string; name: string } | null = null;
-  {
-    const abfrage = supabase.from("kk_stapel").select("id, name").order("geaendert_am", { ascending: false }).limit(1);
-    const { data } = fachId ? await abfrage.eq("fach_id", fachId) : await abfrage.eq("name", "Aus PDFs").is("fach_id", null);
-    stapel = data?.[0] ?? null;
-  }
-  if (!stapel) {
-    const { data, error: neuFehler } = await supabase.from("kk_stapel").insert({ user_id: user.id, name: "Aus PDFs", fach_id: fachId }).select("id, name").single();
-    if (neuFehler || !data) throw new Error(neuFehler?.message ?? "Stapel ließ sich nicht anlegen");
-    stapel = data;
-  }
+  const stapel = await stapelFuerDatei(supabase, user.id, m.datei_id);
   // Eine gerade getippte Notiz ist vielleicht noch nicht gespeichert: dann gilt die mitgeschickte
   const karte = karteAus({ text: m.text, notiz: notiz?.trim() ? notiz.slice(0, 2000) : m.notiz });
   const { error: kartenFehler } = await supabase.from("kk_karte").insert({ user_id: user.id, stapel_id: stapel.id, vorderseite: karte.vorderseite, rueckseite: karte.rueckseite, ki_erzeugt: false });
   if (kartenFehler) throw new Error(kartenFehler.message);
   revalidatePath("/karteikarten");
   return { stapelId: stapel.id, stapelName: stapel.name };
+}
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/** Stapel des Fachs der PDF (der zuletzt geänderte), sonst „Aus PDFs“; wird bei Bedarf angelegt. */
+async function stapelFuerDatei(supabase: Supabase, userId: string, dateiId: string): Promise<{ id: string; name: string }> {
+  const { data: datei } = await supabase.from("datei").select("fach_id").eq("id", dateiId).maybeSingle();
+  const fachId = datei?.fach_id ?? null;
+  const abfrage = supabase.from("kk_stapel").select("id, name").order("geaendert_am", { ascending: false }).limit(1);
+  const { data } = fachId ? await abfrage.eq("fach_id", fachId) : await abfrage.eq("name", "Aus PDFs").is("fach_id", null);
+  if (data?.[0]) return data[0];
+  const { data: neu, error } = await supabase.from("kk_stapel").insert({ user_id: userId, name: "Aus PDFs", fach_id: fachId }).select("id, name").single();
+  if (error || !neu) throw new Error(error?.message ?? "Stapel ließ sich nicht anlegen");
+  return neu;
+}
+
+/**
+ * Aufgabe 17, Schritt 7b: alle Markierungen der PDF als Karten, ohne KI.
+ * Karten, deren Vorderseite es im Stapel schon gibt, entstehen nicht noch einmal.
+ */
+export async function kartenAusMarkierungen(dateiId: string): Promise<{ karteIds: string[]; stapelName: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  const { data: liste, error } = await supabase.from("pdf_markierung").select("text, notiz").eq("datei_id", dateiId).order("seite").order("erstellt_am");
+  if (error) throw new Error(error.message);
+  const stapel = await stapelFuerDatei(supabase, user.id, dateiId);
+  const { data: vorhanden } = await supabase.from("kk_karte").select("vorderseite").eq("stapel_id", stapel.id);
+  const schon = new Set((vorhanden ?? []).map((k) => k.vorderseite));
+  const neu = [];
+  for (const m of liste ?? []) {
+    if (!m.text.trim()) continue;
+    const karte = karteAus({ text: m.text, notiz: m.notiz });
+    if (schon.has(karte.vorderseite)) continue;
+    schon.add(karte.vorderseite);
+    neu.push({ user_id: user.id, stapel_id: stapel.id, vorderseite: karte.vorderseite, rueckseite: karte.rueckseite, ki_erzeugt: false });
+  }
+  if (neu.length === 0) return { karteIds: [], stapelName: stapel.name };
+  const { data: angelegt, error: kartenFehler } = await supabase.from("kk_karte").insert(neu).select("id");
+  if (kartenFehler) throw new Error(kartenFehler.message);
+  revalidatePath("/karteikarten");
+  return { karteIds: (angelegt ?? []).map((k) => k.id), stapelName: stapel.name };
 }
 
 // --- Ordner im PDF Reader ------------------------------------------------------
