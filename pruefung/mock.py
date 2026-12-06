@@ -92,7 +92,8 @@ def daten(tabelle):
                  {"id": "f3", "user_id": UID, "name": "Entwicklungspsychologie des Kindes- und Jugendalters", "farbe": "#8EA3C9", "aktiv": True, "ects": None, "semester": None, "erstellt_am": "2026-10-03T10:00:00Z", "anwesenheitspflicht": True, "max_fehltage": None, "fehltage_genutzt": 1}],
         "todo": [{"id": "t1", "user_id": UID, "titel": "Kapitel 3 lesen", "erledigt": False, "parent_id": None, "fach_id": "f1", "faellig_am": None, "erstellt_am": "2026-11-10T10:00:00Z", "zugewiesen_an": None, "prioritaet": "HOCH"},
                  {"id": "t2", "user_id": UID, "titel": "Zusammenfassung Diagnostik", "erledigt": False, "parent_id": "t1", "fach_id": "f1", "faellig_am": None, "erstellt_am": "2026-11-11T10:00:00Z", "zugewiesen_an": None, "prioritaet": "MITTEL"},
-                 {"id": "t3", "user_id": UID, "titel": "Literaturliste ordnen mit einem sehr langen Titel, der am Handy umbrechen muss", "erledigt": True, "parent_id": None, "fach_id": None, "faellig_am": None, "erstellt_am": "2026-11-09T10:00:00Z", "zugewiesen_an": None, "prioritaet": "NIEDRIG"}],
+                 {"id": "t3", "user_id": UID, "titel": "Literaturliste ordnen mit einem sehr langen Titel, der am Handy umbrechen muss", "erledigt": True, "parent_id": None, "fach_id": None, "faellig_am": None, "erstellt_am": "2026-11-09T10:00:00Z", "zugewiesen_an": None, "prioritaet": "NIEDRIG"},
+                 {"id": "t4", "user_id": UID, "titel": "Folien fürs Referat sortieren", "erledigt": False, "parent_id": None, "fach_id": "f3", "faellig_am": f"{heute}T22:59:00Z", "erstellt_am": "2026-11-12T10:00:00Z", "zugewiesen_an": None, "prioritaet": "MITTEL"}],
         "deadline": [{"id": "d1", "user_id": UID, "titel": "Hausarbeit abgeben", "faellig_am": f"{heute}T22:59:00Z", "erledigt": False, "fach_id": "f2", "erstellt_am": "2026-11-01T10:00:00Z", "zugewiesen_an": None, "beschreibung": None, "typ": "ABGABE", "kategorie": "NORMAL", "todo_id": None, "pruefung_id": None, "parent_deadline_id": None},
                      {"id": "d2", "user_id": UID, "titel": "Rückmeldung Semesterbeitrag", "faellig_am": "2026-12-20T22:59:00Z", "erledigt": False, "fach_id": None, "erstellt_am": "2026-11-01T10:00:00Z", "zugewiesen_an": None, "beschreibung": None, "typ": "FRIST", "kategorie": "SEMESTERBEITRAG", "todo_id": None, "pruefung_id": None, "parent_deadline_id": None},
                      {"id": "d3", "user_id": UID, "titel": "Gliederung schicken", "faellig_am": "2026-11-25T10:00:00Z", "erledigt": False, "fach_id": None, "erstellt_am": "2026-11-01T10:00:00Z", "zugewiesen_an": None, "beschreibung": None, "typ": "ABGABE", "kategorie": "NORMAL", "todo_id": "t1", "pruefung_id": None, "parent_deadline_id": None},
@@ -229,7 +230,7 @@ class H(BaseHTTPRequestHandler):
     def do_OPTIONS(self): self.antwort(200, {})
     def rest(self, methode):
         u = urlparse(self.path); q = parse_qs(u.query)
-        if u.path == "/__modus": Z["modus"] = q["w"][0]; return self.antwort(200, {"ok": 1})
+        if u.path == "/__modus": Z["modus"] = q["w"][0]; Z.pop("patch", None); return self.antwort(200, {"ok": 1})
         if u.path == "/__theme": Z["theme"] = q["w"][0]; return self.antwort(200, {"ok": 1})
         if u.path == "/__langsam": Z["ms"] = int(q["ms"][0]); return self.antwort(200, {"ok": 1})
         if u.path == "/__leiste": Z["leiste"] = q["w"][0] if q["w"][0] != "aus" else None; return self.antwort(200, {"ok": 1})
@@ -284,9 +285,16 @@ class H(BaseHTTPRequestHandler):
             zeile = {"id": str(uuid.uuid4()), "notiz": None, "user_id": UID, "erstellt_am": "2026-12-01T12:00:00Z", **(neu if isinstance(neu, dict) else neu[0])}
             Z.setdefault("neu", {}).setdefault(tabelle, []).append(zeile)
             return self.antwort(201, zeile if "pgrst.object" in (self.headers.get("Accept") or "") else [zeile])
+        # Ändern merkt sich der Ersatz für todo, pruefung, deadline (Hub: Einplanen, Ergebnis, Abhaken); /__modus setzt zurück
+        if methode == "PATCH" and tabelle in ("todo", "pruefung", "deadline") and "id" in q:
+            try: neu = json.loads(self.koerper or b"{}")
+            except ValueError: neu = {}
+            Z.setdefault("patch", {}).setdefault(tabelle, {}).setdefault(q["id"][0].removeprefix("eq."), {}).update(neu if isinstance(neu, dict) else {})
         if methode != "GET":
             return self.antwort(201 if methode == "POST" else 200, [])
-        zeilen = [z for z in daten(tabelle) if all(passt(z, k, v[0]) for k, v in q.items() if k not in ("select", "order", "limit", "offset"))]
+        geaendert = Z.get("patch", {}).get(tabelle, {})
+        zeilen = [dict(z, **geaendert.get(z.get("id"), {})) for z in daten(tabelle)]
+        zeilen = [z for z in zeilen if all(passt(z, k, v[0]) for k, v in q.items() if k not in ("select", "order", "limit", "offset"))]
         if "pgrst.object" in (self.headers.get("Accept") or ""):
             if len(zeilen) != 1:
                 return self.antwort(406, {"code": "PGRST116", "message": "keine Zeile", "details": "0 rows", "hint": None})

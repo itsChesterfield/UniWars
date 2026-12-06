@@ -38,3 +38,9 @@ Neue oder geänderte Skripte hier einchecken (eigener Commit auf diesem Branch, 
 - Schrift-Ersatz kennt Atkinson Hyperlegible Next und Mono (`@fontsource-variable/atkinson-hyperlegible-*`).
 - `a16_kilook.py`: Mono zählt nicht bei tickenden Zahlen (nur Ziffern und Doppelpunkt); neu `trenn` (Trennlinien zwischen Listenzeilen, Achsen ausgenommen) und `text3ebene` (Text 3 auf Menü, Palette, Popover, Dialog, Lernkarte). Ziel überall 0.
 - `messung/a17-1a.txt`: nach Token-PR alles 0 außer `trenn=83` (Hub-Spalte, Fachzeilen, Einstellungen, Listen; Abbau in Hub-PR und 16e-Rest).
+
+## Aufgabe 17, Schritt 4 und 5 (6.12., nachmittags)
+- Ersatz-Server: PATCH auf `todo`, `pruefung`, `deadline` wird gemerkt (Einplanen, Ergebnis, Abhaken); `/__modus` setzt zurück. Neue Aufgabe `t4` „Folien fürs Referat sortieren“, heute fällig ohne Uhrzeit (für „Einplanen“).
+- `a17_freude.py`: Bilderfolgen Aufgabe erledigt, Abgabe raus, Einplanen, Bestanden; `A17_UHR=2026-12-06T17:30 MODUS=leer` für den freien Abend; `THEMA`, `BREITE`, `PREFIX`.
+- `a17_anpassen.py`: Hub anpassen (Modus, Ausblenden, Umordnen, Fertig, Zurücksetzen) mit Rundgang im Modus.
+- `a17_uebergang.py`: Reiterwechsel bei 1440 und Wischen am Handy über CDP-Touch (390).
