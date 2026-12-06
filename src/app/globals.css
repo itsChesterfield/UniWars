@@ -4298,7 +4298,8 @@ kbd {
 .kk-band-zusatz,
 .kk-ding-meta {
   font-size: var(--text-sm);
-  color: var(--text-3);
+  /* steht auf getönter Fläche: Text 3 reicht dort nicht (DESIGN.md Abschnitt 2) */
+  color: var(--text-2);
 }
 
 .kk-akzent {
@@ -4673,7 +4674,7 @@ kbd {
 .kk-abrufart-standard {
   font-size: var(--text-sm);
   font-weight: 400;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .kk-abrufart-text {
@@ -16892,7 +16893,7 @@ dialog.menue::backdrop {
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--hover);
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--text-sm);
   cursor: pointer;
   transition:
