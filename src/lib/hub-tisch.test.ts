@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandText, datumZeile, dauerLang, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kalenderwoche, kartenMinuten, minutenWort, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "./hub-tisch.ts";
+import { abstandText, datumZeile, fachKuerzel, mensaZeile, naechsterTermin, planFenster, restZeit, dauerLang, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kalenderwoche, kartenMinuten, minutenWort, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "./hub-tisch.ts";
 import type { Ereignis } from "./hub-buehne.ts";
 
 // Freitag, 4. Dezember 2026, 12:20 Uhr in Berlin (UTC+1)
@@ -142,4 +142,40 @@ test("Dazu offen: Fach von Jetzt dran, sonst zuletzt offen", () => {
   assert.deepEqual(dazuOffen(d, "boden"), { titel: "Dazu offen", dateien: [{ id: "2", fach_id: "boden" }] });
   assert.equal(dazuOffen(d, "stat").titel, "Zuletzt offen");
   assert.equal(dazuOffen(d, null).dateien.length, 3);
+});
+
+test("Fachkürzel aus dem Namen", () => {
+  assert.equal(fachKuerzel("Klinische Psychologie"), "KP");
+  assert.equal(fachKuerzel("Methodenlehre"), "ME");
+  assert.equal(fachKuerzel("Statistik I"), "ST");
+  assert.equal(fachKuerzel(null), "?");
+});
+
+test("Dein Tag beginnt eine Stunde vor jetzt", () => {
+  assert.deepEqual(planFenster(FR), { von: 11, bis: 20 });
+  assert.deepEqual(planFenster(null), { von: 8, bis: 20 });
+  assert.deepEqual(planFenster(new Date("2026-12-04T20:30:00Z")), { von: 20, bis: 24 });
+  assert.equal(tagesplan([stunde("VL", 9, 10)], FR, null, false, planFenster(FR)).filter((b) => b.art !== "luecke").length, 0);
+});
+
+test("Restzeit in Std. und Min., Sekunden erst in der letzten Stunde", () => {
+  assert.deepEqual(restZeit("2026-12-04T13:29:30Z", FR), { text: "2 Std. 9 Min.", tickt: false });
+  assert.deepEqual(restZeit("2026-12-04T13:20:00Z", FR), { text: "2 Std.", tickt: false });
+  assert.deepEqual(restZeit("2026-12-04T12:08:12Z", FR), { text: "48:12", tickt: true });
+  assert.equal(restZeit("2026-12-04T11:00:00Z", FR), null);
+});
+
+test("Unterzeile nennt den nächsten Termin", () => {
+  const heute = [stunde("VL Geo", 10.25, 11.75), stunde("Protokoll", 14, 14, "frist"), { ...stunde("Tutorium Statistik", 16.25, 17.75), ort: "online" }];
+  assert.equal(naechsterTermin(heute, FR), "Als Nächstes: Tutorium Statistik um 16:15, online.");
+  assert.equal(naechsterTermin([], FR), "Heute kein Termin mehr.");
+});
+
+test("Mensa als Zeile in der ersten freien halben Stunde mittags", () => {
+  const mensa = { mensa: "Mensa Nord", heute: true, gerichte: [{ name: "Linseneintopf", preis: 2.9 }] };
+  const elf = new Date("2026-12-04T10:00:00Z");
+  const plan = tagesplan([stunde("VL", 10.25, 11.75), stunde("Protokoll", 13, 13, "frist")], elf, null, false, planFenster(elf));
+  assert.deepEqual(mensaZeile(plan, mensa, elf), { von: 11.75, text: "Mittag: Mensa Nord, Linseneintopf 2,90" });
+  assert.equal(mensaZeile(plan, { ...mensa, heute: false }, elf), null);
+  assert.equal(mensaZeile(plan, mensa, new Date("2026-12-04T13:00:00Z")), null);
 });

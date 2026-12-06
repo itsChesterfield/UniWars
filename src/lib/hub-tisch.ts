@@ -220,8 +220,14 @@ export function uhrText(h: number): string {
  * Die Lücke schlägt die Lernrunde zum Fach von „Jetzt dran“ vor, wenn dort Karten fällig sind.
  * `jetzt` nur für heute; ein vergangener Tag ist ganz vorbei und hat keine Lücke mehr.
  */
-export function tagesplan(ereignisse: Ereignis[], jetzt: Date | null, vorschlag: { fach: string; minuten: number } | null, vergangen = false): Block[] {
-  const { von: v0, bis: b0 } = TAGESPLAN;
+export function tagesplan(
+  ereignisse: Ereignis[],
+  jetzt: Date | null,
+  vorschlag: { fach: string; minuten: number } | null,
+  vergangen = false,
+  fenster: { von: number; bis: number } = TAGESPLAN,
+): Block[] {
+  const { von: v0, bis: b0 } = fenster;
   const stunde = jetzt ? Number(berlinUhrzeit(jetzt).slice(0, 2)) + Number(berlinUhrzeit(jetzt).slice(3)) / 60 : v0;
   const roh = ereignisse
     .map((e) => {
@@ -288,4 +294,69 @@ export function wochenRueckblick(sessions: { start: string; dauer_minuten: numbe
 export function dazuOffen<T extends { fach_id: string | null }>(dateien: T[], fachId: string | null, max = 3): { titel: string; dateien: T[] } {
   const passend = fachId ? dateien.filter((x) => x.fach_id === fachId) : [];
   return passend.length ? { titel: "Dazu offen", dateien: passend.slice(0, max) } : { titel: "Zuletzt offen", dateien: dateien.slice(0, max) };
+}
+
+/** Stunden als Kommazahl in Berlin */
+const stundeVon = (jetzt: Date) => Number(berlinUhrzeit(jetzt).slice(0, 2)) + Number(berlinUhrzeit(jetzt).slice(3)) / 60;
+
+/** Fachkürzel aus dem Namen (kein eigenes Feld): „Klinische Psychologie“ KP, „Methodenlehre“ ME */
+export function fachKuerzel(name: string | null | undefined): string {
+  const woerter = (name ?? "").split(/[\s-]+/).filter((w) => /^\p{L}/u.test(w) && w.length > 2);
+  if (woerter.length >= 2) return (woerter[0][0] + woerter[1][0]).toUpperCase();
+  const w = woerter[0] ?? (name ?? "").trim();
+  return w.slice(0, 2).toUpperCase() || "?";
+}
+
+/** Fenster von „Dein Tag“ (Entwurf 6.12.): heute ab eine Stunde vor jetzt, nur volle Stunden, mindestens bis 20 Uhr */
+export function planFenster(jetzt: Date | null): { von: number; bis: number } {
+  if (!jetzt) return TAGESPLAN;
+  const von = Math.min(20, Math.max(6, Math.floor(stundeVon(jetzt)) - 1));
+  return { von, bis: Math.min(24, Math.max(20, von + 5)) };
+}
+
+/** Restzeit bis zur Frist: „2 Std. 9 Min.“; in der letzten Stunde „48:12“ und tickend; vorbei null */
+export function restZeit(faellig: string, jetzt: Date): { text: string; tickt: boolean } | null {
+  const ms = new Date(faellig).getTime() - jetzt.getTime();
+  if (ms <= 0) return null;
+  if (ms < 3_600_000) {
+    const s = Math.floor(ms / 1000);
+    return { text: `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`, tickt: true };
+  }
+  const min = Math.floor(ms / 60_000);
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return { text: m ? `${h} Std. ${m} Min.` : `${h} Std.`, tickt: false };
+}
+
+/** Unterzeile unter dem Satz: der nächste Termin heute */
+export function naechsterTermin(heute: Ereignis[], jetzt: Date): string {
+  const s = stundeVon(jetzt);
+  const n = heute.filter((e) => e.art !== "frist" && e.von > s).sort((a, b) => a.von - b.von)[0];
+  if (!n) return "Heute kein Termin mehr.";
+  return `Als Nächstes: ${n.titel} um ${uhrText(n.von).replace(/^(\d+)$/, "$1 Uhr")}${n.ort ? `, ${n.ort}` : ""}.`;
+}
+
+/**
+ * Mensa als Vorschlag (Variante A, Didi 6.12.): eine leise Zeile in der ersten freien halben Stunde zwischen 11 und 14 Uhr,
+ * nur heute, nur mit Speiseplan. Öffnungszeiten kennt der Speiseplan nicht, darum steht keine Uhrzeit dabei.
+ */
+export function mensaZeile(
+  plan: Block[],
+  mensa: { mensa: string; heute: boolean; gerichte: { name: string; preis: number | null }[] } | null,
+  jetzt: Date | null,
+): { von: number; text: string } | null {
+  if (!mensa?.heute || !mensa.gerichte.length || !jetzt) return null;
+  const belegt = plan.filter((b) => b.art !== "luecke").sort((a, b) => a.von - b.von);
+  let start = Math.max(11, Math.ceil(stundeVon(jetzt) * 4) / 4);
+  for (const b of [...belegt, { von: 14, bis: 14 }]) {
+    if (b.bis <= start) continue;
+    if (Math.min(b.von, 14) - start >= 0.5) {
+      const g = mensa.gerichte[0];
+      const preis = g.preis === null ? "" : ` ${g.preis.toFixed(2).replace(".", ",")}`;
+      return { von: start, text: `Mittag: ${mensa.mensa}, ${g.name}${preis}` };
+    }
+    start = Math.max(start, b.bis);
+    if (start >= 13.5) break;
+  }
+  return null;
 }
