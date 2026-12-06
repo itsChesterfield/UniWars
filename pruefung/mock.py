@@ -282,9 +282,9 @@ class H(BaseHTTPRequestHandler):
             import uuid
             try: neu = json.loads(self.koerper or b"{}")
             except ValueError: neu = {}
-            zeile = {"id": str(uuid.uuid4()), "notiz": None, "user_id": UID, "erstellt_am": "2026-12-01T12:00:00Z", **(neu if isinstance(neu, dict) else neu[0])}
-            Z.setdefault("neu", {}).setdefault(tabelle, []).append(zeile)
-            return self.antwort(201, zeile if "pgrst.object" in (self.headers.get("Accept") or "") else [zeile])
+            liste = [{"id": str(uuid.uuid4()), "notiz": None, "user_id": UID, "erstellt_am": "2026-12-01T12:00:00Z", **n} for n in (neu if isinstance(neu, list) else [neu])]
+            Z.setdefault("neu", {}).setdefault(tabelle, []).extend(liste)
+            return self.antwort(201, liste[0] if "pgrst.object" in (self.headers.get("Accept") or "") else liste)
         # Löschen neu angelegter Zeilen (Rückgängig nach der Eingabe für alles)
         if methode == "DELETE" and "id" in q:
             weg = q["id"][0].removeprefix("eq.")
