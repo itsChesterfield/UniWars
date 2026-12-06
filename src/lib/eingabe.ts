@@ -229,3 +229,19 @@ export function eingabeLesen(text: string, k: { faecher: { id: string; name: str
 
 /** Text auf dem Knopf in der Palette: „Klausur Statistik anlegen“ */
 export const anlegenText = (e: Erkannt) => `${e.titel} anlegen`;
+
+/** Die Palette zeigt „Erkannt“ erst bei erkannter Art oder erkanntem Datum, sonst bleibt sie Suche */
+export const erkanntZeigen = (e: Erkannt) => Boolean(e.artWort || e.datum);
+
+const ART_NAME: Record<EingabeArt, string> = { PRUEFUNG: "Prüfung", ABGABE: "Abgabe", FRIST: "Frist", TERMIN: "Termin", AUFGABE: "Aufgabe" };
+
+/** Name im Chip „Art“: das getippte Wort bei Prüfung und Termin („Klausur“, „Tutorium“), sonst die Art */
+export const artName = (e: Erkannt) =>
+  (e.art === "PRUEFUNG" || e.art === "TERMIN") && e.artWort ? e.artWort[0].toUpperCase() + e.artWort.slice(1) : ART_NAME[e.art];
+
+/** Was noch fehlt, damit sich der Eintrag anlegen lässt (null: alles da) */
+export function fehlt(e: Erkannt): string | null {
+  if (e.art === "PRUEFUNG" && !e.fach) return "Fach fehlt. Schreib den Namen des Fachs dazu.";
+  if (e.art !== "AUFGABE" && !e.start) return "Datum fehlt, zum Beispiel 4.2. oder morgen.";
+  return null;
+}

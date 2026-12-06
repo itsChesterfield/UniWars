@@ -13,7 +13,7 @@ export default async function LernSeite({ params }: { params: Promise<{ id: stri
     supabase.from("kk_stapel").select("id, name, fach:fach_id(name, farbe)").eq("id", id).maybeSingle(),
     supabase
       .from("kk_karte")
-      .select("id, stapel_id, vorderseite, rueckseite, naechste_abfrage, intervall_tage, leichtigkeit, wiederholungen, fehler, zuletzt_gelernt, erstellt_am")
+      .select("id, stapel_id, vorderseite, rueckseite, naechste_abfrage, intervall_tage, leichtigkeit, wiederholungen, fehler, zuletzt_gelernt, erstellt_am, quelle_notiz_id, quelle:quelle_notiz_id(titel)")
       .eq("stapel_id", id),
   ]);
 

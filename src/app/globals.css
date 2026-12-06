@@ -24487,6 +24487,364 @@ html[data-bewegung="reduziert"] .hub-schalter > span::after {
 }
 
 /* ==========================================================================
+   Aufgabe 17, Schritt 5b: Eingabe für alles als Ebene (Brett Entwurf6Palette)
+   Erkannte Teile als Chips, Hinweise, Vorschau im Tag, Anlegen; danach ein Satz mit Rückgängig.
+   ========================================================================== */
+.bp-hintergrund {
+  padding-top: var(--space-16);
+}
+
+.bp-fenster {
+  --text-3: var(--text-2);
+  width: min(700px, 100%);
+  border: 0;
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  transform-origin: 50% 0;
+}
+
+/* Per Maus oder Feld 180 ms aus der Mitte oben; per Kürzel ohne Eintritt */
+.bp-fenster.bp-ein {
+  animation: pe-ein var(--dauer-palette) var(--kurve-aus);
+}
+
+@keyframes pe-ein {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+
+.bp-eingabe {
+  height: 56px;
+  padding: 0 var(--space-4);
+  border-bottom: 0;
+  color: var(--text-2);
+}
+
+.bp-eingabe input {
+  font-size: var(--text-lead);
+}
+
+.bp-fuss {
+  border-top: 0;
+}
+
+.pe-erkannt {
+  padding: var(--space-1) var(--space-3) var(--space-4);
+}
+
+.pe-klein {
+  margin: 0;
+  font-size: var(--text-klein);
+  color: var(--text-2);
+}
+
+.pe-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-s);
+  /* wie ein Nebenknopf getönt, aber aus der Textfarbe: erkannte Teile sind Daten, keine Handlung */
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+  font-size: var(--text-meta);
+  animation: pe-chip var(--dauer-popover) var(--kurve-aus);
+}
+
+.pe-chip-art {
+  font-size: var(--text-klein);
+  color: var(--text-2);
+}
+
+.pe-chip-wert {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pe-chip .fach-kuerzel {
+  height: 18px;
+}
+
+@keyframes pe-chip {
+  from {
+    transform: translateY(3px);
+    opacity: 0;
+  }
+}
+
+.pe-hinweis {
+  margin-top: var(--space-2);
+}
+
+.pe-tag {
+  margin-top: var(--space-4);
+}
+
+.pe-tag-kopf {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Die Stundenstriche sind die Achse des Tags (Linien nur als Achse) */
+.pe-tag-leiste {
+  position: relative;
+  height: 24px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-s);
+  background: var(--karte);
+}
+
+.pe-tag-stunde {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--rand);
+}
+
+.pe-tag-block {
+  position: absolute;
+  inset-block: var(--space-1);
+  border-radius: var(--radius-s);
+}
+
+.pe-anlegen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.pe-anlegen .knopf.aktiv:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--ebene), 0 0 0 4px var(--text-2);
+}
+
+/* Mittig unten: liegt nie auf der Seitenleiste; ohne translate, damit die Bewegung transform frei hat */
+.pe-angelegt {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--space-8);
+  width: fit-content;
+  margin-inline: auto;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  font-size: var(--text-meta);
+}
+
+.pe-angelegt p {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .bp-hintergrund {
+    padding-top: var(--space-2);
+  }
+
+  .pe-angelegt {
+    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+  }
+
+  .kopfleiste .eingabe-alles-beispiel {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-fenster.bp-ein {
+    animation-name: pe-blende;
+    animation-duration: 120ms;
+  }
+
+  .pe-chip {
+    animation-name: pe-blende;
+    animation-duration: 120ms;
+  }
+}
+
+html[data-bewegung="reduziert"] .bp-fenster.bp-ein,
+html[data-bewegung="reduziert"] .pe-chip {
+  animation-name: pe-blende;
+  animation-duration: 120ms;
+}
+
+@keyframes pe-blende {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   Aufgabe 17, Schritt 6: Lernrunde (Brett Entwurf6Lernrunde)
+   Abschluss nach Peak-End: drei Zahlen nacheinander (60 ms Abstand), Lernstand wächst,
+   Zugewinn erst Gold, dann Fachfarbe. Nur transform und opacity; reduziert nur Überblendung.
+   ========================================================================== */
+.rg-ende {
+  max-width: 560px;
+}
+
+.rg-ende h1 {
+  font-size: var(--text-satz);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.rg-zahlen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-10);
+  margin: var(--space-2) 0 0;
+}
+
+.rg-zahlen > div {
+  animation: rg-zahl var(--dauer-popover) var(--kurve-aus) backwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+.rg-zahlen dt {
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.rg-zahlen dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-abschnitt);
+  font-weight: 600;
+}
+
+@keyframes rg-zahl {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+.rg-stand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.rg-stand p {
+  color: var(--text);
+}
+
+.rg-stand .rg-satz {
+  color: var(--text-2);
+}
+
+.rg-balken {
+  position: relative;
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: color-mix(in oklab, var(--c) 14%, transparent);
+}
+
+.rg-balken i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  background: var(--c);
+  transform-origin: 0 50%;
+}
+
+/* Zugewinn: wächst 280 ms nach den Zahlen in Gold, nach 900 ms blendet das Gold in 240 ms zur Fachfarbe */
+.rg-balken .rg-dazu {
+  animation: rg-dazu 280ms var(--kurve-aus) 180ms backwards;
+}
+
+.rg-balken .rg-dazu::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--zeit);
+  animation: rg-gold 240ms var(--kurve-aus) 1360ms forwards;
+}
+
+@keyframes rg-dazu {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rg-gold {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Tastenhinweise in der Textschrift: Mono nur für tickende Zahlen (DESIGN.md §3) */
+kbd {
+  font-family: inherit;
+}
+
+.rg-fokus {
+  margin-left: auto;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.rg-quelle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.rg-quelle a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-zahlen > div,
+  .rg-balken .rg-dazu {
+    animation: rg-blende 120ms ease-out backwards;
+  }
+
+  .rg-balken .rg-dazu::after {
+    animation: rg-gold 120ms ease-out 900ms forwards;
+  }
+}
+
+html[data-bewegung="reduziert"] .rg-zahlen > div,
+html[data-bewegung="reduziert"] .rg-balken .rg-dazu {
+  animation: rg-blende 120ms ease-out backwards;
+}
+
+html[data-bewegung="reduziert"] .rg-balken .rg-dazu::after {
+  animation: rg-gold 120ms ease-out 900ms forwards;
+}
+
+@keyframes rg-blende {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
    Aufgabe 17, Schritt 7a: Notizen (Brett Entwurf6Notizen)
    Lesefläche hell im dunklen Design, Markierung als Unterstrich, Auswahl-Leiste.
    ========================================================================== */
