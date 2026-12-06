@@ -22,7 +22,7 @@ const tickend = Atkinson_Hyperlegible_Mono({
 const grundtonSkript =
   process.env.NEXT_PUBLIC_VERCEL_ENV === "production"
     ? ""
-    : `try { var g = new URLSearchParams(location.search).get("grundton"); if (g) sessionStorage.setItem("universe-grundton", g); g = sessionStorage.getItem("universe-grundton"); if (g === "neutral") document.documentElement.setAttribute("data-grundton", "neutral"); } catch (e) {}`;
+    : `try { var g = new URLSearchParams(location.search).get("grundton"); if (g) localStorage.setItem("universe-grundton", g); if (localStorage.getItem("universe-grundton") === "neutral") document.documentElement.setAttribute("data-scheme", "neutral"); } catch (e) {}`;
 
 export const metadata: Metadata = {
   title: "UniVerse",

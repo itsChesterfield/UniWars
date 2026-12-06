@@ -260,8 +260,7 @@
 
 /* Nur zum Vergleich in der Vorschau (?grundton=neutral, nicht im Live-Betrieb): neutraler Grundton.
    Entscheidung warm gegen neutral am echten Bildschirm, danach fällt einer der beiden weg. */
-[data-grundton="neutral"] [data-theme="nacht"],
-[data-grundton="neutral"][data-theme="nacht"] {
+[data-theme="nacht"][data-scheme="neutral"] {
   --rahmen: #08090a;
   --flaeche: #0f1012;
   --karte: #141518;
@@ -274,8 +273,7 @@
   --bild-schleier: #08090a;
 }
 @media (prefers-color-scheme: dark) {
-  [data-grundton="neutral"] [data-theme="system"],
-  [data-grundton="neutral"][data-theme="system"] {
+  [data-theme="system"][data-scheme="neutral"] {
     --rahmen: #08090a;
     --flaeche: #0f1012;
     --karte: #141518;

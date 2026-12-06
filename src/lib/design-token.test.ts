@@ -66,7 +66,7 @@ const DESIGNS: [string, Record<string, string>][] = [
   ["Sternenhimmel warm", block('\n[data-theme="nacht"] {')],
   ["Hochschule", block('[data-theme="hochschule"] {')],
 ];
-const neutral = block('[data-grundton="neutral"][data-theme="nacht"] {');
+const neutral = block('[data-theme="nacht"][data-scheme="neutral"] {');
 DESIGNS.push(["Sternenhimmel neutral", { ...DESIGNS[0][1], ...neutral }]);
 
 const FLAECHEN = ["rahmen", "flaeche", "karte", "flaeche-hover", "ebene"];
