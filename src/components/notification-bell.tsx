@@ -100,11 +100,8 @@ export function NotificationBell({
         }}
       >
         <Glocke />
-        {ungelesen > 0 && (
-          <span className="glocke-zahl zahl" aria-hidden>
-            {ungelesen > 9 ? "9+" : ungelesen}
-          </span>
-        )}
+        {/* Spur statt Zahlen-Badge wie in der Seitenleiste (DESIGN.md Abschnitt 4); die Zahl steht im Namen des Knopfs */}
+        {ungelesen > 0 && <span className="glocke-spur" aria-hidden />}
       </button>
 
       <div id={feldId} className="glocke-feld" role="region" aria-labelledby={titelId} hidden={!open}>

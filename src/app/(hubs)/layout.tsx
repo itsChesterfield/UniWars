@@ -66,7 +66,6 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
         <Kopfleiste
           name={name}
           avatarUrl={avatarUrl}
-          streak={settings?.streak_count ?? 0}
           kiVerfuegbar={kiVerfuegbar}
           theme={theme}
           darstellung={darstellung}

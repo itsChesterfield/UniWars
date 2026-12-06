@@ -16800,8 +16800,8 @@ dialog.menue::backdrop {
   flex: none;
   height: 52px;
   padding: 0 var(--space-8);
-  border-bottom: 1px solid var(--linie);
-  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  /* keine Linie unter der Kopfleiste: Struktur spüren, nicht sehen (DESIGN.md Abschnitt 3) */
+  border-radius: var(--radius-flaeche) var(--radius-flaeche) 0 0;
   /* Kein Milchglas (DESIGN.md Abschnitt 3, Befund B7): deckende Fläche */
   background: var(--flaeche);
 }
@@ -16851,52 +16851,68 @@ dialog.menue::backdrop {
   font-weight: 400;
 }
 
-.kopfleiste .suchpille {
+/* Eingabe für alles: sieht aus wie ein Feld, öffnet die Palette (Entwurf 6.12.) */
+.kopfleiste .eingabe-alles {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: 32px;
+  width: min(440px, 40%);
+  height: 36px;
   margin-left: auto;
-  padding: 0 var(--space-2) 0 var(--space-3);
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-s);
-  background: var(--hover);
+  background: var(--rahmen);
+  box-shadow: inset 0 0 0 1px var(--rand-eingabe);
   color: var(--text-2);
-  font-size: var(--text-sm);
-  cursor: pointer;
-  transition:
-    background-color var(--dur-micro) var(--ease-out),
-    color var(--dur-micro) var(--ease-out);
+  font-size: var(--text-standard);
+  text-align: left;
+  cursor: text;
 }
 
-.kopfleiste .suchpille:hover {
-  background: var(--aktiv);
-  color: var(--text-2);
+.kopfleiste .eingabe-alles-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.kopfleiste .suchpille:active {
-  transform: scale(0.99);
+.kopfleiste .eingabe-alles-kuerzel {
+  flex: none;
+  font-size: var(--text-klein);
 }
 
-.kopfleiste .suchpille-text {
-  margin-right: var(--space-4);
+@media (hover: hover) and (pointer: fine) {
+  .kopfleiste .eingabe-alles:hover {
+    box-shadow: inset 0 0 0 1px var(--text-2);
+    transition: box-shadow var(--dauer-hover) var(--kurve-aus);
+  }
 }
 
-.kopfleiste .suchpille-kbd {
-  display: inline-flex;
-  gap: var(--space-2);
+/* Offline braucht Platz für den Satz: Feld schmaler, KW und Uhrzeit treten zurück */
+.kopfleiste:has(.offline-satz) .eingabe-alles {
+  width: min(280px, 28%);
 }
 
-.kopfleiste .suchpille kbd,
+.kopfleiste:has(.offline-satz) .heute-rest {
+  display: none;
+}
+
 .rpunkt .tip kbd {
   font-family: var(--font-body), system-ui, sans-serif;
 }
 
-.kopfleiste .suchpille kbd {
-  border: 0;
-  padding: 0 var(--space-1);
-  background: var(--flaeche-3);
-  color: var(--text-3);
+.kopfleiste .offline-satz {
+  /* schrumpft vor dem Pfad */
+  flex: 0 20 auto;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-meta);
+  color: var(--text);
 }
 
 .kopfleiste .status {
@@ -16907,46 +16923,37 @@ dialog.menue::backdrop {
   color: var(--text-2);
 }
 
+/* Fokus-Timer: der eine tickende Wert, Zeit in Gold, Ziffern in der Mono (DESIGN.md Abschnitt 3) */
 .kopfleiste .timerstatus {
   display: inline-flex;
   align-items: center;
   height: 28px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--akzent) 14%, transparent);
-  color: var(--akzent-text);
-  font-size: var(--text-sm);
+  background: var(--neben);
+  color: var(--zeit-text);
+  font-family: var(--font-tickend), var(--font-body);
+  font-size: var(--text-meta);
 }
 
 .kopfleiste .timerstatus:hover {
-  background: color-mix(in srgb, var(--akzent) 22%, transparent);
+  background: var(--neben-hover);
   text-decoration: none;
 }
 
 .kopfleiste .timerstatus[data-pausiert] {
-  background: var(--hover);
   color: var(--text-2);
 }
 
-.kopfleiste .serie {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.kopfleiste .serie svg {
-  color: var(--warnung);
-}
-
-.kopfleiste .trenn {
-  width: 1px;
-  height: 16px;
-  background: var(--linie-2);
-}
-
 .kopfleiste .heute {
-  min-width: 10ch;
+  flex: none;
+  font-size: var(--text-meta);
+  color: var(--text);
   white-space: nowrap;
+}
+
+.kopfleiste .heute-rest {
+  color: var(--text-3);
 }
 
 .kopfleiste .icon-btn,
@@ -17006,11 +17013,21 @@ html[data-eingebettet] .arbeitsflaeche {
     border-radius: 0;
   }
 
-  .kopfleiste .suchpille,
-  .kopfleiste .trenn,
-  .kopfleiste .heute,
-  .kopfleiste .serie-text {
+  .kopfleiste .eingabe-alles,
+  .kopfleiste .heute-rest,
+  .kopfleiste .status .heute {
     display: none;
+  }
+
+  /* Offline braucht am Handy den Platz des Pfads; zwei Zeilen passen in die Kopfleiste */
+  .kopfleiste:has(.offline-satz) .pfad {
+    display: none;
+  }
+
+  .kopfleiste .offline-satz {
+    white-space: normal;
+    font-size: var(--text-klein);
+    line-height: 1.3;
   }
 
   .kopfleiste .status {
@@ -17091,22 +17108,14 @@ html[data-eingebettet] .arbeitsflaeche {
   place-items: center;
 }
 
-.glocke-zahl {
+.glocke-spur {
   position: absolute;
-  top: var(--space-half);
-  right: var(--space-half);
-  display: grid;
-  place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-m);
-  background: var(--color-error);
-  box-shadow: 0 0 0 2px var(--flaeche);
-  color: var(--auf-fehler);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
+  bottom: 6px;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  margin-left: -6px;
+  background: var(--text);
 }
 
 .glocke-feld {
@@ -17511,7 +17520,7 @@ html[data-bewegung="reduziert"] dialog.alles[open] {
   .rpunkt,
   .rpunkt .tip,
   .menue-eintrag,
-  .kopfleiste .suchpille,
+  .kopfleiste .eingabe-alles,
   .kopfleiste .icon-btn,
   .kopfleiste .symbolknopf {
     transition: none;
@@ -17521,10 +17530,6 @@ html[data-bewegung="reduziert"] dialog.alles[open] {
 /* ==========================================================================
    Design B3 – Übergänge und Zustände (DESIGN.md Abschnitt 7 und 8)
    ========================================================================== */
-:root {
-  --ease-in: cubic-bezier(0.4, 0, 0.9, 0.5);
-}
-
 /* Symbolleiste, Kopfleiste und Tab-Leiste stehen beim Bereichswechsel still */
 .rail {
   view-transition-name: rail;
@@ -17702,22 +17707,6 @@ html[data-bewegung="reduziert"][data-laedt]:not(:has(.lade-skelett)) .kopfleiste
 }
 
 /* Offline */
-.kopfleiste .offline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: 28px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--warnung) 14%, transparent);
-  color: var(--text);
-  font-weight: 550;
-}
-
-.kopfleiste .offline svg {
-  color: var(--warnung);
-}
-
 .offline-hinweis {
   display: flex;
   align-items: flex-start;
