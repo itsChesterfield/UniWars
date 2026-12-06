@@ -328,11 +328,12 @@ export function restZeit(faellig: string, jetzt: Date): { text: string; tickt: b
   return { text: m ? `${h} Std. ${m} Min.` : `${h} Std.`, tickt: false };
 }
 
-/** Unterzeile unter dem Satz: der nächste Termin heute */
+/** Unterzeile unter dem Satz: der nächste Termin heute; leer, wenn heute gar keiner war (der Satz sagt es dann schon) */
 export function naechsterTermin(heute: Ereignis[], jetzt: Date): string {
   const s = stundeVon(jetzt);
-  const n = heute.filter((e) => e.art !== "frist" && e.von > s).sort((a, b) => a.von - b.von)[0];
-  if (!n) return "Heute kein Termin mehr.";
+  const termine = heute.filter((e) => e.art !== "frist");
+  const n = termine.filter((e) => e.von > s).sort((a, b) => a.von - b.von)[0];
+  if (!n) return termine.length ? "Heute kein Termin mehr." : "";
   return `Als Nächstes: ${n.titel} um ${uhrText(n.von).replace(/^(\d+)$/, "$1 Uhr")}${n.ort ? `, ${n.ort}` : ""}.`;
 }
 

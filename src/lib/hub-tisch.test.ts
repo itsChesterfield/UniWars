@@ -168,7 +168,8 @@ test("Restzeit in Std. und Min., Sekunden erst in der letzten Stunde", () => {
 test("Unterzeile nennt den nächsten Termin", () => {
   const heute = [stunde("VL Geo", 10.25, 11.75), stunde("Protokoll", 14, 14, "frist"), { ...stunde("Tutorium Statistik", 16.25, 17.75), ort: "online" }];
   assert.equal(naechsterTermin(heute, FR), "Als Nächstes: Tutorium Statistik um 16:15, online.");
-  assert.equal(naechsterTermin([], FR), "Heute kein Termin mehr.");
+  assert.equal(naechsterTermin([stunde("VL", 8, 10)], FR), "Heute kein Termin mehr.");
+  assert.equal(naechsterTermin([], FR), "");
 });
 
 test("Mensa als Zeile in der ersten freien halben Stunde mittags", () => {
