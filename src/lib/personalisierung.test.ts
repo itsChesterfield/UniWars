@@ -37,6 +37,7 @@ test("Darstellung lesen: Standard bei Unbrauchbarem, unbekannte Werte fallen auf
     leiste: "auto",
     design_schalter: false,
     klausurphase: null,
+    hub: STANDARD_DARSTELLUNG.hub,
   });
   assert.equal(darstellungLesen({ design_schalter: true }).design_schalter, true);
   assert.equal(darstellungLesen({ leiste: "offen" }).leiste, "offen");

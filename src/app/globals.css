@@ -21611,8 +21611,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 /* Dein Tag: rechts hinter einer Trennlinie, keine Karte */
 /* Nächste 14 Tage: eine Achse, Wochenenden halb so breit, Fach als Quadrat (Entwurf 6.12.) */
 .tisch-tage {
-  padding: 0 var(--space-10);
-  margin-top: var(--space-6);
+  min-width: 0;
 }
 
 .tisch-abschnitt-kopf.links {
@@ -21695,12 +21694,26 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 }
 
 /* Lernstand und Zuletzt nebeneinander, getrennt durch Abstand */
+/* 14 Tage, Lernstand, Zuletzt in der gewählten Reihenfolge (Hub anpassen): 14 Tage über die ganze Breite,
+   Zuletzt rechts neben dem Lernstand, wenn es direkt darauf folgt */
 .tisch-unten {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 56px;
+  gap: var(--space-16) 56px;
   align-items: start;
-  padding: var(--space-16) var(--space-10) var(--space-12);
+  padding: var(--space-6) var(--space-10) var(--space-12);
+}
+
+.tisch-unten > .breit {
+  grid-column: 1 / -1;
+}
+
+.tisch-unten > .links {
+  grid-column: 1;
+}
+
+.tisch-unten > .rechts {
+  grid-column: 2;
 }
 
 .tisch-lernstand ul,
@@ -21936,11 +21949,16 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
     padding: var(--space-8) var(--space-4) var(--space-8);
   }
 
-  .tisch-tage,
   .tisch-unten {
     padding-left: var(--space-4);
     padding-right: var(--space-4);
   }
+
+  .tisch-unten > .links,
+  .tisch-unten > .rechts {
+    grid-column: 1 / -1;
+  }
+
 
   .tisch-satz {
     font-size: var(--text-2xl);
@@ -24236,7 +24254,7 @@ html[data-bewegung="reduziert"] .tisch-frei.kommt {
 
 /* Aufgabe 17, Schritt 4b: Einplanen und Bestanden (Entwurf6System). Nur transform und opacity, unter 300 ms je Schritt. */
 .tisch-zeile .tisch-einplanen {
-  min-height: 24px;
+  min-height: var(--space-6);
   margin: 0 0 0 var(--space-2);
   padding: 0;
   border: 0;
@@ -24258,7 +24276,7 @@ html[data-bewegung="reduziert"] .tisch-frei.kommt {
 
   .tisch-zeile:has(.tisch-einplanen) > .tisch-meta {
     flex-basis: 100%;
-    padding-left: calc(24px + var(--space-3));
+    padding-left: calc(var(--space-6) + var(--space-3));
   }
 }
 
@@ -24328,4 +24346,143 @@ html[data-bewegung="reduziert"] .tisch-bestanden-balken > i {
 
 html[data-bewegung="reduziert"] .tisch-bestanden-balken > b {
   animation: bestanden-gold 120ms linear 900ms forwards;
+}
+
+/* Aufgabe 17, Schritt 4c: Hub anpassen (16d). Im Bearbeiten-Modus trägt jeder Abschnitt eine Fläche mit Kopf;
+   sonst bleibt der Rahmen unsichtbar. Umordnen gleitet 240 ms (in JavaScript, nur transform). */
+.tisch-raster.ohne-tag {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hub-rahmen {
+  min-width: 0;
+}
+
+.hub-rahmen.bearbeiten {
+  padding: var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--karte);
+}
+
+.hub-rahmen.bearbeiten + .hub-rahmen.bearbeiten {
+  margin-top: var(--space-4);
+}
+
+.hub-rahmen-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.hub-rahmen-kopf > div {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.hub-rahmen-kopf .tisch-meta {
+  margin: 0;
+  font-size: var(--text-meta);
+}
+
+.hub-rahmen.bearbeiten:not(.aus) > .hub-rahmen-kopf {
+  margin-bottom: var(--space-4);
+}
+
+.hub-rahmen-name {
+  margin: 0;
+  font-weight: 500;
+}
+
+.hub-rahmen.aus .hub-rahmen-name {
+  color: var(--text-2);
+}
+
+/* Schalter: eckig wie alles (Vollrund nur Avatar und Ladekreisel), Stellung über transform */
+.hub-schalter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-8);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-meta);
+  cursor: pointer;
+}
+
+.hub-schalter > span {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 1.5px var(--rand-eingabe);
+}
+
+.hub-schalter > span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--text-2);
+  transition: transform var(--dauer-druck) var(--kurve-aus);
+}
+
+.hub-schalter[aria-checked="true"] > span {
+  background: var(--text);
+  box-shadow: none;
+}
+
+.hub-schalter[aria-checked="true"] > span::after {
+  background: var(--flaeche);
+  transform: translateX(12px);
+}
+
+.hub-anpassen-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-10) 0;
+}
+
+.hub-anpassen-leiste > div {
+  flex: 1 1 20rem;
+}
+
+.hub-anpassen-leiste .tisch-abschnitt {
+  margin-bottom: var(--space-1);
+}
+
+.hub-anpassen-leiste .tisch-meta {
+  margin: 0;
+  font-size: var(--text-meta);
+}
+
+.hub-anpassen-auf {
+  margin: 0;
+  padding: 0 var(--space-10) var(--space-12);
+}
+
+@container tisch (max-width: 640px) {
+  .hub-anpassen-leiste,
+  .hub-anpassen-auf {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-schalter > span::after {
+    transition: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .hub-schalter > span::after {
+  transition: none;
 }
