@@ -21360,35 +21360,52 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 
 .tisch-raster {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: var(--space-12);
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-12) 56px;
   align-items: start;
-  padding: var(--space-16) var(--space-12) var(--space-12);
+  padding: var(--space-9) var(--space-10) var(--space-12);
 }
 
 .tisch-satz {
   margin: 0;
-  max-width: 700px;
-  font-size: var(--text-3xl);
-  font-weight: 500;
-  line-height: 1.12;
+  max-width: 720px;
+  font-size: var(--text-satz);
+  font-weight: 600;
+  line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
-.tisch-datum {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-lesen);
+.tisch-unter {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-standard);
   color: var(--text-2);
 }
 
+.tisch-unter.leise {
+  color: var(--text-3);
+}
+
+/* Jetzt dran: die eine Karte im Hub (Entwurf 6.12.) */
 .tisch-jetzt {
-  margin-top: var(--space-16);
+  margin-top: var(--space-8);
+  padding: var(--space-6);
+  border-radius: var(--radius-flaeche);
+  background: var(--karte);
+}
+
+.tisch-jetzt-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
 }
 
 .tisch-jetzt-titel {
   margin: 0;
-  font-size: 30px;
-  font-weight: 500;
+  font-size: var(--text-titel);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -21399,6 +21416,28 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   margin: var(--space-2) 0 0;
   font-size: var(--text-md);
   color: var(--text-3);
+}
+
+/* Kürzel-Chip: nur am Anfang einer Zeile, Fachfarbe auf 12 % Tönung (DESIGN.md Abschnitt 3) */
+.fach-kuerzel {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  /* ein Viertel Textfarbe dazu: hält 4,5:1 auch auf der Karte (heller in Dunkel, dunkler in Hell) */
+  color: color-mix(in oklab, var(--c), var(--text) 25%);
+  font-size: var(--text-klein);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.fach-kuerzel-platz {
+  flex: none;
+  width: 26px;
 }
 
 .fach-quadrat {
@@ -21413,13 +21452,40 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  max-width: 640px;
   margin-top: var(--space-4);
 }
 
-.tisch-fortschritt .gold-linie {
-  flex: 1;
-  border-radius: 0;
+/* Abschnitte als Segmente in Fachfarbe: Fortschritt hat die Farbe des Fachs, Gold bleibt der Zeit */
+.tisch-segmente {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  width: 220px;
+}
+
+.tisch-segmente > i {
+  height: 4px;
+  background: var(--rand-aktiv);
+}
+
+.tisch-segmente > i.an {
+  background: var(--c);
+}
+
+.tisch-rest {
+  margin: 0 0 0 auto;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.tisch-rest > span {
+  font-size: var(--text-standard);
+  color: var(--zeit-text);
+}
+
+.tisch-rest > .tickt {
+  font-family: var(--font-tickend), var(--font-body);
 }
 
 .tisch-fortschritt .tisch-meta {
@@ -21433,11 +21499,16 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   margin-top: var(--space-5);
 }
 
-.tisch-klein {
-  margin: var(--space-8) 0 var(--space-3);
-  font-size: var(--text-md);
-  font-weight: 400;
-  color: var(--text-3);
+.tisch-abschnitt-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tisch-abschnitt-kopf .tisch-meta {
+  margin: 0;
+  font-size: var(--text-meta);
 }
 
 .tisch-offen {
@@ -21516,35 +21587,69 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   font-size: var(--text-sm);
 }
 
+/* Danach heute: höchstens drei Zeilen, getrennt über Abstand, keine Linien */
 .tisch-danach {
-  list-style: none;
-  margin: 0;
+  margin-top: var(--space-9);
+}
+
+.tisch-danach ul {
+  margin: var(--space-2) 0 0;
   padding: 0;
-  max-width: 640px;
+  list-style: none;
 }
 
-.tisch-danach li + li {
-  border-top: 1px solid var(--linie);
+.tisch-zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
 }
 
-.tisch-danach button {
-  display: block;
-  width: 100%;
-  padding: var(--space-3) 0;
+.tisch-haken,
+.tisch-haken-platz {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.tisch-haken > span {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-s);
+  box-shadow: inset 0 0 0 1.5px var(--rand-eingabe);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tisch-haken:hover > span {
+    box-shadow: inset 0 0 0 1.5px var(--text-2);
+  }
+}
+
+.tisch-zeile-titel {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--text);
   font: inherit;
+  font-size: var(--text-liste);
   text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.tisch-danach-titel {
-  font-size: var(--text-lg);
-}
-
-.tisch-danach button:hover .tisch-danach-titel {
-  text-decoration: underline;
+.tisch-zeile .tisch-meta {
+  margin: 0;
+  font-size: var(--text-meta);
 }
 
 .tisch-pruefungen {
@@ -21656,44 +21761,9 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 }
 
 /* Dein Tag: rechts hinter einer Trennlinie, keine Karte */
+/* Dein Tag: rechts, ohne Trennlinie (Struktur spüren, nicht sehen) */
 .tisch-tag {
-  padding-left: var(--space-8);
-  border-left: 1px solid var(--linie);
-}
-
-.tisch-woche {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-1);
-}
-
-.tisch-woche button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 44px;
-  padding: var(--space-2) 0;
-  border: 0;
-  border-top: 2px solid transparent;
-  background: none;
-  color: var(--text-3);
-  font: inherit;
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.tisch-woche button > span {
-  font-size: var(--text-lesen);
-}
-
-.tisch-woche button[aria-current="date"] {
-  color: var(--text-2);
-}
-
-.tisch-woche button[aria-pressed="true"] {
-  border-top-color: var(--text);
-  color: var(--text);
-  font-weight: 500;
+  min-width: 0;
 }
 
 .tisch-plan {
@@ -21707,8 +21777,19 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   position: absolute;
   left: calc(var(--space-10) * -1);
   top: calc(var(--h) * var(--stunde) - 7px);
-  font-size: var(--text-xs);
+  font-size: var(--text-klein);
   color: var(--text-3);
+}
+
+/* volle Stunden als kurzer Strich an der Achse, keine Viertelstunden (Didi 6.12.) */
+.tisch-uhr::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: calc(var(--space-10) - 4px);
+  width: 8px;
+  height: 1px;
+  background: var(--rand-hover);
 }
 
 /* Überschneidungen stehen nebeneinander (--spur von --spuren) */
@@ -21724,6 +21805,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   padding: 7px 10px;
   border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--c) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--c);
   color: var(--text);
   overflow: hidden;
   box-sizing: border-box;
@@ -21738,14 +21820,60 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   text-decoration: line-through;
 }
 
-.tisch-block.luecke {
-  border: 1px dashed var(--linie-2);
-  background: none;
-  text-decoration: none;
+/* Vorschläge (Lernrunde, Mensa): leise Zeile in der freien Zeit, kein Kasten, nichts sieht wie ein Termin aus */
+.tisch-vorschlag {
+  position: absolute;
+  left: 10px;
+  right: 0;
+  top: calc(var(--von) * var(--stunde) + 4px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
 }
 
-.tisch-block.luecke:hover {
-  border-color: var(--text-3);
+.tisch-vorschlag .tisch-link {
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+  cursor: pointer;
+}
+
+.tisch-speiseplan {
+  position: absolute;
+  left: 10px;
+  right: 0;
+  top: calc(var(--von) * var(--stunde) + 8px);
+  z-index: 2;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-s);
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+}
+
+.tisch-speiseplan ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-meta);
+}
+
+.tisch-speiseplan li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .tisch-block-titel {
@@ -21786,27 +21914,11 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   color: var(--zeit-text);
 }
 
-.tisch-mensa {
-  margin-top: var(--space-4);
-}
-
-.tisch-rueckblick {
-  margin: var(--space-5) 0 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--linie);
-  font-size: var(--text-sm);
-  color: var(--text-3);
-}
-
 @container tisch (max-width: 980px) {
   .tisch-raster {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .tisch-tag {
-    padding-left: 0;
-    border-left: 0;
-  }
 }
 
 @container tisch (max-width: 640px) {
@@ -21835,8 +21947,8 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
     flex-wrap: wrap;
   }
 
-  .tisch-fortschritt .gold-linie {
-    flex-basis: 100%;
+  .tisch-segmente {
+    width: 100%;
   }
 }
 
