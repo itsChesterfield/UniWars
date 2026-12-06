@@ -59,7 +59,7 @@ def settings():
 
 def karte(i, stapel, v, r, faellig, intervall=1, wdh=0, fehler=0):
     return {"id": f"kk{i}", "user_id": UID, "stapel_id": stapel, "vorderseite": v, "rueckseite": r, "box": 1, "fehler": fehler,
-            "intervall_tage": intervall, "leichtigkeit": 2.5, "wiederholungen": wdh, "ki_erzeugt": i == 2, "quelle_notiz_id": None,
+            "intervall_tage": intervall, "leichtigkeit": 2.5, "wiederholungen": wdh, "ki_erzeugt": i == 2, "quelle_notiz_id": "no1" if i == 1 else None, "quelle": {"titel": "Gütekriterien, Sitzung 3"} if i == 1 else None,
             "naechste_abfrage": "2026-11-10T08:00:00Z" if faellig else "2026-12-30T08:00:00Z",
             "zuletzt_gelernt": None if wdh == 0 else "2026-11-09T08:00:00Z", "erstellt_am": f"2026-11-0{i % 9 + 1}T10:00:00Z", "geaendert_am": "2026-11-10T10:00:00Z"}
 
