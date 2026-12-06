@@ -297,7 +297,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
                 {j.art === "karten" ? `Lernrunde ${jFach?.name ?? j.titel}` : j.titel}
               </h2>
               <p className="tisch-jetzt-meta">
-                <Kuerzel name={jFach?.name} farbe={jFach?.farbe} />
+                {jFach && <span className="fach-quadrat" style={{ "--c": fachFarbe(jFach.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden="true" />}
                 {j.art === "karten"
                   ? `Vorschlag für ${j.titel}, ${j.karten === 1 ? "1 Karte" : `${j.karten} Karten`} fällig`
                   : `Jetzt dran${jFach ? `, ${jFach.name}` : ""}, ${j.abgabe ? "Abgabe" : "fällig"} ${wannKurz(j.faellig, jetzt)}`}

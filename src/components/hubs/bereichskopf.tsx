@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { SteigText } from "@/components/bewegung/steig-text";
 import { Icon } from "@/components/nav-icon";
 import { zahlSatz } from "@/lib/bereichskopf";
 
@@ -14,8 +13,8 @@ export type Lage = {
 };
 
 /**
- * Kopf aller Bereiche nach der Vorlage „Aufgaben“ (Aufgabe 16e, Leinwand „Neudesign“): in einer Zeile links der Titel
- * (34 px) mit dem Satz zum Stand darunter, rechts Fach-Menü und Hauptknopf, unten bündig, darunter eine Trennlinie.
+ * Kopf aller Bereiche (Aufgabe 17, Schritt 8b): links der Titel (32 px wie die H1 des Hubs) mit dem Satz zum Stand
+ * darunter, rechts Fach-Menü und Hauptknopf, unten bündig. Keine Linie, kein Aufbau beim Laden.
  * Die Zahl steht im Satz („3 Karten fällig heute.“), nie als Plakat (Befund B1). Eine Zahl nur, wenn sie etwas aussagt.
  */
 export function Bereichskopf({
@@ -39,9 +38,7 @@ export function Bereichskopf({
   return (
     <header className="bk">
       <div className="bk-text">
-        <h1 className="bk-titel">
-          <SteigText text={titel} schritt={22} />
-        </h1>
+        <h1 className="bk-titel">{titel}</h1>
         {(mitZahl || lage) && (
           <p className="bk-lage">
             {mitZahl && <span className="bk-zahlsatz">{zahlSatz(zahl, einheit ?? "")} </span>}

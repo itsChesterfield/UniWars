@@ -1305,11 +1305,6 @@ html[data-bewegung="reduziert"] .ag-liste li {
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--linie);
-}
-
-.entry-row:last-child {
-  border-bottom: none;
 }
 
 /* Abhaken (Bewegung): der Titel tritt in --dur-short zurück, die Zeile bleibt an ihrem Platz */
@@ -6395,7 +6390,6 @@ html[data-bewegung="reduziert"] .dat-upload-vorschlag {
 
 .dat-tabelle th {
   padding: var(--space-3);
-  border-bottom: 1px solid var(--linie-2);
   color: var(--text-3);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -10302,7 +10296,6 @@ html[data-bewegung="reduziert"] .tra-welle i {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  border-bottom: 1px solid var(--linie);
 }
 
 .tra-eintrag {
@@ -11371,7 +11364,6 @@ button.pdf-pfad-teil:hover {
   min-height: 52px;
   padding-right: var(--space-1);
   border: 0;
-  border-bottom: 1px solid var(--linie);
   border-radius: 0;
   background: none;
   transition: background-color var(--dur-micro) var(--ease-out);
@@ -12070,11 +12062,9 @@ html[data-bewegung="reduziert"][data-notch-richtung] .bereich-ein {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--space-4) var(--space-8);
   padding: var(--space-6) 0;
-  border-top: 1px solid var(--linie);
 }
 
 .einst-abschnitt:first-child {
-  border-top: 0;
   padding-top: 0;
 }
 
@@ -12181,7 +12171,6 @@ html[data-bewegung="reduziert"][data-notch-richtung] .bereich-ein {
   gap: var(--space-3);
   min-height: 48px;
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--linie);
   font-size: var(--text-md);
   font-weight: 550;
 }
@@ -13281,7 +13270,6 @@ html[data-eingebettet] .dashboard-main:has(.notiz-layout[data-ansicht="inhalt"])
   column-gap: var(--space-8);
   align-items: center;
   padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--linie);
 }
 
 /* Die anderen Räume treten zurück, ohne dass Text unter AA fällt: Ring blass, Name und Schritt in der Nebenfarbe */
@@ -18010,11 +17998,9 @@ html[data-eingebettet] .kontext-mobil {
   grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
   gap: var(--space-8);
   padding: var(--space-8) 0;
-  border-top: 1px solid var(--linie);
 }
 
 .p-sek:first-of-type {
-  border-top: 0;
   padding-top: var(--space-4);
 }
 
@@ -18169,12 +18155,7 @@ html[data-eingebettet] .kontext-mobil {
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-4);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--linie);
   font-size: var(--text-md);
-}
-
-.p-zeile:last-child {
-  border-bottom: 0;
 }
 
 /* Auswahl mit vier Optionen (Seitenleiste) passt am Handy nicht in eine Zeile: zwei mal zwei */
@@ -18972,8 +18953,7 @@ html[data-bewegung="reduziert"] .lade-skelett {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--linie);
+  padding-top: var(--space-8);
 }
 
 .hs-verif h3 {
@@ -21708,8 +21688,8 @@ html:has(.buehne-strecke.buehne) {
 }
 
 /* ==========================================================================
-   Bereichskopf nach der Vorlage „Aufgaben“ (Aufgabe 16e): eine Zeile, Titel 34 px mit Satz zum Stand,
-   rechts Fach-Menü und Hauptknopf unten bündig, Trennlinie darunter. Zahl im Satz, nie als Plakat.
+   Bereichskopf (Aufgabe 17, Schritt 8b): Titel wie die H1 des Hubs (32 px, 600), darunter der Satz zum Stand
+   in Text 2, rechts Fach-Menü und Hauptknopf unten bündig. Keine Linie, der Abstand trennt. Zahl im Satz.
    ========================================================================== */
 .bk {
   display: flex;
@@ -21717,9 +21697,8 @@ html:has(.buehne-strecke.buehne) {
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-4) var(--space-6);
-  margin-bottom: var(--space-6);
-  padding: var(--space-12) 0 var(--space-5);
-  border-bottom: 1px solid var(--linie);
+  margin-bottom: var(--space-10);
+  padding: var(--space-12) 0 0;
 }
 
 .bk-text {
@@ -21729,10 +21708,10 @@ html:has(.buehne-strecke.buehne) {
 
 .bk-titel {
   margin: 0;
-  font-size: 34px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.015em;
+  font-size: var(--text-satz);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   overflow-wrap: break-word;
 }
 
@@ -21741,7 +21720,7 @@ html:has(.buehne-strecke.buehne) {
   max-width: 720px;
   margin: var(--space-2) 0 0;
   font-size: var(--text-lesen);
-  color: var(--text-3);
+  color: var(--text-2);
   overflow-wrap: break-word;
 }
 
@@ -21783,7 +21762,6 @@ html:has(.buehne-strecke.buehne) {
   max-width: none;
   margin: var(--space-6) 0 var(--space-12) calc((100% - 11 * var(--space-6)) / 12 * 4 + 4 * var(--space-6));
   padding: var(--space-6) 0 0;
-  border-top: 1px solid var(--linie);
 }
 
 .zustand.z-leer:not(.z-region) svg {
