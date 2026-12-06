@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { flugBilder, nachbar, pfeilFuerNotch } from "./notch.ts";
+import { flugBilder, nachbar, pfeilFuerNotch, wischRichtung, wischZiel } from "./notch.ts";
 import { steigDauer, zerlegen } from "./steigen.ts";
 
 const frei = { tag: "BODY", rolle: null, bearbeitbar: false, inDialog: false, inSegment: false };
@@ -39,4 +39,15 @@ test("zerlegen: Wörter, Buchstaben, feste Versätze", () => {
   assert.ok(w.flatMap((x) => x.buchstaben).every((b) => b.verzoegerung >= 0 && b.hoehe >= 110));
   assert.ok(steigDauer(w) > 620);
   assert.equal(steigDauer([]), 0);
+});
+
+test("Wischen am Handy: Richtung, Schwelle, am Rand stehen bleiben", () => {
+  assert.equal(wischRichtung(-80, 10), 1, "nach links: nächster Bereich");
+  assert.equal(wischRichtung(90, -20), -1, "nach rechts: voriger Bereich");
+  assert.equal(wischRichtung(-40, 0), 0, "unter der Schwelle");
+  assert.equal(wischRichtung(-80, 60), 0, "zu steil, das ist Scrollen");
+  assert.equal(wischZiel(0, -1, 6), null);
+  assert.equal(wischZiel(5, 1, 6), null);
+  assert.equal(wischZiel(2, 1, 6), 3);
+  assert.equal(wischZiel(2, 0, 6), null);
 });
