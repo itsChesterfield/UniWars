@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NavIcon } from "@/components/nav-icon";
+import { Icon, NavIcon } from "@/components/nav-icon";
 import { FaecherImHub } from "@/components/dateiablage/material-faecher";
 import { NotificationBell } from "@/components/notification-bell";
 import { IdeaFlagAuto } from "@/components/idee/idea-flag-auto";
@@ -12,6 +12,7 @@ import { befehleOeffnen } from "@/components/befehlspalette";
 import { hubAusPfad } from "@/lib/hubs/navigation";
 import { studioOeffnen } from "@/lib/ki/studio-kontext";
 import { useJetzt, useTimerZustand } from "@/lib/work-station/timer-store";
+import { datumZeile } from "@/lib/hub-tisch";
 import { alsUhr, anzeigeZeit, istFlow } from "@/lib/work-station/timer";
 import type { Tables } from "@/lib/supabase/types";
 import { useOnline } from "@/lib/online";
@@ -19,10 +20,13 @@ import { track } from "@/lib/analytics";
 import { designWaehlen, usePersoenlich, useSystemDunkel } from "@/lib/personalisierung-store";
 import { DESIGN_NAMEN, STANDARD_DARSTELLUNG, sichtbaresDesign, type Darstellung, type Theme } from "@/lib/personalisierung";
 
-/** Fokus-Timer als Pille, solange er läuft oder pausiert ist – führt zur Work Station. */
+/** Fokus-Timer, solange er läuft oder pausiert ist; führt zur Work Station. Dort tickt schon die große Uhr,
+ * darum steht er dann nicht in der Kopfleiste (höchstens ein tickender Wert pro Ansicht, DESIGN.md Abschnitt 7). */
 function FokusStatus() {
   const zustand = useTimerZustand();
   const jetzt = useJetzt(Boolean(zustand?.laeuft));
+  const pfad = usePathname();
+  if (pfad.startsWith("/work-station")) return null;
   if (!zustand || (!zustand.laeuft && zustand.restMs === zustand.dauerMs)) return null;
   return (
     <Link href="/work-station" className="timerstatus" data-pausiert={zustand.laeuft ? undefined : ""}>
@@ -34,17 +38,33 @@ function FokusStatus() {
   );
 }
 
-/** Datum erst im Browser setzen, damit Server und Browser nicht auseinanderlaufen. */
+/** „Sonntag, 6. Dezember“ und leiser „KW 49, 10:53“; minütlich, erst im Browser, damit Server und Browser nicht auseinanderlaufen. */
 function Heute() {
-  const [text, setText] = useState("");
+  const [text, setText] = useState({ tag: "", rest: "" });
   useEffect(() => {
-    const setzen = () =>
-      setText(new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long" }).format(new Date()));
+    const setzen = () => {
+      const jetzt = new Date();
+      const [tag, kw] = datumZeile(jetzt).split(", KW ");
+      const uhr = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(jetzt);
+      setText({ tag, rest: `KW ${kw}, ${uhr}` });
+    };
     setzen();
-    const id = window.setInterval(setzen, 60_000);
-    return () => window.clearInterval(id);
+    // auf den Minutenwechsel ausrichten, dann minütlich
+    let id = 0;
+    const start = window.setTimeout(() => {
+      setzen();
+      id = window.setInterval(setzen, 60_000);
+    }, 60_000 - (Date.now() % 60_000));
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(id);
+    };
   }, []);
-  return <span className="heute">{text}</span>;
+  return (
+    <span className="heute">
+      {text.tag} <span className="heute-rest">{text.rest}</span>
+    </span>
+  );
 }
 
 /** Design-Schalter: nur, wenn er in der Personalisierung eingeschaltet ist (Standard aus). */
@@ -82,13 +102,13 @@ function DesignSchalter({ theme }: { theme: Theme }) {
 
 /**
  * Design B3: Kopfleiste über der Arbeitsfläche (DESIGN.md Abschnitt 4).
- * Links der Ort, rechts Suche, Fokus-Timer, Lernserie, Benachrichtigungen und Datum.
+ * Links der Ort (im Hub das Datum mit KW und Uhrzeit), rechts die Eingabe für alles mit Strg K, Fokus-Timer,
+ * Idee, Benachrichtigungen. Offline steht als Satz da. Keine Lernserie, kein Zahlen-Badge (Aufgabe 17).
  * Am Handy kommen UniVerse Studio und das Profil dazu, weil die Symbolleiste dort fehlt.
  */
 export function Kopfleiste({
   name,
   avatarUrl = null,
-  streak = 0,
   kiVerfuegbar = false,
   theme = "HELL",
   darstellung = STANDARD_DARSTELLUNG,
@@ -97,7 +117,6 @@ export function Kopfleiste({
 }: {
   name: string;
   avatarUrl?: string | null;
-  streak?: number;
   kiVerfuegbar?: boolean;
   theme?: Theme;
   darstellung?: Darstellung;
@@ -109,9 +128,14 @@ export function Kopfleiste({
   const designSchalter = usePersoenlich("darstellung", darstellung).design_schalter;
   const { hub, unterseite } = hubAusPfad(pfad);
   const titel = hub?.name ?? (pfad.startsWith("/einstellungen") ? "Einstellungen" : "UniVerse");
+  // Im Hub steht der Ort schon als Satz in der Überschrift; die Kopfzeile zeigt dort die Zeit (Entwurf 6.12.)
+  const imHub = pfad === "/";
 
   return (
     <header className="kopfleiste">
+      {imHub ? (
+        <Heute />
+      ) : (
       <div className="pfad">
         {hub && <NavIcon path={hub.icon} groesse={16} />}
         {unterseite ? (
@@ -128,60 +152,41 @@ export function Kopfleiste({
           <span>{titel}</span>
         )}
       </div>
+      )}
+      {!online && (
+        <p className="offline-satz" role="status">
+          Offline. Speichern geht erst wieder mit Verbindung.
+        </p>
+      )}
 
       <Suspense fallback={null}><FaecherImHub /></Suspense>
+      {/* Eingabe für alles: öffnet die Palette; erkennt Termine und Fristen ab Schritt 5 (Aufgabe 17) */}
       <button
         type="button"
-        className="suchpille"
+        className="eingabe-alles"
         onClick={() => befehleOeffnen()}
         aria-keyshortcuts="Control+K Meta+K Control+O Meta+O"
-        title="Suchen, öffnen, erstellen (Strg+K)"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" aria-hidden>
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m20 20-4.2-4.2" />
-        </svg>
-        <span className="suchpille-text">Suchen</span>
-        <span className="suchpille-kbd">
-          <kbd>Strg</kbd>
-          <kbd>K</kbd>
+        <Icon name="plus" groesse={16} />
+        <span className="eingabe-alles-text">Neu oder suchen</span>
+        <span className="eingabe-alles-kuerzel" aria-hidden>
+          Strg K
         </span>
       </button>
 
       <div className="status">
-        {!online && (
-          <span className="offline" role="status" title="Änderungen an Notizen und Aufgaben brauchen eine Verbindung. Studio, Chat und Transkription warten, bis du wieder online bist.">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter" aria-hidden>
-              <path d="M3 3l18 18" />
-              <path d="M8.5 16.5a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.2-1.6" />
-            </svg>
-            Offline
-          </span>
-        )}
         <FokusStatus />
-        {streak > 0 && (
-          <span className="serie" title="Lernserie">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter" aria-hidden>
-              <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.5-5.4 3.6-8.3.4 1.6 1.4 2.8 2.6 3.3.2-2.6 1.4-5 3.3-6.8-.2 3 1.2 4.4 2.3 6.1.8 1.3 1.2 2.6 1.2 4 0 4.6-2.8 7.9-6.5 7.9Z" />
-            </svg>
-            <span className="zahl">{streak}</span>
-            <span className="serie-text">{streak === 1 ? "Tag" : "Tage"}</span>
-          </span>
-        )}
         {designSchalter && <DesignSchalter theme={theme} />}
         {/* Idee-Flagge in der Kopfleiste statt schwebend unten rechts: dort lag sie auf Knöpfen (Testbefund 1.12.) */}
         <IdeaFlagAuto />
         <NotificationBell initial={benachrichtigungen} initialEinladungen={einladungen} />
-        <span className="trenn" aria-hidden />
-        <Heute />
+        {!imHub && <Heute />}
       </div>
 
       {kiVerfuegbar && (
         <button type="button" className="symbolknopf nur-mobil" aria-label="UniVerse Studio" onClick={() => studioOeffnen()}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter" aria-hidden>
-            <path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8Z" />
-            <path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z" />
-          </svg>
+          {/* Studio als Fadenkreuz wie in der Seitenleiste, kein Funkeln (DESIGN.md Abschnitt 9) */}
+          <Icon name="studio" groesse={18} />
         </button>
       )}
       <Link href="/einstellungen" className="nur-mobil kopf-profil" aria-label={avatarName(name, avatarUrl, `Profil und Einstellungen, ${name}`)}>
