@@ -16,8 +16,6 @@
 
   /* Schrift: Atkinson Hyperlegible Next für alles, Mono nur für tickende Zahlen (DESIGN.md Abschnitt 3) */
   --font-display: var(--font-body);
-  /* entfällt mit Teil 1b */
-  --font-mono: var(--font-body);
   --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* 4-px-Raster */
@@ -66,8 +64,6 @@
   --radius-karte: 8px;
   --radius-l: 10px;
   --radius-xl: 10px;
-  /* entfällt mit Teil 1b */
-  --radius-pill: var(--radius-s);
   /* Fach als Quadrat statt Punkt (DESIGN.md Abschnitt 9) */
   --fach-quadrat: 8px;
   --fach-quadrat-ecke: 2px;
@@ -411,7 +407,6 @@ h4 {
 }
 
 .mono {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -579,7 +574,6 @@ textarea {
   gap: 6px;
   padding: 0 4px;
   color: var(--warn);
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
   font-weight: 700;
@@ -794,7 +788,7 @@ select.field {
   align-items: center;
   gap: 7px;
   padding: 7px 13px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--muted);
@@ -1065,7 +1059,7 @@ input[type="checkbox"]:disabled {
   height: 32px;
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text-2);
   font: inherit;
@@ -1183,7 +1177,7 @@ input[type="checkbox"]:disabled {
   inset: 50% 0 auto;
   height: 2px;
   margin-top: -1px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--linie-2);
 }
 
@@ -1212,7 +1206,7 @@ input[type="checkbox"]:disabled {
   transform: translate(-50%, -50%);
   width: 10px;
   height: 10px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--text-3);
   box-shadow: 0 0 0 3px var(--flaeche);
 }
@@ -1348,7 +1342,6 @@ html[data-bewegung="reduziert"] .ag-liste li {
 }
 
 .naechster-termin-countdown .wert {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-2xl);
   font-weight: 600;
@@ -1512,7 +1505,7 @@ html[data-bewegung="reduziert"] .ag-liste li {
   gap: var(--space-1);
   flex-shrink: 0;
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text-2);
 }
@@ -1529,7 +1522,6 @@ html[data-bewegung="reduziert"] .ag-liste li {
 }
 
 .entry-countdown-wert {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-sm);
   font-weight: 700;
@@ -1810,7 +1802,7 @@ html[data-bewegung="reduziert"] .meldung {
 .fach-fehltage {
   flex-shrink: 0;
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text-2);
   font-size: var(--text-xs);
@@ -2181,7 +2173,7 @@ html[data-bewegung="reduziert"] .wb-saeule i {
   position: absolute;
   inset: var(--space-2) 0 auto;
   height: 3px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--linie-2);
 }
 
@@ -2201,7 +2193,7 @@ html[data-bewegung="reduziert"] .wb-saeule i {
   left: calc(-1 * var(--space-2));
   width: var(--space-4);
   height: var(--space-4);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--akzent);
   box-shadow: 0 0 0 3px var(--flaeche);
 }
@@ -2296,13 +2288,13 @@ html[data-bewegung="reduziert"] .wb-saeule i {
 
 .na-liste input[type="range"]::-webkit-slider-runnable-track {
   height: 3px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: linear-gradient(90deg, var(--akzent) calc(var(--anteil, 0) * 100%), var(--linie-2) 0);
 }
 
 .na-liste input[type="range"]::-moz-range-track {
   height: 3px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: linear-gradient(90deg, var(--akzent) calc(var(--anteil, 0) * 100%), var(--linie-2) 0);
 }
 
@@ -2311,7 +2303,7 @@ html[data-bewegung="reduziert"] .wb-saeule i {
   height: var(--space-5);
   margin-top: calc(-1 * var(--space-2) - 0.5px);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--akzent);
   box-shadow: 0 0 0 3px var(--flaeche);
   appearance: none;
@@ -2321,7 +2313,7 @@ html[data-bewegung="reduziert"] .wb-saeule i {
   width: var(--space-5);
   height: var(--space-5);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--akzent);
   box-shadow: 0 0 0 3px var(--flaeche);
 }
@@ -2655,7 +2647,6 @@ html[data-bewegung="reduziert"] .tz-panel-inhalt {
 .heute-zeit {
   flex-shrink: 0;
   width: 44px;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   font-size: var(--text-sm);
@@ -2750,7 +2741,6 @@ html[data-bewegung="reduziert"] .tz-panel-inhalt {
 
 .stundenplan-stunde {
   height: var(--stunde);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
@@ -2817,7 +2807,6 @@ html[data-bewegung="reduziert"] .tz-panel-inhalt {
 
 /* Zeit in Mono und dünner; Farbe wie der Name, damit es auch auf der dunkleren Hover-Tönung lesbar bleibt */
 .stundenplan-block-zeit {
-  font-family: var(--font-mono);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -2926,7 +2915,6 @@ html[data-bewegung="reduziert"] .tz-panel-inhalt {
 
 .rechner-feld input {
   width: 128px;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3274,7 +3262,7 @@ dialog.card {
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
@@ -4804,7 +4792,7 @@ html[data-bewegung="reduziert"] .kk-sortieren-pfeil {
 .kk-faellig {
   flex-shrink: 0;
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--farbe, var(--text)) 10%, transparent);
   color: var(--text-2);
   font-size: var(--text-xs);
@@ -5223,7 +5211,6 @@ p.kk-abruf-loesung {
   border: 0;
   background: none;
   color: inherit;
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 400;
   opacity: 0.6;
@@ -5242,7 +5229,6 @@ p.kk-abruf-loesung {
 }
 
 .kk-vorschlag-text kbd {
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
 
@@ -5593,7 +5579,6 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
   border: 0;
   background: none;
   color: color-mix(in srgb, currentColor 86%, transparent);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 400;
 }
@@ -5637,7 +5622,7 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
   min-height: 72px;
   padding: var(--space-2) var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text);
   font: inherit;
@@ -5694,7 +5679,6 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
 }
 
 .kk-antwort-zeit {
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--text-2);
 }
@@ -5709,7 +5693,6 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
   border: 0;
   background: none;
   color: var(--text-3);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 400;
 }
@@ -6213,7 +6196,7 @@ html[data-bewegung="reduziert"] .angekommen {
   width: 10px;
   height: 10px;
   margin-top: var(--space-1);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--akzent);
 }
 
@@ -6958,7 +6941,7 @@ dialog.dat-vorschau::backdrop {
   max-width: 100%;
   height: 32px;
   padding: 0 var(--space-1) 0 var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 7%, transparent);
   color: var(--text-2);
   font-size: var(--text-sm);
@@ -6980,7 +6963,7 @@ dialog.dat-vorschau::backdrop {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: none;
   color: var(--text-2);
   cursor: pointer;
@@ -7886,7 +7869,6 @@ html[data-bewegung="reduziert"] :is(.lit-einwerfen-karte dl div.voll dd, .lit-ei
 }
 
 .lit-spalte-jahr {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -8403,14 +8385,13 @@ dialog.bild-auswahl {
   gap: var(--space-4);
   margin: 0;
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 8%, var(--flaeche));
   font-size: var(--text-xs);
   color: var(--text-2);
 }
 
 .txt-fuss .zahl {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -8560,7 +8541,6 @@ dialog.bild-auswahl {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-m);
   background: color-mix(in srgb, var(--text) 6%, transparent);
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-weight: 600;
   text-align: center;
@@ -8573,12 +8553,10 @@ dialog.bild-auswahl {
 
 .tab-formelzeile input {
   flex: 1 1 256px;
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
 
 .tab-ergebnis {
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
   color: var(--text-2);
 }
@@ -8628,7 +8606,6 @@ dialog.bild-auswahl {
 }
 
 .tab-raster td.zahl {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -8676,7 +8653,6 @@ dialog.bild-auswahl {
   z-index: 2;
   width: 48px;
   min-width: 48px;
-  font-family: var(--font-mono);
 }
 
 .tab-raster thead .tab-ecke {
@@ -8778,7 +8754,6 @@ dialog.bild-auswahl {
 
 .prae-nummer {
   width: 16px;
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--text-3);
   text-align: right;
@@ -8965,7 +8940,6 @@ html[data-bewegung="reduziert"] .prae-zeitplan {
 }
 
 .prae-stand .zahl {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -9274,7 +9248,6 @@ textarea.folie-punkte {
   border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text-2);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
 
@@ -9286,7 +9259,6 @@ textarea.folie-punkte {
 .zf-zoom,
 .wb-zoom {
   min-width: 48px;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
   color: var(--text-2);
@@ -9472,7 +9444,7 @@ html[data-bewegung="reduziert"] .mm-knoten-waechst {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--c);
   box-shadow: inset 0 0 0 1px var(--linie-2);
   cursor: pointer;
@@ -10514,7 +10486,7 @@ dialog.ki-dialog-klein {
   height: 48px;
   padding: 0 var(--space-6);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--color-error);
   color: var(--auf-fehler);
   font: inherit;
@@ -10581,7 +10553,7 @@ dialog.ki-dialog-klein {
 .tra-welle i {
   flex: 0 0 3px;
   height: 100%;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--akzent);
   opacity: 0.8;
   transform-origin: 50% 50%;
@@ -10609,7 +10581,7 @@ dialog.ki-dialog-klein {
   gap: var(--space-1);
   height: var(--space-6);
   padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--akzent) 14%, transparent);
   color: var(--akzent-text);
   font-size: var(--text-sm);
@@ -10684,7 +10656,7 @@ html[data-bewegung="reduziert"] .tra-welle i {
   width: min(320px, 100%);
   height: 8px;
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
@@ -11271,7 +11243,7 @@ html[data-bewegung="reduziert"] .tra-zeit .tra-punkt.an {
   width: 48px;
   height: 6px;
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
@@ -11549,7 +11521,7 @@ html[data-bewegung="reduziert"] .tra-zeit .tra-punkt.an {
   transform: translate(-50%, -50%);
   margin: 0;
   padding: 8px 14px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--card);
   border: 1px solid var(--border);
   color: var(--text);
@@ -12104,7 +12076,7 @@ button.pdf-pfad-teil:hover {
   max-width: 240px;
   padding: var(--space-1) var(--space-3);
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--akzent);
   color: var(--auf-akzent);
   font-size: var(--text-sm);
@@ -12294,7 +12266,7 @@ button.pdf-pfad-teil:hover {
   gap: var(--space-half);
   max-width: 100%;
   padding: var(--space-half);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--hover);
 }
 
@@ -12303,7 +12275,7 @@ button.pdf-pfad-teil:hover {
   align-items: center;
   min-height: 32px;
   padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-2);
@@ -12991,7 +12963,6 @@ html[data-bewegung="reduziert"][data-notch-richtung] .bereich-ein > .seitenkopf 
 }
 
 .notiz-datum {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
 }
@@ -14286,7 +14257,7 @@ html[data-bewegung="reduziert"] .lr-raum-inhalt {
   display: inline-block;
   padding: 0 7px;
   margin: 0 1px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-size: 0.78em;
@@ -14300,7 +14271,7 @@ html[data-bewegung="reduziert"] .lr-raum-inhalt {
 .md-lesen-rahmen a[href="#web"] {
   display: inline-block;
   padding: 0 6px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   border: 1px dashed var(--border);
   color: var(--muted);
   font-size: 0.72em;
@@ -14329,7 +14300,7 @@ html[data-bewegung="reduziert"] .lr-raum-inhalt {
   font: inherit;
   font-size: 12px;
   padding: 3px 9px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   cursor: pointer;
 }
 
@@ -14445,7 +14416,7 @@ html[data-bewegung="reduziert"] .lr-raum-inhalt {
   border: none;
   background: var(--accent-soft);
   color: var(--accent-strong);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   font: inherit;
   font-size: 11.5px;
   padding: 0 7px;
@@ -15337,7 +15308,7 @@ html[data-eingebettet] .dashboard-main > .pdf-reader {
   border: 1px solid var(--border);
   background: var(--card);
   color: var(--text);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   padding: 2px 10px;
   font: inherit;
   font-size: 12px;
@@ -15776,7 +15747,7 @@ html[data-studio-vollbild] {
   content: "";
   width: var(--space-half);
   height: var(--space-8);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--text-3);
 }
 
@@ -16352,7 +16323,7 @@ html[data-studio-vollbild] {
   min-height: 32px;
   padding: var(--space-1) var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--linie-2);
   font: inherit;
@@ -16445,7 +16416,6 @@ html[data-bewegung="reduziert"] .ki-spur i {
 }
 
 .zahl {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -16889,7 +16859,7 @@ dialog.menue::backdrop {
   margin-left: auto;
   padding: 0 var(--space-2) 0 var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--hover);
   color: var(--text-2);
   font-size: var(--text-sm);
@@ -16942,7 +16912,7 @@ dialog.menue::backdrop {
   align-items: center;
   height: 28px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--akzent) 14%, transparent);
   color: var(--akzent-text);
   font-size: var(--text-sm);
@@ -17738,7 +17708,7 @@ html[data-bewegung="reduziert"][data-laedt]:not(:has(.lade-skelett)) .kopfleiste
   gap: var(--space-1);
   height: 28px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--warnung) 14%, transparent);
   color: var(--text);
   font-weight: 550;
@@ -17833,7 +17803,7 @@ html[data-bewegung="reduziert"][data-laedt]:not(:has(.lade-skelett)) .kopfleiste
   height: 40px;
   padding: 0 var(--space-5);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   font: inherit;
   font-size: var(--text-md);
   font-weight: 550;
@@ -17944,7 +17914,7 @@ button.link {
 .segment {
   display: inline-flex;
   padding: var(--space-half);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--hover);
 }
 
@@ -17952,7 +17922,7 @@ button.link {
   height: 30px;
   padding: 0 var(--space-4);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: none;
   color: var(--text-2);
   font: inherit;
@@ -18104,7 +18074,6 @@ button.link {
 }
 
 .keintrag .z {
-  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-3);
 }
@@ -18263,7 +18232,6 @@ html[data-eingebettet] .kontext-mobil {
 }
 
 .plan .zeit {
-  font-family: var(--font-mono);
   font-size: 12.5px;
   color: var(--text-2);
 }
@@ -18827,7 +18795,7 @@ html[data-eingebettet] .kontext-mobil {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--flaeche-3);
   box-shadow: inset 0 0 0 1px var(--linie-2);
   cursor: pointer;
@@ -19049,7 +19017,7 @@ html[data-eingebettet] .kontext-mobil {
 .lade-skelett .sk-knopf {
   width: 144px;
   height: 40px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
 }
 
 .lade-skelett .sk-reihe {
@@ -19568,7 +19536,6 @@ html[data-bewegung="reduziert"] .lade-skelett {
 
 .hs-code {
   max-width: 200px;
-  font-family: var(--font-mono);
   letter-spacing: 0.2em;
 }
 
@@ -19586,7 +19553,7 @@ html[data-bewegung="reduziert"] .lade-skelett {
 
 .hs-abzeichen {
   padding: 2px var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--akzent) 14%, transparent);
   color: var(--akzent-text);
   font-size: var(--text-xs);
@@ -19746,7 +19713,7 @@ html[data-bewegung="reduziert"] .lade-skelett {
 .erfassen-arten button {
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--linie-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: none;
   color: var(--text-2);
   font: inherit;
@@ -20448,7 +20415,7 @@ html[data-bewegung="reduziert"] .lade-skelett {
 .fokuszeit-balken {
   display: block;
   height: var(--space-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: var(--hover);
   overflow: hidden;
 }
@@ -20478,7 +20445,7 @@ html[data-bewegung="reduziert"] .lade-skelett {
 .fr-reiter button {
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--linie-2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: none;
   color: var(--text-2);
   font: inherit;
@@ -22344,7 +22311,6 @@ html[data-bewegung="reduziert"] .bk .steig-z {
 .bue-tag {
   flex: none;
   margin: 0;
-  font-family: var(--font-mono);
   font-size: var(--text-riese);
   line-height: 0.78;
   letter-spacing: -0.06em;
@@ -22435,7 +22401,7 @@ html[data-bewegung="reduziert"] .bk .steig-z {
   width: 64px;
   height: 4px;
   overflow: hidden;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-s);
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
@@ -22831,7 +22797,6 @@ html[data-bewegung="reduziert"] .bue-abend {
 }
 
 .bue-wt b {
-  font-family: var(--font-mono);
   font-size: var(--text-3xl);
   font-weight: 400;
   line-height: 1;
