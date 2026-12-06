@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { toggleDeadlineErledigt } from "@/app/deadline/actions";
+import { pruefungErgebnis } from "@/app/pruefung/actions";
+import { todoEinplanen } from "@/app/todo/actions";
 import type { BuehneDaten } from "@/components/hub/hub-buehne";
 import { AbhakListe } from "@/components/hub/freude";
 import { meldung } from "@/components/meldung";
 import { SCHNELL_ERFASSEN } from "@/components/quick-add";
 import { fehlerMelden } from "@/lib/analytics";
 import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
+import { bestandenImSemester, bestandenSatz, einplanZeit, eingeplanteAufgaben, ergebnisOffen, ohneUhrzeit } from "@/lib/einplanen";
 import { ABEND_SCHLUESSEL, ABGABE_HALT, ERLEDIGT, abendFrei, abendZeigen, abgabeSatz } from "@/lib/freude";
 import { alsNaechstes, dateiTyp, kuerzen, wannKurz, woche, zuletztText } from "@/lib/hub-buehne";
 import { fachFarbe } from "@/lib/fach-farben";
@@ -17,9 +20,17 @@ import {
   fachKuerzel, hubSatz, jetztDran, jetztStunde, kartenMinuten, mensaZeile, minutenWort, mitDosis, naechsterTermin, planFenster, pruefungsLeiste, restZeit, sitztJeFach, tagesplan, uhrText, vierzehnTage, wochenRueckblick,
 } from "@/lib/hub-tisch";
 import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
-import { darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
+import { bewegungReduziert, darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import { berlinDatum, berlinTageZwischen } from "@/lib/zeit";
+
+const SPAETER_SCHLUESSEL = "universe-ergebnis-spaeter";
+
+const ohne = <T,>(o: Record<string, T>, k: string) => {
+  const n = { ...o };
+  delete n[k];
+  return n;
+};
 
 export type TischDaten = BuehneDaten & {
   /** Lernstand aller Karten je Fach, für „x % der Karten sitzen“ */
@@ -76,8 +87,15 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const fach = (id: string | null) => d.faecher.find((f) => f.id === id);
   const fachName = (id: string | null) => fach(id)?.name ?? null;
 
+  // Einplanen: lokal zuerst, bis der Server die neue Uhrzeit liefert; Rückgängig 7 s an der Zeile
+  const [geplant, setGeplant] = useState<Record<string, { neu: string; alt: string | null }>>({});
+  const [planRueck, setPlanRueck] = useState<string | null>(null);
+  const flug = useRef<{ id: string; rect: DOMRect } | null>(null);
+  const planUhr = useRef(0);
+  const todos = useMemo(() => d.todos.map((t) => (geplant[t.id] ? { ...t, faellig_am: geplant[t.id].neu } : t)), [d.todos, geplant]);
+
   const kartenJeFach = useMemo(() => d.karten.stapel.map((s) => ({ fachId: s.fachId, anzahl: s.anzahl })), [d.karten]);
-  const tage = woche({ stundenplan: d.stundenplan, deadlines: d.deadlines, pruefungen: d.pruefungen, todos: d.todos, fachName }, jetzt);
+  const tage = woche({ stundenplan: d.stundenplan, deadlines: d.deadlines, pruefungen: d.pruefungen, todos, fachName }, jetzt);
   const heute = tage.find((t) => t.heute);
   const tag = heute ?? tage[0];
 
@@ -95,7 +113,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
   // Voller Tag: weitere Fristen heute stehen statt „Dazu offen“ unter Jetzt dran
   // Teile von „Jetzt dran“ stehen schon in dessen Fortschritt, darum hier nicht noch einmal
   const teileVonJetzt = new Set(j ? d.deadlines.filter((x) => x.parent_deadline_id === j.id).map((x) => x.id) : []);
-  const danach = alsNaechstes(d, jetzt).filter(
+  const danach = alsNaechstes({ ...d, todos }, jetzt).filter(
     (e) => e.id !== j?.id && !teileVonJetzt.has(e.id) && e.quelle !== "pruefung" && e.wann && berlinTageZwischen(jetzt, new Date(e.wann)) <= 0,
   );
 
@@ -103,7 +121,8 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const lernFach = j?.fachId ? kartenJeFach.filter((k) => k.fachId === j.fachId).reduce((n, k) => n + k.anzahl, 0) : 0;
   // Dein Tag: ab eine Stunde vor jetzt, nur volle Stunden (Entwurf 6.12.)
   const fenster = planFenster(tag.heute ? jetzt : null);
-  const plan = tagesplan(tag.ereignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null, false, fenster);
+  const tagEreignisse = tag.heute ? [...tag.ereignisse, ...eingeplanteAufgaben(todos, jetzt)].sort((a, b) => a.von - b.von) : tag.ereignisse;
+  const plan = tagesplan(tagEreignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null, false, fenster);
   const stunde = tag.heute ? jetztStunde(jetzt) : null;
   const linie = stunde !== null && stunde >= fenster.von && stunde <= fenster.bis ? stunde : null;
   const luecke = plan.find((b) => b.art === "luecke");
@@ -158,6 +177,40 @@ export function HubTisch({ d }: { d: TischDaten }) {
     setAbgabe(null);
   };
 
+  const einplanen = async (id: string, alt: string | null, e: MouseEvent<HTMLButtonElement>) => {
+    if (!luecke) return;
+    const zeile = e.currentTarget.closest("li");
+    if (zeile) flug.current = { id, rect: zeile.getBoundingClientRect() };
+    const neu = einplanZeit(luecke.von, new Date());
+    setGeplant((g) => ({ ...g, [id]: { neu, alt } }));
+    setPlanRueck(id);
+    window.clearTimeout(planUhr.current);
+    try {
+      await todoEinplanen(id, neu);
+      router.refresh();
+      planUhr.current = window.setTimeout(() => setPlanRueck(null), ERLEDIGT.rueckgaengig);
+    } catch (err) {
+      fehlerMelden(err, { ort: "hub_einplanen" });
+      setGeplant((o) => ohne(o, id));
+      setPlanRueck(null);
+      meldung("Die Aufgabe ließ sich nicht einplanen.", "fehler");
+    }
+  };
+  const einplanenZurueck = async (id: string) => {
+    const g = geplant[id];
+    if (!g) return;
+    window.clearTimeout(planUhr.current);
+    try {
+      await todoEinplanen(id, g.alt);
+      setGeplant((o) => ohne(o, id));
+      setPlanRueck(null);
+      router.refresh();
+    } catch (err) {
+      fehlerMelden(err, { ort: "hub_einplanen" });
+      meldung("Das ließ sich nicht rückgängig machen.", "fehler", () => einplanenZurueck(id));
+    }
+  };
+
   // Freier Abend: ab 16 Uhr nichts mehr offen; die Bewegung höchstens einmal am Tag
   const heuteIso = berlinDatum(jetzt);
   const frei = Boolean(tag.heute) && abendFrei({
@@ -173,6 +226,41 @@ export function HubTisch({ d }: { d: TischDaten }) {
     const t = window.setTimeout(() => browserWertSchreiben(ABEND_SCHLUESSEL, heuteIso), 400);
     return () => window.clearTimeout(t);
   }, [abendKommt, heuteIso]);
+
+  // Eingeplantes kommt aus der Liste: der neue Block gleitet in 240 ms von der Zeile an seinen Platz
+  useLayoutEffect(() => {
+    const f = flug.current;
+    if (!f) return;
+    const block = document.querySelector<HTMLElement>(`[data-block="${f.id}"]`);
+    if (!block) return;
+    flug.current = null;
+    const r = block.getBoundingClientRect();
+    const ruhig = bewegungReduziert() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    block.animate(
+      ruhig
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ transform: `translate(${f.rect.left - r.left}px, ${f.rect.top - r.top}px)`, opacity: 0.4 }, { transform: "none", opacity: 1 }],
+      { duration: ruhig ? 120 : 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+  }, [geplant]);
+
+  // Bestanden: Ergebnis-Abfrage nach der Klausur; der Moment steht 7 s, dann wandert das Fach in „Bestanden in diesem Semester“
+  const [ergebnis, setErgebnis] = useState<Record<string, "BESTANDEN" | "NICHT_BESTANDEN">>({});
+  const spaeterRoh = useBrowserWert(SPAETER_SCHLUESSEL, "");
+  const spaeter = spaeterRoh.startsWith(`${heuteIso}:`) ? spaeterRoh.slice(heuteIso.length + 1).split(",") : [];
+  const offenErgebnis = ergebnisOffen(d.pruefungen, jetzt).filter((p) => !spaeter.includes(p.id) || ergebnis[p.id]);
+  const bestanden = bestandenImSemester(d.pruefungen, jetzt).filter((p) => !ergebnis[p.id]);
+  const ergebnisSetzen = async (id: string, status: "BESTANDEN" | "NICHT_BESTANDEN" | null) => {
+    try {
+      await pruefungErgebnis(id, status ?? "ANSTEHEND");
+      setErgebnis((o) => (status ? { ...o, [id]: status } : ohne(o, id)));
+      router.refresh();
+      if (status) window.setTimeout(() => setErgebnis((o) => ohne(o, id)), ERLEDIGT.rueckgaengig);
+    } catch (err) {
+      fehlerMelden(err, { ort: "hub_ergebnis" });
+      meldung("Das Ergebnis ließ sich nicht speichern.", "fehler", () => ergebnisSetzen(id, status));
+    }
+  };
 
   return (
     <div className="tisch">
@@ -278,7 +366,24 @@ export function HubTisch({ d }: { d: TischDaten }) {
                 titel: e.titel,
                 abhakbar: e.quelle === "deadline",
                 vorne: <Kuerzel name={fachName(e.fachId)} farbe={fach(e.fachId)?.farbe} platz />,
-                meta: wannKurz(e.wann, jetzt),
+                meta:
+                  planRueck === e.id ? (
+                    <>
+                      eingeplant {wannKurz(e.wann, jetzt).replace(/^heute /, "um ")}{" "}
+                      <button type="button" className="tisch-link tisch-einplanen" onClick={() => einplanenZurueck(e.id)}>
+                        Rückgängig
+                      </button>
+                    </>
+                  ) : e.quelle === "todo" && e.wann && ohneUhrzeit(e.wann) && luecke && !frei ? (
+                    <>
+                      {wannKurz(e.wann, jetzt)}{" "}
+                      <button type="button" className="tisch-link tisch-einplanen" onClick={(ev) => einplanen(e.id, e.wann, ev)}>
+                        Einplanen
+                      </button>
+                    </>
+                  ) : (
+                    wannKurz(e.wann, jetzt)
+                  ),
                 oeffnen: () => oeffne(e.quelle, e.id),
               }))}
             />
@@ -319,7 +424,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
                 ) : null}
               </p>
             ) : (
-              <div key={b.id} className={`tisch-block ${b.art}${b.vorbei ? " vorbei" : ""}`} style={stil}>
+              <div key={b.id} data-block={b.id} className={`tisch-block ${b.art}${b.vorbei ? " vorbei" : ""}`} style={stil}>
                 <span className="tisch-block-titel">{b.titel}</span>
                 {b.unter ? <span className="tisch-meta">{b.unter}</span> : null}
               </div>
@@ -402,8 +507,53 @@ export function HubTisch({ d }: { d: TischDaten }) {
           <h2 id="tisch-lernstand-titel" className="tisch-abschnitt">
             Lernstand je Prüfung
           </h2>
-          {lernstand.length ? (
+          {lernstand.length || offenErgebnis.length || Object.keys(ergebnis).length ? (
             <ul>
+              {offenErgebnis.map((p) => {
+                const f = fach(p.fach_id);
+                const name = f?.name ?? p.titel;
+                const e = ergebnis[p.id];
+                return e === "BESTANDEN" ? (
+                  <li key={p.id} className="tisch-lz tisch-bestanden" role="status">
+                    <div>
+                      <p className="tisch-lz-name">
+                        <Kuerzel name={name} farbe={f?.farbe} />
+                        {name}
+                      </p>
+                      <p className="tisch-meta">{bestandenSatz(name, p.fach_id, d.lernSessions, jetzt)}</p>
+                    </div>
+                    <span className="tisch-balken tisch-bestanden-balken" style={{ "--c": fachFarbe(f?.farbe) ?? "var(--text)", "--anteil": sitzt.get(p.fach_id ?? "")?.gesamt ? (sitzt.get(p.fach_id ?? "")?.sitzt ?? 0) / (sitzt.get(p.fach_id ?? "")?.gesamt ?? 1) : 0 } as CSSProperties} aria-hidden="true">
+                      <i />
+                      <b />
+                    </span>
+                    <button type="button" className="knopf leise klein" onClick={() => ergebnisSetzen(p.id, null)}>
+                      Rückgängig
+                    </button>
+                  </li>
+                ) : e === "NICHT_BESTANDEN" ? (
+                  <li key={p.id} className="tisch-lz-leer" role="status">
+                    {name}: nicht bestanden eingetragen.{" "}
+                    <button type="button" className="tisch-link" onClick={() => ergebnisSetzen(p.id, null)}>
+                      Rückgängig
+                    </button>
+                  </li>
+                ) : (
+                  <li key={p.id} className="tisch-lz-leer tisch-ergebnis">
+                    <span>
+                      {name}, Klausur {wannKurz(p.datum, jetzt) === "überfällig" ? `am ${p.datum.slice(8, 10)}.${p.datum.slice(5, 7)}.` : ""}: Wie ist es gelaufen?
+                    </span>
+                    <button type="button" className="knopf neben klein" onClick={() => ergebnisSetzen(p.id, "BESTANDEN")}>
+                      Bestanden
+                    </button>
+                    <button type="button" className="knopf leise klein" onClick={() => ergebnisSetzen(p.id, "NICHT_BESTANDEN")}>
+                      Nicht bestanden
+                    </button>
+                    <button type="button" className="knopf leise klein" onClick={() => browserWertSchreiben(SPAETER_SCHLUESSEL, `${heuteIso}:${[...spaeter, p.id].join(",")}`)}>
+                      Später
+                    </button>
+                  </li>
+                );
+              })}
               {lernstand.map((s) =>
                 s.dosis ? (
                   <li key={s.id} className="tisch-lz">
@@ -441,6 +591,17 @@ export function HubTisch({ d }: { d: TischDaten }) {
           ) : (
             <p className="tisch-meta">Keine Prüfung eingetragen.</p>
           )}
+          {bestanden.length ? (
+            <p className="tisch-meta tisch-bestanden-liste">
+              Bestanden in diesem Semester:{" "}
+              {bestanden.map((p, i) => (
+                <span key={p.id}>
+                  <span className="fach-quadrat" style={{ "--c": fachFarbe(fach(p.fach_id)?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden="true" /> {fach(p.fach_id)?.name ?? p.titel}
+                  {i < bestanden.length - 1 ? ", " : "."}
+                </span>
+              ))}
+            </p>
+          ) : null}
           {klausurVorschlag && cluster ? (
             <p className="tisch-klausur">
               Ab jetzt kann der Hub in die Klausurphase wechseln.{" "}

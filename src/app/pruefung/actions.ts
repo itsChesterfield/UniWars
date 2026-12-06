@@ -87,3 +87,11 @@ export async function deletePruefung(id: string) {
   revalidatePath("/");
   await kalenderAbgleichAnstossen(supabase);
 }
+
+/** Ergebnis nach der Klausur („Wie ist es gelaufen?“ im Hub); eine eingetragene Note setzt den Status weiterhin selbst */
+export async function pruefungErgebnis(id: string, status: Enums<"pruefung_status">) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("pruefung").update({ status }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+}

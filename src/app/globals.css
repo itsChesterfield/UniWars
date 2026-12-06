@@ -24233,3 +24233,99 @@ html[data-bewegung="reduziert"] .tisch-zeile.freude-gleitet {
 html[data-bewegung="reduziert"] .tisch-frei.kommt {
   animation: freude-ein 120ms linear;
 }
+
+/* Aufgabe 17, Schritt 4b: Einplanen und Bestanden (Entwurf6System). Nur transform und opacity, unter 300 ms je Schritt. */
+.tisch-zeile .tisch-einplanen {
+  min-height: 24px;
+  margin: 0 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+  cursor: pointer;
+}
+
+/* Am Handy steht „Einplanen“ mit der Zeit unter dem Titel, damit der Titel lesbar bleibt */
+@container tisch (max-width: 640px) {
+  .tisch-zeile:has(.tisch-einplanen) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .tisch-zeile:has(.tisch-einplanen) > .tisch-meta {
+    flex-basis: 100%;
+    padding-left: calc(24px + var(--space-3));
+  }
+}
+
+.tisch-ergebnis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.tisch-ergebnis > span {
+  flex: 1 1 16rem;
+}
+
+/* Bestanden: der Balken füllt sich in 280 ms in Gold und geht danach in 240 ms in die Fachfarbe über */
+.tisch-bestanden-balken {
+  position: relative;
+}
+
+.tisch-bestanden-balken > i,
+.tisch-bestanden-balken > b {
+  transform: none;
+  animation: bestanden-fuellen 280ms var(--kurve-aus) both;
+}
+
+.tisch-bestanden-balken > b {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: var(--zeit);
+  transform-origin: left;
+  animation:
+    bestanden-fuellen 280ms var(--kurve-aus) both,
+    bestanden-gold 240ms var(--kurve-aus) 900ms forwards;
+}
+
+.tisch-bestanden-liste .fach-quadrat {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+@keyframes bestanden-fuellen {
+  from {
+    transform: scaleX(var(--anteil));
+  }
+}
+
+@keyframes bestanden-gold {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tisch-bestanden-balken > i {
+    animation: freude-ein 120ms linear;
+  }
+
+  .tisch-bestanden-balken > b {
+    animation: bestanden-gold 120ms linear 900ms forwards;
+  }
+}
+
+html[data-bewegung="reduziert"] .tisch-bestanden-balken > i {
+  animation: freude-ein 120ms linear;
+}
+
+html[data-bewegung="reduziert"] .tisch-bestanden-balken > b {
+  animation: bestanden-gold 120ms linear 900ms forwards;
+}
