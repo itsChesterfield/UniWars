@@ -35,7 +35,7 @@ import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import type { DetailZielTyp } from "@/app/aufgaben-detail/actions";
 import type { Tables } from "@/lib/supabase/types";
 import { BEREICHE, type Bereich } from "@/lib/dashboard-bereiche";
-import type { BuehneDaten } from "@/components/hub/hub-buehne";
+import type { BuehneDaten } from "@/components/hub/hub-tisch";
 import { HubTisch, type TischDaten } from "@/components/hub/hub-tisch";
 import { HauptNotch } from "@/components/haupt-notch";
 import { Bereichskopf } from "@/components/hubs/bereichskopf";
