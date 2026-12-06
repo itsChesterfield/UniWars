@@ -11,6 +11,12 @@ import { NOTIZ_EINFUEGEN } from "@/lib/ki/studio-kontext";
 import { track } from "@/lib/analytics";
 import { pdfLinkLesen, pdfPfad } from "@/lib/pdf-reader/fundstelle";
 import { eingabe } from "@/components/rueckfrage";
+import { AuswahlLeiste } from "@/components/notizen/auswahl-leiste";
+import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
+import { fachFarbe } from "@/lib/fach-farben";
+
+/** Lesefläche im dunklen Design: dunkel oder hell (Papier), je Browser gemerkt (Aufgabe 17, Schritt 7) */
+const LESEFLAECHE = "universe-leseflaeche";
 
 /** Gezogene PDF-Markierung: kursives Zitat + Verlinkung auf die PDF-Seite (bzw. Quelle als Text). */
 function zitatInhalt(z: Zitat) {
@@ -51,7 +57,10 @@ export function NotizEditorFlaeche({
   platzhalter,
   label,
   werkzeugExtra,
+  farbe,
 }: {
+  /** Gespeicherte Farbe des Fachs: Markierungen unterstreichen in der Fachfarbe */
+  farbe?: string | null;
   /** ID der Notiz – UniVerse Studio kann Text hineinschreiben, solange sie offen ist */
   notizId?: string;
   /** Startinhalt; spätere Änderungen von außen → per key neu mounten */
@@ -168,6 +177,8 @@ export function NotizEditorFlaeche({
     return () => window.removeEventListener(NOTIZ_EINFUEGEN, einfuegen);
   }, [editor, notizId]);
 
+  const hell = useBrowserWert(LESEFLAECHE, "dunkel") === "hell";
+
   return (
     <div
       className={`md-editor md-editor-voll ${zitatZiel ? "zitat-ziel" : ""}`}
@@ -180,7 +191,22 @@ export function NotizEditorFlaeche({
       onDrop={() => setZitatZiel(false)}
     >
       {editor && <Werkzeugleiste editor={editor} ziele={ziele} extra={werkzeugExtra?.(editor)} />}
-      <EditorContent editor={editor} className="md-flaeche" />
+      <div className="lf-wahl" role="group" aria-label="Lesefläche">
+        <span>Lesefläche</span>
+        {(["dunkel", "hell"] as const).map((w) => (
+          <button key={w} type="button" aria-pressed={hell === (w === "hell")} onClick={() => browserWertSchreiben(LESEFLAECHE, w)}>
+            {w === "hell" ? "Hell" : "Dunkel"}
+          </button>
+        ))}
+      </div>
+      {/* Hell: die Schreibfläche nimmt die Token von Hochschule an, auch die Fachfarben (am Element selbst aufgelöst) */}
+      <EditorContent
+        editor={editor}
+        className={`md-flaeche${hell ? " lf-hell" : ""}`}
+        data-theme={hell ? "hochschule" : undefined}
+        style={{ "--mark-farbe": fachFarbe(farbe) ?? "var(--text-2)" } as React.CSSProperties}
+      />
+      {editor && <AuswahlLeiste editor={editor} notizId={notizId} />}
     </div>
   );
 }

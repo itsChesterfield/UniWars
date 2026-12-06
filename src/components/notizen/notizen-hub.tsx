@@ -748,6 +748,7 @@ function NotizEditor({
         <NotizEditorFlaeche
           key={editorVersion}
           notizId={notiz.id}
+          farbe={faecher.find((f) => f.id === notiz.fach_id)?.farbe}
           wert={notiz.inhalt}
           platzhalter="Losschreiben … Formatieren über die Leiste oben, Verlinken mit [[ ]]"
           label="Notiztext"

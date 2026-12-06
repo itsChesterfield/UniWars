@@ -9,6 +9,7 @@ import { berlinDatum, berlinWochentag, datumDeutsch } from "@/lib/zeit";
 import type { Tables } from "@/lib/supabase/types";
 import { istPdfName, linksUmbenennen, wikilinksFinden } from "@/lib/notizen/wikilinks";
 import { vorlageInhalt, type VorlageId } from "@/lib/notizen/vorlagen";
+import { karteAus } from "@/lib/pdf-reader/karte-aus-markierung";
 
 export type Notiz = Tables<"notiz">;
 
@@ -193,4 +194,37 @@ export async function notizZuPdfAnlegen(dateiId: string): Promise<Notiz> {
   revalidatePath("/notizen");
   revalidatePath(`/pdf-reader/${dateiId}`);
   return data;
+}
+
+/**
+ * Auswahl-Leiste (Aufgabe 17, Schritt 7): Karteikarte aus markiertem Text, ohne KI (Lückentext wie im PDF Reader).
+ * Stapel des Fachs der Notiz, sonst „Aus Notizen“; die Notiz bleibt als Quelle an der Karte.
+ */
+export async function karteAusAuswahl(notizId: string, text: string): Promise<{ karteId: string; stapelName: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  const auswahl = text.replace(/\s+/g, " ").trim().slice(0, 5000);
+  if (!auswahl) throw new Error("Die Auswahl enthält keinen Text.");
+  const { data: notiz } = await supabase.from("notiz").select("fach_id").eq("id", notizId).maybeSingle();
+  const fachId = notiz?.fach_id ?? null;
+  const abfrage = supabase.from("kk_stapel").select("id, name").order("geaendert_am", { ascending: false }).limit(1);
+  const { data: gefunden } = fachId ? await abfrage.eq("fach_id", fachId) : await abfrage.eq("name", "Aus Notizen").is("fach_id", null);
+  let stapel = gefunden?.[0] ?? null;
+  if (!stapel) {
+    const { data, error } = await supabase.from("kk_stapel").insert({ user_id: user.id, name: "Aus Notizen", fach_id: fachId }).select("id, name").single();
+    if (error || !data) throw new Error(error?.message ?? "Stapel ließ sich nicht anlegen");
+    stapel = data;
+  }
+  const karte = karteAus({ text: auswahl, notiz: null });
+  const { data: neu, error } = await supabase
+    .from("kk_karte")
+    .insert({ user_id: user.id, stapel_id: stapel.id, vorderseite: karte.vorderseite, rueckseite: karte.rueckseite, ki_erzeugt: false, quelle_notiz_id: notizId })
+    .select("id")
+    .single();
+  if (error || !neu) throw new Error(error?.message ?? "Karte ließ sich nicht anlegen");
+  revalidatePath("/karteikarten");
+  return { karteId: neu.id, stapelName: stapel.name };
 }
