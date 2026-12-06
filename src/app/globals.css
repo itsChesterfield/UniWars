@@ -516,43 +516,6 @@ textarea {
   overflow-y: auto;
 }
 
-.navitem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 12px;
-  border-radius: var(--radius-m);
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.navitem:hover {
-  background: var(--hover);
-  text-decoration: none;
-}
-
-.navitem.active {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-
-.navitem.disabled {
-  color: var(--faint);
-  cursor: default;
-  opacity: 0.6;
-}
-
-.navitem.disabled:hover {
-  background: none;
-}
-
-.navitem svg {
-  flex: none;
-}
-
 .sidebar-footer {
   margin-top: auto;
   padding-top: 16px;
@@ -566,17 +529,6 @@ textarea {
   color: var(--muted);
   word-break: break-all;
   padding: 0 4px;
-}
-
-.streak-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 4px;
-  color: var(--warn);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.85rem;
-  font-weight: 700;
 }
 
 .sidebar-theme-toggle,
@@ -941,32 +893,6 @@ input[type="checkbox"]:disabled {
   flex: none;
 }
 
-.search-bar {
-  position: relative;
-  flex: 1;
-}
-
-.search-bar input {
-  width: 100%;
-  padding: 12px 44px;
-  border-radius: var(--radius-m);
-  border: 1px solid var(--border);
-  background: var(--card);
-  box-shadow: var(--shadow);
-  color: var(--text);
-  font-size: 14px;
-}
-
-.search-bar-icon {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--faint);
-  display: flex;
-  pointer-events: none;
-}
-
 .kbd {
   position: absolute;
   right: 12px;
@@ -979,73 +905,6 @@ input[type="checkbox"]:disabled {
   border-radius: var(--radius-s);
   padding: 3px 7px;
   background: var(--card2);
-}
-
-.search-overlay {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  z-index: 30;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  padding: 8px 0;
-  max-height: 360px;
-  overflow-y: auto;
-  box-shadow: 0 20px 50px var(--schatten);
-}
-
-.search-group h4 {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--faint);
-  padding: 0 20px;
-  margin: 10px 0 4px;
-}
-
-.search-group ul {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-}
-
-.search-group li {
-  padding: 8px 20px;
-  font-size: 0.85rem;
-}
-
-.search-group li:hover {
-  background: var(--accent-soft);
-}
-
-/* --- Widget toggle --- */
-
-.widget-toggle {
-  position: relative;
-}
-
-.widget-toggle-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 30;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 180px;
-  box-shadow: 0 20px 50px var(--schatten);
-}
-
-.widget-toggle-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.85rem;
 }
 
 /* --- Filter chips --- */
@@ -2035,43 +1894,6 @@ html[data-bewegung="reduziert"] .wb-saeule i {
   gap: var(--space-10);
 }
 
-/* Lernminuten je Tag: Säulen im Akzent, heute voll */
-.wochenbalken {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  align-items: end;
-  gap: var(--space-2);
-  height: 120px;
-}
-
-.wochenbalken div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  height: 100%;
-  font-size: var(--text-xs);
-  color: var(--text-2);
-}
-
-.wochenbalken i {
-  display: block;
-  width: 100%;
-  max-width: 28px;
-  border-radius: var(--space-1) var(--space-1) 0 0;
-  background: color-mix(in srgb, var(--akzent) 30%, var(--flaeche-3));
-}
-
-.wochenbalken .heute {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.wochenbalken .heute i {
-  background: var(--akzent);
-}
-
 /* schmaler Balken in der Fachfarbe */
 .balkenf {
   position: relative;
@@ -2941,23 +2763,6 @@ html[data-bewegung="reduziert"] .tz-panel-inhalt {
 }
 
 /* --- Quick-Add modal --- */
-
-.quick-add-fab {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: none;
-  background: var(--accent-strong);
-  color: var(--auf-akzent);
-  font-size: 1.6rem;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--akzent) 40%, transparent);
-  z-index: 40;
-}
 
 .quick-add-overlay {
   position: fixed;
@@ -5649,27 +5454,19 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
   background: color-mix(in srgb, var(--akzent) 22%, transparent);
 }
 
-.kk-auswertung .nochmal,
-.kk-fach.nochmal,
-.kk-ring-bogen.nochmal {
+.kk-fach.nochmal {
   --farbe: var(--color-error);
 }
 
-.kk-auswertung .schwer,
-.kk-fach.schwer,
-.kk-ring-bogen.schwer {
+.kk-fach.schwer {
   --farbe: var(--warnung);
 }
 
-.kk-auswertung .gut,
-.kk-fach.gut,
-.kk-ring-bogen.gut {
+.kk-fach.gut {
   --farbe: var(--ok);
 }
 
-.kk-auswertung .einfach,
-.kk-fach.einfach,
-.kk-ring-bogen.einfach {
+.kk-fach.einfach {
   --farbe: var(--akzent);
 }
 
@@ -5728,38 +5525,6 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
 }
 
 /* Ergebnis der Runde: Ring mit den Anteilen, daneben die Zahlen als Text */
-.kk-ergebnis {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-
-.kk-ring {
-  position: relative;
-  flex: none;
-  width: 148px;
-  height: 148px;
-}
-
-.kk-ring svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.kk-ring-bahn {
-  fill: none;
-  stroke: var(--linie);
-  stroke-width: 2;
-}
-
-.kk-ring-bogen {
-  --farbe: var(--ok);
-  fill: none;
-  stroke: var(--farbe);
-  stroke-width: 2.6;
-  animation: kk-ring-ein var(--dur-long) var(--ease-out);
-}
 
 @keyframes kk-ring-ein {
   from {
@@ -5767,76 +5532,8 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
   }
 }
 
-.kk-ring-zahl {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-2xl);
-  color: var(--text);
-}
-
-.kk-ring-zahl small {
-  font-size: var(--text-xs);
-  color: var(--text-3);
-}
-
-.kk-auswertung {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.kk-auswertung li {
-  --farbe: var(--ok);
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--text-2);
-}
-
-.kk-auswertung i {
-  height: 2px;
-  border-radius: 1px;
-  background: var(--farbe);
-}
-
-.kk-auswertung .zahl {
-  color: var(--text);
-  text-align: right;
-}
-
-@media (max-width: 30rem) {
-  .kk-ergebnis {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-4);
-  }
-}
-
 /* Ende: die Linien der Ablage fliegen in den Ring, erst danach erscheinen die Bögen.
    Dann zeichnet eine Lichtspur den Ring nach, schließt sich zum Haken und erlischt wieder. */
-.kk-ring.sammelt .kk-ring-bogen {
-  opacity: 0;
-  animation: none;
-}
-
-.kk-ring-schluss {
-  fill: none;
-  stroke: var(--akzent);
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-dasharray: 0 100;
-  animation:
-    kk-schluss-zeichnen var(--dur-spur) var(--ease-out) forwards,
-    kk-schluss-aus var(--dur-spur) var(--ease-in) calc(var(--dur-spur) + var(--dur-long)) forwards;
-}
 
 @keyframes kk-schluss-zeichnen {
   to {
@@ -5848,24 +5545,6 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
   to {
     opacity: 0;
   }
-}
-
-.kk-ring .kk-ring-haken {
-  width: 20px;
-  height: 20px;
-  margin-bottom: var(--space-1);
-  overflow: visible;
-  fill: none;
-  stroke: var(--akzent-text);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.kk-ring-haken.zeichnet path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: kk-haken-zeichnen var(--dur-long) var(--ease-out) var(--dur-spur) forwards;
 }
 
 @keyframes kk-haken-zeichnen {
@@ -6010,19 +5689,8 @@ html[data-bewegung="reduziert"] .angekommen {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kk-fach-linien i,
-  .kk-ring-bogen,
-  .kk-ring-schluss,
-  .kk-ring-haken.zeichnet path {
+  .kk-fach-linien i {
     animation: none;
-  }
-
-  .kk-ring-schluss {
-    display: none;
-  }
-
-  .kk-ring-haken.zeichnet path {
-    stroke-dashoffset: 0;
   }
 }
 
@@ -6390,20 +6058,6 @@ html[data-bewegung="reduziert"] .ws-zielfrage {
 }
 
 /* --- Sidebar: Timer-Restzeit (WS-06) und Mobil-Menü --- */
-
-.navitem-timer {
-  margin-left: auto;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: var(--radius-s);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-
-.navitem-timer-pausiert {
-  opacity: 0.6;
-}
 
 .sidebar-menue-knopf {
   display: none;
@@ -9548,19 +9202,6 @@ html[data-bewegung="reduziert"] .mm-knoten-waechst {
   }
 }
 
-/* =========================================================================
-   Chat (CHAT-01 … CHAT-07)
-   ========================================================================= */
-
-.navitem-punkt {
-  margin-left: auto;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--danger);
-  flex: none;
-}
-
 /* Chat (Design B3): Liste links wie die Notizen, Unterhaltung rechts; innen Trennlinien statt Karten.
    Eigene Nachrichten in der Akzent-Tönung, fremde in der Text-Tönung (wie Neben- und kleine Knöpfe). */
 .chat-layout {
@@ -11292,60 +10933,6 @@ html[data-bewegung="reduziert"] .tra-zeit .tra-punkt.an {
   }
 }
 
-/* KI-05: Vorschläge für heute (Dashboard) */
-.ki-tagesvorschlaege .ch {
-  align-items: center;
-}
-
-.ki-tagesvorschlaege-liste {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.ki-tagesvorschlaege-liste > li {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.ki-tagesvorschlaege-liste .ki-karte {
-  flex: 1;
-}
-
-.ki-tagesvorschlag-grund {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.4;
-}
-
-.ki-tagesvorschlaege-hinweis {
-  margin: 0;
-  font-size: 13.5px;
-}
-
-.ki-tagesvorschlaege-leer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-}
-
-.ki-tagesvorschlaege-leer p {
-  margin: 0;
-  flex: 1 1 260px;
-  font-size: 13.5px;
-}
-
-.ki-tagesvorschlaege-fuss {
-  margin: 10px 0 0;
-  font-size: 11.5px;
-}
-
 /* Dateiablage: Import über einen Link (Fläche wie die Formulare) */
 .dat-link-form {
   display: grid;
@@ -11742,11 +11329,6 @@ html[data-eingebettet] .dashboard-main {
 
   html[data-sidebar-eingeklappt] .sidebar-einklappen {
     margin-left: 0;
-  }
-
-  html[data-sidebar-eingeklappt] .navitem {
-    justify-content: center;
-    padding: 9px 0;
   }
 }
 
@@ -12347,69 +11929,6 @@ button.pdf-pfad-teil:hover {
   display: inline-block;
 }
 
-@keyframes steig-ein {
-  from {
-    transform: translateY(calc(var(--h, 115%) * var(--r, 1)));
-  }
-}
-
-/* ==========================================================================
-   Bewegung in der ganzen App (Didi, 19.11.): dieselbe Sprache wie im Hub.
-   Seitentitel steigen aus der Maske, Listen bauen sich Zeile für Zeile auf,
-   Erledigtes wird mit einer gezogenen Linie durchgestrichen. Nur transform und opacity.
-   ========================================================================== */
-.hub-kopf h1 .steig-z {
-  animation: steig-ein 620ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
-}
-
-.hub-kopf p {
-  animation: aufbau-heben 520ms var(--ease-out) both;
-  animation-delay: 240ms;
-}
-
-.entry-list > li,
-.notiz-liste > *,
-.dashboard-grid > * {
-  animation: aufbau-heben 520ms var(--ease-out) both;
-}
-
-.entry-list > li:nth-child(2),
-.notiz-liste > :nth-child(2),
-.dashboard-grid > :nth-child(2) {
-  animation-delay: 40ms;
-}
-
-.entry-list > li:nth-child(3),
-.notiz-liste > :nth-child(3),
-.dashboard-grid > :nth-child(3) {
-  animation-delay: 80ms;
-}
-
-.entry-list > li:nth-child(4),
-.notiz-liste > :nth-child(4),
-.dashboard-grid > :nth-child(4) {
-  animation-delay: 120ms;
-}
-
-.entry-list > li:nth-child(5),
-.notiz-liste > :nth-child(5),
-.dashboard-grid > :nth-child(5) {
-  animation-delay: 160ms;
-}
-
-.entry-list > li:nth-child(6),
-.notiz-liste > :nth-child(6),
-.dashboard-grid > :nth-child(6) {
-  animation-delay: 200ms;
-}
-
-.entry-list > li:nth-child(n + 7),
-.notiz-liste > :nth-child(n + 7),
-.dashboard-grid > :nth-child(n + 7) {
-  animation-delay: 240ms;
-}
-
 /* Erledigt: die Linie zieht sich von links durch den Titel */
 .entry-title {
   position: relative;
@@ -12435,36 +11954,13 @@ button.pdf-pfad-teil:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hub-kopf h1 .steig-z,
-  .hub-kopf p,
-  .entry-list > li,
-  .notiz-liste > *,
-  .dashboard-grid > * {
-    animation: none;
-  }
-
   .entry-title::after {
     transition: none;
   }
 }
 
-html[data-bewegung="reduziert"] .hub-kopf h1 .steig-z,
-html[data-bewegung="reduziert"] .hub-kopf p,
-html[data-bewegung="reduziert"] .entry-list > li,
-html[data-bewegung="reduziert"] .notiz-liste > *,
-html[data-bewegung="reduziert"] .dashboard-grid > * {
-  animation: none;
-}
-
 html[data-bewegung="reduziert"] .entry-title::after {
   transition: none;
-}
-
-@keyframes aufbau-heben {
-  from {
-    opacity: 0;
-    transform: translateY(calc(24px * var(--r, 1)));
-  }
 }
 
 /* Wechsel über die Notch (Übergänge im Hub, 16d auf Aufgabe 17): der neue Bereich kommt in 240 ms 32 px aus der Richtung,
@@ -15237,35 +14733,6 @@ html[data-eingebettet] .dashboard-main:has(> .pdf-reader) {
 html[data-eingebettet] .dashboard-main > .pdf-reader {
   height: calc(100vh - 8px);
   height: calc(100dvh - 8px);
-}
-
-/* Dashboard-Suchfeld öffnet die Befehlspalette */
-.search-bar-knopf {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 12px 74px 12px 44px;
-  border-radius: var(--radius-m);
-  border: 1px solid var(--border);
-  background: var(--card);
-  box-shadow: var(--shadow);
-  cursor: pointer;
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  color: var(--faint);
-}
-
-.search-bar-platzhalter {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.search-bar-knopf:hover {
-  border-color: var(--accent);
 }
 
 /* ---------------------------------------------------------------------------
@@ -19105,9 +18572,8 @@ html[data-eingebettet] .kontext-mobil {
   }
 }
 
-/* Erscheinen (Entscheidung 18.11.): nach dem Neuladen die Kästen nacheinander, 30 ms versetzt, höchstens sechs;
-   nach einem sichtbaren Skelett die ganze Fläche auf einmal. Nur einmal, nie beim Scrollen.
-   Reines CSS über `html[data-erscheinen]`; das Attribut verschwindet danach wieder. */
+/* Erscheinen: nur nach einem sichtbaren Skelett blendet die ganze Fläche einmal ein (`loading.tsx`).
+   Beim Laden ohne Skelett steht alles sofort (Aufgabe 17, keine Einblendung beim Laden). */
 @keyframes erscheinen {
   from {
     opacity: 0;
@@ -19115,15 +18581,13 @@ html[data-eingebettet] .kontext-mobil {
   }
 }
 
-html[data-erscheinen="flaeche"] .dashboard-main > :not(.lade-skelett),
-html[data-erscheinen="kaesten"] .dashboard-main > :not(.lade-skelett, .hubbox) {
+html[data-erscheinen="flaeche"] .dashboard-main > :not(.lade-skelett) {
   animation: erscheinen var(--dur-short) var(--ease-out) both;
 }
 
 /* Reduziert: nur Überblenden, alles zugleich */
 @media (prefers-reduced-motion: reduce) {
-  html[data-erscheinen="flaeche"] .dashboard-main > :not(.lade-skelett),
-  html[data-erscheinen="kaesten"] .dashboard-main > :not(.lade-skelett, .hubbox) {
+  html[data-erscheinen="flaeche"] .dashboard-main > :not(.lade-skelett) {
     animation-name: lade-ein;
     animation-delay: 0ms;
   }
@@ -20748,11 +20212,6 @@ html[data-bewegung="reduziert"] .lade-skelett {
   }
 }
 
-.einr-stufe .steig-z {
-  animation: steig-ein 620ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
-}
-
 .einr-ueber {
   margin: 0;
   font-size: var(--text-sm);
@@ -20986,7 +20445,6 @@ html[data-bewegung="reduziert"] .lade-skelett {
 @media (prefers-reduced-motion: reduce) {
   .einr-stufe.vor,
   .einr-stufe.zurueck,
-  .einr-stufe .steig-z,
   .einr-ring .kreis,
   .einr-ring .hak {
     animation: none;
@@ -21000,7 +20458,6 @@ html[data-bewegung="reduziert"] .lade-skelett {
 
 html[data-bewegung="reduziert"] .einr-stufe.vor,
 html[data-bewegung="reduziert"] .einr-stufe.zurueck,
-html[data-bewegung="reduziert"] .einr-stufe .steig-z,
 html[data-bewegung="reduziert"] .einr-ring .kreis,
 html[data-bewegung="reduziert"] .einr-ring .hak {
   animation: none;
@@ -21958,7 +21415,6 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
     grid-column: 1 / -1;
   }
 
-
   .tisch-satz {
     font-size: var(--text-2xl);
   }
@@ -22353,21 +21809,6 @@ html:has(.buehne-strecke.buehne) {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3);
-}
-
-.bk .steig-z {
-  animation: steig-ein 620ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bk .steig-z {
-    animation: none;
-  }
-}
-
-html[data-bewegung="reduziert"] .bk .steig-z {
-  animation: none;
 }
 
 @media (max-width: 760px) {
