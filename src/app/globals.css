@@ -24040,3 +24040,196 @@ dialog.dat-workflow-dialog {
   outline: none;
   box-shadow: inset 0 0 0 1px var(--akzent);
 }
+
+/* Aufgabe 17, Schritt 4a: Freude-Momente im Hub (Entwurf6System). Immer gleich, unter 300 ms je Schritt,
+   nur transform und opacity; bei reduzierter Bewegung nur Überblendung. */
+
+/* Aufgabe erledigt: Kästchen füllt sich 120 ms, Haken 160 ms, Titel gestrichen, 800 ms stehen, 200 ms ausgleiten */
+.tisch-haken > span {
+  position: relative;
+}
+
+.tisch-haken-fuellung {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--text);
+  transform: scale(0);
+}
+
+.tisch-haken svg {
+  position: absolute;
+  inset: 0;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--flaeche);
+  stroke-width: 1.75;
+  stroke-linecap: butt;
+  stroke-linejoin: miter;
+  transform: scale(0);
+}
+
+.tisch-zeile-titel > span {
+  position: relative;
+}
+
+.tisch-zeile-titel > span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 55%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.freude-erledigt .tisch-haken-fuellung,
+.freude-gleitet .tisch-haken-fuellung {
+  transform: none;
+  transition: transform var(--dauer-druck) var(--kurve-aus);
+}
+
+.freude-erledigt .tisch-haken svg,
+.freude-gleitet .tisch-haken svg {
+  transform: none;
+  transition: transform 160ms var(--kurve-aus) var(--dauer-druck);
+}
+
+.freude-erledigt .tisch-zeile-titel > span::after,
+.freude-gleitet .tisch-zeile-titel > span::after {
+  transform: none;
+  transition: transform 160ms var(--kurve-aus) var(--dauer-druck);
+}
+
+.freude-erledigt .tisch-zeile-titel,
+.freude-gleitet .tisch-zeile-titel {
+  opacity: 0.6;
+  transition: opacity 160ms var(--kurve-aus) var(--dauer-druck);
+}
+
+.tisch-zeile.freude-gleitet {
+  animation: freude-aus var(--dauer-ausgleiten) var(--kurve-aus) forwards;
+}
+
+.tisch-rueck {
+  font-size: var(--text-meta);
+  color: var(--text-2);
+  animation: freude-ein var(--dauer-ausgleiten) var(--kurve-aus);
+}
+
+.tisch-rueck .tisch-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+  cursor: pointer;
+}
+
+.tisch-rueck-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Abgabe raus: die goldene Restzeit hält 300 ms an und wird zum Satz in Text 2 */
+.tisch-abgabe-satz {
+  color: var(--text-2);
+  font-size: var(--text-meta);
+  animation: freude-ein var(--dauer-ausgleiten) var(--kurve-aus);
+}
+
+.tisch-abgabe-satz:first-child {
+  margin-left: 0;
+}
+
+/* Freier Abend: ab der Jetzt-Linie eine ruhige Fläche, einmal am Tag mit Bewegung */
+.tisch-frei {
+  position: absolute;
+  left: 10px;
+  right: 0;
+  top: calc(var(--von) * var(--stunde));
+  bottom: 0;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  transform-origin: top center;
+  pointer-events: none;
+}
+
+.tisch-frei.kommt {
+  animation: freude-fuellen 300ms var(--kurve-aus);
+}
+
+.tisch-frei-satz {
+  padding-left: var(--space-3);
+  color: var(--text);
+}
+
+.tisch-frei-satz.kommt {
+  animation: freude-ein 240ms var(--kurve-aus) 60ms backwards;
+}
+
+@keyframes freude-ein {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes freude-aus {
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@keyframes freude-aus-ruhig {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes freude-fuellen {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .freude-erledigt .tisch-haken-fuellung,
+  .freude-erledigt .tisch-haken svg,
+  .freude-erledigt .tisch-zeile-titel > span::after {
+    transition: none;
+    animation: freude-ein 120ms linear;
+  }
+
+  .tisch-zeile.freude-gleitet {
+    animation-name: freude-aus-ruhig;
+  }
+
+  .tisch-frei.kommt {
+    animation: freude-ein 120ms linear;
+  }
+}
+
+html[data-bewegung="reduziert"] .freude-erledigt .tisch-haken-fuellung,
+html[data-bewegung="reduziert"] .freude-erledigt .tisch-haken svg,
+html[data-bewegung="reduziert"] .freude-erledigt .tisch-zeile-titel > span::after {
+  transition: none;
+  animation: freude-ein 120ms linear;
+}
+
+html[data-bewegung="reduziert"] .tisch-zeile.freude-gleitet {
+  animation-name: freude-aus-ruhig;
+}
+
+html[data-bewegung="reduziert"] .tisch-frei.kommt {
+  animation: freude-ein 120ms linear;
+}

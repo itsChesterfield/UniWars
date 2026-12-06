@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { toggleDeadlineErledigt } from "@/app/deadline/actions";
 import type { BuehneDaten } from "@/components/hub/hub-buehne";
+import { AbhakListe } from "@/components/hub/freude";
 import { meldung } from "@/components/meldung";
 import { SCHNELL_ERFASSEN } from "@/components/quick-add";
 import { fehlerMelden } from "@/lib/analytics";
+import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
+import { ABEND_SCHLUESSEL, ABGABE_HALT, ERLEDIGT, abendFrei, abendZeigen, abgabeSatz } from "@/lib/freude";
 import { alsNaechstes, dateiTyp, kuerzen, wannKurz, woche, zuletztText } from "@/lib/hub-buehne";
 import { fachFarbe } from "@/lib/fach-farben";
 import {
@@ -16,7 +19,7 @@ import {
 import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
 import { darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
-import { berlinTageZwischen } from "@/lib/zeit";
+import { berlinDatum, berlinTageZwischen } from "@/lib/zeit";
 
 export type TischDaten = BuehneDaten & {
   /** Lernstand aller Karten je Fach, für „x % der Karten sitzen“ */
@@ -34,17 +37,19 @@ function Kuerzel({ name, farbe, platz = false }: { name: string | null | undefin
 }
 
 /** Restzeit in Gold; in der letzten Stunde tickt sie (einziger tickender Wert im Hub, Mono) */
-function Rest({ faellig, serverJetzt }: { faellig: string; serverJetzt: Date }) {
+function Rest({ faellig, serverJetzt, haelt = false }: { faellig: string; serverJetzt: Date; haelt?: boolean }) {
   const [jetzt, setJetzt] = useState(serverJetzt);
   const r = restZeit(faellig, jetzt);
   const tickt = Boolean(r?.tickt);
   useEffect(() => {
+    // „Abgabe raus“: die Restzeit hält an, bevor sie zum Satz wird
+    if (haelt) return;
     const t = window.setInterval(() => setJetzt(new Date()), tickt ? 1000 : 30_000);
     return () => window.clearInterval(t);
-  }, [tickt]);
+  }, [tickt, haelt]);
   if (!r) return null;
   return (
-    <p className="tisch-rest">
+    <p className={`tisch-rest${haelt ? " haelt" : ""}`}>
       noch <span className={r.tickt ? "tickt" : undefined}>{r.text}</span>
     </p>
   );
@@ -68,7 +73,6 @@ export function HubTisch({ d }: { d: TischDaten }) {
   }, []);
   const router = useRouter();
   const { oeffne } = useAufgabenDetail();
-  const [laeuft, starte] = useTransition();
   const fach = (id: string | null) => d.faecher.find((f) => f.id === id);
   const fachName = (id: string | null) => fach(id)?.name ?? null;
 
@@ -77,7 +81,12 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const heute = tage.find((t) => t.heute);
   const tag = heute ?? tage[0];
 
-  const j = jetztDran({ deadlines: d.deadlines, pruefungen: d.pruefungen, karten: kartenJeFach }, jetzt);
+  const jLive = jetztDran({ deadlines: d.deadlines, pruefungen: d.pruefungen, karten: kartenJeFach }, jetzt);
+  // Abgabe raus: Jetzt dran bleibt mit dem Satz stehen, bis Rückgängig abgelaufen ist
+  const [abgabe, setAbgabe] = useState<{ j: NonNullable<typeof jLive>; satz: string | null } | null>(null);
+  const abgabeUhren = useRef<number[]>([]);
+  useEffect(() => () => abgabeUhren.current.forEach((t) => window.clearTimeout(t)), []);
+  const j = abgabe?.j ?? jLive;
   const jFach = j ? fach(j.fachId) : undefined;
   const sitzt = sitztJeFach(d.kartenStand);
   const lernstand = mitDosis(pruefungsLeiste({ pruefungen: d.pruefungen, sitzt, karten: kartenJeFach, fachName }, jetzt).spalten, sitzt);
@@ -115,16 +124,55 @@ export function HubTisch({ d }: { d: TischDaten }) {
     .filter((x) => !x.erledigt && !x.parent_deadline_id && new Date(x.faellig_am).getTime() > jetzt.getTime())
     .sort((a, b) => a.faellig_am.localeCompare(b.faellig_am))[0];
 
-  const abhaken = (id: string) =>
-    starte(async () => {
-      try {
-        await toggleDeadlineErledigt(id, true);
-        router.refresh();
-      } catch (e) {
-        fehlerMelden(e, { ort: "hub_abhaken" });
-        meldung("Die Frist ließ sich nicht abhaken.", "fehler", () => abhaken(id));
-      }
-    });
+  // Lokal zuerst (Freude-Moment „Aufgabe erledigt“): der Server wird erst gefragt, wenn die Zeile ausgeglitten ist
+  const speichern = async (id: string, erledigt: boolean) => {
+    try {
+      await toggleDeadlineErledigt(id, erledigt);
+      router.refresh();
+      return true;
+    } catch (e) {
+      fehlerMelden(e, { ort: "hub_abhaken" });
+      meldung(erledigt ? "Die Frist ließ sich nicht abhaken." : "Die Frist ließ sich nicht wieder öffnen.", "fehler", () => speichern(id, erledigt));
+      return false;
+    }
+  };
+
+  const abgeben = (jf: NonNullable<typeof jLive>) => {
+    if (jf.art !== "frist") return;
+    setAbgabe({ j: jf, satz: null });
+    abgabeUhren.current = [
+      window.setTimeout(async () => {
+        setAbgabe({ j: jf, satz: abgabeSatz(jf.faellig, new Date(), jf.abgabe) });
+        if (!(await speichern(jf.id, true))) {
+          setAbgabe(null);
+          return;
+        }
+        abgabeUhren.current.push(window.setTimeout(() => setAbgabe(null), ERLEDIGT.rueckgaengig));
+      }, ABGABE_HALT),
+    ];
+  };
+  const abgabeZurueck = async () => {
+    if (!abgabe) return;
+    abgabeUhren.current.forEach((t) => window.clearTimeout(t));
+    if (abgabe.satz && !(await speichern(abgabe.j.id, false))) return;
+    setAbgabe(null);
+  };
+
+  // Freier Abend: ab 16 Uhr nichts mehr offen; die Bewegung höchstens einmal am Tag
+  const heuteIso = berlinDatum(jetzt);
+  const frei = Boolean(tag.heute) && abendFrei({
+    stunde,
+    termineOffen: plan.filter((b) => b.art !== "luecke" && !b.vorbei).length,
+    fristenOffen: danach.length + d.deadlines.filter((x) => !x.erledigt && berlinTageZwischen(jetzt, new Date(x.faellig_am)) === 0).length,
+    kartenFaellig: kartenJeFach.reduce((n, k) => n + k.anzahl, 0),
+  });
+  const abendGesehen = useBrowserWert(ABEND_SCHLUESSEL, heuteIso);
+  const abendKommt = abendZeigen(frei, abendGesehen, heuteIso);
+  useEffect(() => {
+    if (!abendKommt) return;
+    const t = window.setTimeout(() => browserWertSchreiben(ABEND_SCHLUESSEL, heuteIso), 400);
+    return () => window.clearTimeout(t);
+  }, [abendKommt, heuteIso]);
 
   return (
     <div className="tisch">
@@ -162,7 +210,13 @@ export function HubTisch({ d }: { d: TischDaten }) {
                       </p>
                     </>
                   ) : null}
-                  <Rest faellig={j.faellig} serverJetzt={jetzt} />
+                  {abgabe?.satz ? (
+                    <p className="tisch-rest tisch-abgabe-satz" role="status">
+                      {abgabe.satz}
+                    </p>
+                  ) : (
+                    <Rest faellig={j.faellig} serverJetzt={jetzt} haelt={Boolean(abgabe)} />
+                  )}
                 </div>
               ) : null}
               <div className="tisch-knoepfe">
@@ -175,12 +229,16 @@ export function HubTisch({ d }: { d: TischDaten }) {
                       Prüfung ansehen
                     </button>
                   </>
+                ) : abgabe?.satz ? (
+                  <button type="button" className="knopf neben" onClick={abgabeZurueck}>
+                    Rückgängig
+                  </button>
                 ) : (
                   <>
                     <button type="button" className="knopf haupt" onClick={() => oeffne("deadline", j.id)}>
                       Öffnen
                     </button>
-                    <button type="button" className="knopf neben" disabled={laeuft} onClick={() => abhaken(j.id)}>
+                    <button type="button" className="knopf neben" disabled={Boolean(abgabe)} onClick={() => abgeben(j)}>
                       {j.abgabe ? "Als abgegeben markieren" : "Erledigt"}
                     </button>
                   </>
@@ -212,24 +270,18 @@ export function HubTisch({ d }: { d: TischDaten }) {
               </h2>
               {luecke ? <p className="tisch-meta">frei ist {uhrText(luecke.von)} bis {uhrText(luecke.bis)} Uhr</p> : null}
             </div>
-            <ul>
-              {danach.slice(0, 3).map((e) => (
-                <li key={e.id} className="tisch-zeile">
-                  {e.quelle === "deadline" ? (
-                    <button type="button" className="tisch-haken" aria-label={`${e.titel} erledigt`} disabled={laeuft} onClick={() => abhaken(e.id)}>
-                      <span />
-                    </button>
-                  ) : (
-                    <span className="tisch-haken-platz" />
-                  )}
-                  <Kuerzel name={fachName(e.fachId)} farbe={fach(e.fachId)?.farbe} platz />
-                  <button type="button" className="tisch-zeile-titel" onClick={() => oeffne(e.quelle, e.id)}>
-                    {e.titel}
-                  </button>
-                  <span className="tisch-meta">{wannKurz(e.wann, jetzt)}</span>
-                </li>
-              ))}
-            </ul>
+            <AbhakListe
+              max={3}
+              speichern={speichern}
+              zeilen={danach.map((e) => ({
+                id: e.id,
+                titel: e.titel,
+                abhakbar: e.quelle === "deadline",
+                vorne: <Kuerzel name={fachName(e.fachId)} farbe={fach(e.fachId)?.farbe} platz />,
+                meta: wannKurz(e.wann, jetzt),
+                oeffnen: () => oeffne(e.quelle, e.id),
+              }))}
+            />
             {danach.length > 3 ? (
               <Link className="tisch-link" href="/aufgaben">
                 {danach.length - 3} weitere in Aufgaben
@@ -255,6 +307,8 @@ export function HubTisch({ d }: { d: TischDaten }) {
           ))}
           {plan.map((b) => {
             const stil = { "--von": b.von - fenster.von, "--dauer": b.bis - b.von, "--spur": b.spur, "--spuren": b.spuren, "--c": fachFarbe(fach(b.fachId)?.farbe) ?? "var(--text-3)" } as CSSProperties;
+            // Freier Abend: der Satz ersetzt die Lücken-Zeile
+            if (b.art === "luecke" && frei) return null;
             return b.art === "luecke" ? (
               <p key={b.id} className="tisch-vorschlag" style={stil}>
                 {b.titel}. {b.unter}.
@@ -298,6 +352,14 @@ export function HubTisch({ d }: { d: TischDaten }) {
                 ))}
               </ul>
             </div>
+          ) : null}
+          {frei && linie !== null ? (
+            <>
+              <span className={`tisch-frei${abendKommt ? " kommt" : ""}`} style={{ "--von": linie - fenster.von } as CSSProperties} aria-hidden="true" />
+              <p className={`tisch-vorschlag tisch-frei-satz${abendKommt ? " kommt" : ""}`} style={{ "--von": linie - fenster.von + 0.25 } as CSSProperties}>
+                Der Abend ist frei.
+              </p>
+            </>
           ) : null}
           {linie !== null ? (
             <span className="tisch-jetztlinie" style={{ "--von": linie - fenster.von } as CSSProperties}>
