@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandText, datumZeile, fachKuerzel, mensaZeile, naechsterTermin, planFenster, restZeit, dauerLang, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kalenderwoche, kartenMinuten, minutenWort, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "./hub-tisch.ts";
+import { abstandText, datumZeile, fachKuerzel, mitDosis, vierzehnTage, mensaZeile, naechsterTermin, planFenster, restZeit, dauerLang, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kalenderwoche, kartenMinuten, minutenWort, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "./hub-tisch.ts";
 import type { Ereignis } from "./hub-buehne.ts";
 
 // Freitag, 4. Dezember 2026, 12:20 Uhr in Berlin (UTC+1)
@@ -99,7 +99,7 @@ test("Prüfungen: je Fach die nächste, Felder aus dem Anteil, der sitzt", () =>
   assert.equal(l.spalten.length, 2);
   assert.deepEqual(
     { ...l.spalten[0], lage: Math.round(l.spalten[0].lage * 100) },
-    { id: "k1", fachId: "boden", titel: "Bodenkunde", wann: "Mi 16. Dez, in 12 Tagen", lage: 19, felder: 6, sitzt: "60 % der Karten sitzen", faellig: 36 },
+    { id: "k1", fachId: "boden", titel: "Bodenkunde", wann: "Mi 16. Dez, in 12 Tagen", lage: 19, felder: 6, sitzt: "60 % der Karten sitzen", faellig: 36, anteil: 0.6, dosis: null },
   );
   assert.equal(l.spalten[1].sitzt, "Noch keine Karten");
   assert.equal(l.spalten[1].lage, 1);
@@ -179,4 +179,26 @@ test("Mensa als Zeile in der ersten freien halben Stunde mittags", () => {
   assert.deepEqual(mensaZeile(plan, mensa, elf), { von: 11.75, text: "Mittag: Mensa Nord, Linseneintopf 2,90" });
   assert.equal(mensaZeile(plan, { ...mensa, heute: false }, elf), null);
   assert.equal(mensaZeile(plan, mensa, new Date("2026-12-04T13:00:00Z")), null);
+});
+
+test("Nächste 14 Tage ab morgen mit Überschrift", () => {
+  const v = vierzehnTage(
+    { deadlines: [frist("heute", "2026-12-04T13:00:00Z"), frist("di", "2026-12-08T11:00:00Z"), frist("spaet", "2026-12-30T11:00:00Z")], pruefungen: [pruef("k", "2026-12-16T09:15:00Z", "boden")] },
+    FR,
+  );
+  assert.equal(v.tage.length, 14);
+  assert.equal(v.tage[0].kurz, "Sa 5.");
+  assert.equal(v.tage[0].wochenende, true);
+  assert.equal(v.tage[3].eintraege[0].zeit, "12:00");
+  assert.equal(v.tage[11].eintraege[0].pruefung, true);
+  assert.equal(v.satz, "ab morgen: eine Frist und eine Klausur");
+  assert.equal(vierzehnTage({ deadlines: [], pruefungen: [] }, FR).satz, "ab morgen nichts mit Frist");
+});
+
+test("Lernstand mit Dosis für heute", () => {
+  const sitzt = new Map([["boden", { sitzt: 31, gesamt: 50 }]]);
+  const { spalten } = pruefungsLeiste({ pruefungen: [pruef("k", "2026-12-16T09:00:00Z", "boden"), pruef("s", "2027-02-04T09:00:00Z", "stat")], sitzt, karten: [{ fachId: "boden", anzahl: 24 }], fachName: () => null }, FR);
+  const d = mitDosis(spalten, sitzt);
+  assert.equal(d[0].dosis, "62 % sitzen. Heute 24 Karten, etwa 10 Min.");
+  assert.equal(d[1].dosis, null);
 });

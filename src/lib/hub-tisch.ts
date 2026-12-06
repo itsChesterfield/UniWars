@@ -139,7 +139,19 @@ export function hubSatz(d: { deadlines: Frist[]; pruefungen: Pruefung[]; heute: 
   return d.heute.length ? "Für heute ist alles erledigt." : "Heute gibt es keinen Termin und keine Frist.";
 }
 
-export type Pruefungsspalte = { id: string; fachId: string | null; titel: string; wann: string; lage: number; felder: number; sitzt: string; faellig: number };
+export type Pruefungsspalte = {
+  id: string;
+  fachId: string | null;
+  titel: string;
+  wann: string;
+  lage: number;
+  felder: number;
+  sitzt: string;
+  faellig: number;
+  /** Anteil der Karten, die sitzen (0 bis 1), und die Dosis für heute als Satz; null ohne Karten */
+  anteil: number;
+  dosis: string | null;
+};
 
 /** Anteil der Karten je Fach, die „sitzen“ (Abstand ab 7 Tagen, wie in den Karteikarten) */
 export function sitztJeFach(karten: { fachId: string | null; intervall_tage: number }[]): Map<string, { sitzt: number; gesamt: number }> {
@@ -174,7 +186,7 @@ export function pruefungsLeiste(
   const kurz = (d: Date) => `${teil({ weekday: "short" }, d)} ${teil({ day: "numeric" }, d)}. ${teil({ month: "short" }, d)}`;
   return {
     bis: new Intl.DateTimeFormat("de-DE", { ...mitTz, month: "long" }).format(new Date(letzte)),
-    spalten: naechste.map((p) => {
+    spalten: naechste.map((p): Pruefungsspalte => {
       const s = p.fach_id ? d.sitzt.get(p.fach_id) : undefined;
       const anteil = s && s.gesamt ? s.sitzt / s.gesamt : 0;
       return {
@@ -186,6 +198,8 @@ export function pruefungsLeiste(
         felder: Math.round(anteil * 10),
         sitzt: s && s.gesamt ? `${Math.round(anteil * 100)} % der Karten sitzen` : "Noch keine Karten",
         faellig: d.karten.filter((k) => k.fachId && k.fachId === p.fach_id).reduce((n, k) => n + k.anzahl, 0),
+        anteil,
+        dosis: null,
       };
     }),
   };
@@ -360,4 +374,45 @@ export function mensaZeile(
     if (start >= 13.5) break;
   }
   return null;
+}
+
+/** Lernstand je Prüfung mit der Dosis von heute: „62 % sitzen. Heute 24 Karten, etwa 8 Min.“ */
+export function mitDosis(spalten: Pruefungsspalte[], sitzt: Map<string, { sitzt: number; gesamt: number }>): Pruefungsspalte[] {
+  return spalten.map((x) => {
+    const s = x.fachId ? sitzt.get(x.fachId) : undefined;
+    if (!s?.gesamt) return { ...x, dosis: null };
+    const heute = x.faellig ? ` Heute ${x.faellig === 1 ? "1 Karte" : `${x.faellig} Karten`}, etwa ${kartenMinuten(x.faellig)} Min.` : " Heute ist nichts fällig.";
+    return { ...x, dosis: `${Math.round(x.anteil * 100)} % sitzen.${heute}` };
+  });
+}
+
+export type VierzehnTag = { datum: string; kurz: string; wochenende: boolean; eintraege: { id: string; titel: string; fachId: string | null; zeit: string; pruefung: boolean }[] };
+
+/** Nächste 14 Tage ab morgen: Fristen und Prüfungen je Tag, dazu die Überschrift „4 Fristen und eine Klausur“ */
+export function vierzehnTage(d: { deadlines: Frist[]; pruefungen: Pruefung[] }, jetzt: Date): { tage: VierzehnTag[]; satz: string } {
+  const heute = berlinDatum(jetzt);
+  const tage: VierzehnTag[] = [];
+  for (let i = 1; i <= 14; i++) {
+    const t = new Date(jetzt.getTime() + i * 86_400_000);
+    const wt = new Intl.DateTimeFormat("de-DE", { ...mitTz, weekday: "short" }).format(t).replace(".", "");
+    tage.push({ datum: berlinDatum(t), kurz: `${wt} ${Number(berlinDatum(t).slice(8))}.`, wochenende: wt === "Sa" || wt === "So", eintraege: [] });
+  }
+  const tag = (iso: string) => tage.find((x) => x.datum === berlinDatum(new Date(iso)));
+  let fristen = 0;
+  let klausuren = 0;
+  for (const f of hauptfristen(d.deadlines)) {
+    const t = tag(f.faellig_am);
+    if (!t || berlinDatum(new Date(f.faellig_am)) === heute) continue;
+    fristen++;
+    t.eintraege.push({ id: f.id, titel: f.titel, fachId: f.fach_id, zeit: berlinUhrzeit(new Date(f.faellig_am)), pruefung: false });
+  }
+  for (const p of anstehend(d.pruefungen, jetzt)) {
+    const t = tag(p.datum);
+    if (!t) continue;
+    klausuren++;
+    t.eintraege.push({ id: p.id, titel: p.titel, fachId: p.fach_id, zeit: berlinUhrzeit(new Date(p.datum)), pruefung: true });
+  }
+  for (const t of tage) t.eintraege.sort((a, b) => a.zeit.localeCompare(b.zeit));
+  const teile = [fristen ? (fristen === 1 ? "eine Frist" : `${zahlwort(fristen)} Fristen`) : "", klausuren ? (klausuren === 1 ? "eine Klausur" : `${zahlwort(klausuren)} Klausuren`) : ""].filter(Boolean);
+  return { tage, satz: teile.length ? `ab morgen: ${teile.join(" und ")}` : "ab morgen nichts mit Frist" };
 }
