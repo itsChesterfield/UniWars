@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Markierung } from "@/app/(hubs)/pdf-reader/actions";
-import { FARBEN, FARB_INFO, type Farbe } from "@/lib/pdf-reader/markierungen";
 import { ZITAT_DRAG_TYP, zitatAlsText, type Zitat } from "@/lib/geteilte-ansicht";
 import { Icon } from "@/components/nav-icon";
 
@@ -11,41 +10,20 @@ export type MenuePosition = { x: number; y: number; unten: boolean };
 /** Fokus nicht wegnehmen – sonst geht die Textauswahl verloren. */
 const auswahlBehalten = (e: React.MouseEvent | React.PointerEvent) => e.preventDefault();
 
-export function FarbPunkte({ aktiv, onWahl, klein }: { aktiv?: Farbe | null; onWahl: (f: Farbe) => void; klein?: boolean }) {
-  return (
-    <span className={`pdf-farben ${klein ? "klein" : ""}`} role="group" aria-label="Markerfarbe">
-      {FARBEN.map((f) => (
-        <button
-          key={f}
-          type="button"
-          className={`pdf-farbpunkt ${aktiv === f ? "an" : ""}`}
-          style={{ "--marker": FARB_INFO[f].wert } as React.CSSProperties}
-          aria-label={FARB_INFO[f].name}
-          aria-pressed={aktiv === f}
-          title={FARB_INFO[f].name}
-          onPointerDown={auswahlBehalten}
-          onMouseDown={auswahlBehalten}
-          onClick={() => onWahl(f)}
-        />
-      ))}
-    </span>
-  );
-}
-
 function stil(pos: MenuePosition): React.CSSProperties {
   const rand = 150;
   const x = typeof window === "undefined" ? pos.x : Math.min(Math.max(pos.x, rand), window.innerWidth - rand);
   return { left: x, top: pos.y };
 }
 
-/** Erscheint über markiertem Text: Farbe wählen = markieren. */
-export function AuswahlMenue({ pos, onMarkieren, onKopieren }: { pos: MenuePosition; onMarkieren: (f: Farbe) => void; onKopieren: () => void }) {
+/** Erscheint über ausgewähltem Text. Markierungen zeigen die Fachfarbe (Aufgabe 17, Schritt 7b). */
+export function AuswahlMenue({ pos, onMarkieren, onKopieren }: { pos: MenuePosition; onMarkieren: () => void; onKopieren: () => void }) {
   return (
     <div className={`pdf-markier-menue ${pos.unten ? "unten" : ""}`} style={stil(pos)} role="toolbar" aria-label="Auswahl markieren">
-      <span className="pdf-menue-label" aria-hidden>
+      <button type="button" className="pdf-menue-knopf" onPointerDown={auswahlBehalten} onMouseDown={auswahlBehalten} onClick={onMarkieren}>
         <Icon name="markieren" groesse={16} />
-      </span>
-      <FarbPunkte onWahl={onMarkieren} />
+        Markieren
+      </button>
       <button type="button" className="pdf-menue-knopf" onPointerDown={auswahlBehalten} onMouseDown={auswahlBehalten} onClick={onKopieren}>
         Kopieren
       </button>
@@ -57,7 +35,6 @@ export function AuswahlMenue({ pos, onMarkieren, onKopieren }: { pos: MenuePosit
 export function MarkierungMenue({
   markierung,
   pos,
-  onFarbe,
   onNotiz,
   onLoeschen,
   onKarte,
@@ -65,7 +42,6 @@ export function MarkierungMenue({
 }: {
   markierung: Markierung;
   pos: MenuePosition;
-  onFarbe: (f: Farbe) => void;
   onNotiz: (notiz: string) => void;
   onLoeschen: () => void;
   /** Aufgabe 14: Markierung als Karteikarte; die Notiz (falls da) wird zur Frage */
@@ -101,7 +77,6 @@ export function MarkierungMenue({
       }}
     >
       <div className="rowb">
-        <FarbPunkte aktiv={markierung.farbe} onWahl={onFarbe} />
         <span className="pdf-menue-knoepfe">
           <button type="button" className={`pdf-menue-knopf ${notizOffen ? "an" : ""}`} onClick={() => setNotizOffen((o) => !o)} title="Notiz" aria-label="Notiz" aria-pressed={notizOffen}>
             <Icon name="notizen" groesse={16} />
@@ -158,26 +133,21 @@ export function MarkierungsListe({
   onLoeschen: (m: Markierung) => void;
   onKopieren: () => void;
 }) {
-  const [farbFilter, setFarbFilter] = useState<Farbe | null>(null);
-  const sichtbar = markierungen.filter((m) => !farbFilter || m.farbe === farbFilter);
-
   if (markierungen.length === 0) {
-    return <p className="pdf-leer">Noch keine Markierungen. Wähle Text im PDF aus und tippe auf eine Farbe, oder schalte oben den Textmarker ein.</p>;
+    return <p className="pdf-leer">Noch keine Markierungen. Wähle Text im PDF aus und tippe auf Markieren, oder schalte den Textmarker ein.</p>;
   }
 
   return (
     <>
       <div className="pdf-liste-kopf">
-        <FarbPunkte klein aktiv={farbFilter} onWahl={(f) => setFarbFilter((alt) => (alt === f ? null : f))} />
         <button type="button" className="pdf-menue-knopf" onClick={onKopieren} title="Alle Markierungen als Text kopieren">
           Alle kopieren
         </button>
       </div>
       <ul className="pdf-markier-liste">
-        {sichtbar.map((m) => (
+        {markierungen.map((m) => (
           <li
             key={m.id}
-            style={{ "--marker": FARB_INFO[m.farbe].wert } as React.CSSProperties}
             draggable={Boolean(m.text.trim())}
             title={m.text.trim() ? "In eine Notiz ziehen, um die Stelle als Zitat einzufügen" : undefined}
             onDragStart={(e) => {
@@ -203,7 +173,6 @@ export function MarkierungsListe({
             </button>
           </li>
         ))}
-        {sichtbar.length === 0 && <li className="pdf-leer">Keine Markierungen in dieser Farbe.</li>}
       </ul>
     </>
   );

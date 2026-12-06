@@ -7370,8 +7370,7 @@ dialog.dat-vorschau::backdrop {
   position: relative;
   overflow: auto;
   border-radius: var(--radius-m);
-  background: var(--card2);
-  border: 1px solid var(--border);
+  background: var(--rahmen);
   padding: 8px 16px;
   outline: none;
 }
@@ -7456,9 +7455,8 @@ dialog.dat-vorschau::backdrop {
   top: 0;
 }
 
-/* Wie ein echter Textmarker: Farbe wird mit der Seite multipliziert –
-   Papier wird farbig, schwarze Schrift bleibt schwarz. Kein z-index hier,
-   sonst mischt sich die Ebene nur mit sich selbst statt mit der Seite. */
+/* Aufgabe 17, Schritt 7b: Markierung als Unterstrich in der Fachfarbe (Hochschule-Ton auf der hellen Seite).
+   Multipliziert mit der Seite, darum kein z-index hier. */
 .pdf-markierungen {
   position: absolute;
   inset: 0;
@@ -7468,16 +7466,15 @@ dialog.dat-vorschau::backdrop {
 
 .pdf-marker {
   position: absolute;
-  border-radius: var(--radius-s);
+  box-shadow: inset 0 -2px 0 var(--mark-farbe);
 }
 
 .pdf-marker.aktiv {
-  outline: 2px solid rgba(0, 0, 0, 0.45);
-  outline-offset: 1px;
+  background: color-mix(in oklab, var(--mark-farbe) 16%, transparent);
 }
 
 .pdf-marker.mit-notiz {
-  border-bottom: 2px dotted rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 -3px 0 var(--mark-farbe);
 }
 
 .pdf-flaeche.stift-an .textLayer :is(span, br) {
@@ -7485,7 +7482,7 @@ dialog.dat-vorschau::backdrop {
 }
 
 .pdf-flaeche.stift-an .textLayer ::selection {
-  background: rgba(250, 204, 21, 0.45);
+  background: color-mix(in oklab, var(--mark-farbe) 30%, transparent);
 }
 
 .pdf-stift-gruppe {
@@ -7493,38 +7490,7 @@ dialog.dat-vorschau::backdrop {
 }
 
 .knopf.pdf-stift[aria-pressed="true"] {
-  box-shadow: inset 0 -3px 0 var(--marker);
-}
-
-.pdf-farben {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.pdf-farbpunkt {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  background: var(--marker);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
-  cursor: pointer;
-  padding: 0;
-  transition: transform 0.1s ease;
-}
-
-.pdf-farbpunkt:hover {
-  transform: scale(1.12);
-}
-
-.pdf-farbpunkt.an {
-  border-color: var(--text);
-}
-
-.pdf-farben.klein .pdf-farbpunkt {
-  width: 16px;
-  height: 16px;
+  box-shadow: inset 0 -2px 0 var(--mark-farbe);
 }
 
 .pdf-markier-menue {
@@ -7549,10 +7515,6 @@ dialog.dat-vorschau::backdrop {
   flex-direction: column;
   align-items: stretch;
   width: min(300px, calc(100% - 24px));
-}
-
-.pdf-menue-label {
-  font-size: 15px;
 }
 
 .pdf-menue-knoepfe {
@@ -7631,7 +7593,6 @@ dialog.dat-vorschau::backdrop {
 
 .pdf-markier-liste li {
   position: relative;
-  border-left: 4px solid var(--marker);
   border-radius: var(--radius-s);
   background: var(--card2);
 }
@@ -8040,10 +8001,6 @@ html[data-bewegung="reduziert"] :is(.lit-einwerfen-karte dl div.voll dd, .lit-ei
   .pdf-koerper.mit-ki,
   .pdf-koerper.mit-leiste.mit-ki {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pdf-stift-gruppe .pdf-farben {
-    gap: 3px;
   }
 
   .pdf-flaeche {
@@ -25031,4 +24988,92 @@ html[data-bewegung="reduziert"] .al-satz {
   from {
     opacity: 0;
   }
+}
+
+/* ==========================================================================
+   Aufgabe 17, Schritt 7b: PDF am Tablet (Brett Entwurf6Tablet)
+   Seite hell auf dem Rahmen, Werkzeugleiste unten mit 48-px-Zielen bei Touch
+   ========================================================================== */
+
+.pdf-seite {
+  box-shadow: var(--ebene-schatten);
+}
+
+.pdf-werkzeuge {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .pdf-werkzeuge {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+    z-index: var(--z-modal);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-m);
+    background: var(--ebene);
+    box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+    transform: translateX(-50%);
+  }
+
+  .pdf-satz {
+    bottom: calc(var(--space-5) + var(--space-16) + env(safe-area-inset-bottom));
+  }
+
+  .pdf-flaeche {
+    padding-bottom: calc(var(--space-16) + var(--space-8));
+  }
+}
+
+.pdf-wz {
+  display: grid;
+  place-items: center;
+  min-width: var(--space-12);
+  height: var(--space-12);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-meta);
+  cursor: pointer;
+  transition: transform var(--dauer-druck) var(--kurve-aus);
+}
+
+.pdf-wz.text {
+  padding-inline: var(--space-3);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.pdf-wz[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--neben);
+  box-shadow: inset 0 -2px 0 var(--mark-farbe);
+}
+
+.pdf-wz:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.pdf-wz:disabled {
+  color: var(--text-2);
+  cursor: default;
+}
+
+.pdf-wz:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+
+.pdf-wz-trenner {
+  align-self: center;
+  width: 1px;
+  height: var(--space-6);
+  margin-inline: var(--space-1);
+  background: var(--ebene-rand);
 }
