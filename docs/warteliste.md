@@ -1,6 +1,6 @@
 # Warteliste und Freischaltung
 
-Stand 03.12.2026. Kein eigenes Admin-UI: Alles läuft über das Supabase-Dashboard (Projekt „UniVerse“).
+Stand 08.12.2026. Kein eigenes Admin-UI: Alles läuft über das Supabase-Dashboard (Projekt „UniVerse“).
 
 ## So funktioniert es
 
@@ -9,7 +9,33 @@ Stand 03.12.2026. Kein eigenes Admin-UI: Alles läuft über das Supabase-Dashboa
 - Die Sperre ist an, wenn `WARTELISTE_AKTIV=true` gesetzt ist. In der Vercel-Produktion gilt sie auch, wenn die Variable fehlt oder falsch geschrieben ist.
 - `/login` ist nirgends verlinkt. Freigeschaltete Konten rufen die Seite direkt auf.
 
-## Liste ansehen
+## In der App (empfohlen)
+
+Admins finden die Warteliste unter **Einstellungen** › **Warteliste**: neueste Einträge zuerst, mit Datum, Herkunft und einem Knopf **Freischalten** pro Eintrag.
+Freischalten trägt die Adresse in `zugang` ein. Die Einladung verschickst du danach in Supabase (siehe „Jemanden freischalten“, Schritt 3).
+
+Andere Konten sehen den Menüpunkt nicht, und die Seite antwortet ihnen mit „nicht gefunden“.
+
+### Admin hinzufügen oder entfernen
+
+Admins stehen in der Tabelle `admins` (nur die Konto-ID). Im **SQL Editor** (Adresse ersetzen):
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where lower(email) = 'name@hochschule.de'
+on conflict do nothing;
+```
+
+Entfernen:
+
+```sql
+delete from public.admins
+where user_id = (select id from auth.users where lower(email) = 'name@hochschule.de');
+```
+
+Wirkt sofort beim nächsten Seitenaufruf.
+
+## Liste in Supabase ansehen
 
 1. Supabase-Dashboard öffnen, links **Table Editor**.
 2. Tabelle **warteliste** wählen. Spalten: `email`, `quelle` (landing oder warteliste-seite), `status` (wartend, bestaetigt, eingeladen), `einwilligung_am`, `erstellt_am`.

@@ -18,6 +18,7 @@ import { EinstellungenKontext } from "@/components/einstellungen/einstellungen-k
 import { TeamUpdateDialog } from "@/components/einstellungen/team-update-dialog";
 import { darstellungLesen, symbolleisteLesen } from "@/lib/personalisierung";
 import { bilderAnsicht } from "@/lib/hintergrund-server";
+import { istAdmin } from "@/lib/admin-server";
 
 // Gemeinsamer Rahmen aller Hubs (Design B3): Symbolleiste, Kopfleiste, eingelassene Arbeitsfläche (ALL-01: nur eingeloggt).
 export default async function HubLayout({ children }: { children: ReactNode }) {
@@ -43,10 +44,11 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     supabase.from("einladung").select("*").eq("an_user_id", user.id).eq("status", "OFFEN").order("erstellt_am", { ascending: false }),
   ]);
   // Streak und Profilbild-Link gleichzeitig statt nacheinander
-  const [settings, avatarUrl, bilder] = await Promise.all([
+  const [settings, avatarUrl, bilder, admin] = await Promise.all([
     settingsRoh ? pruefeUndAktualisiereStreak(supabase, user.id, settingsRoh) : null,
     profilbildUrl(supabase, settingsRoh?.avatar_pfad),
     bilderAnsicht(supabase, settingsRoh, user.id),
+    istAdmin(),
   ]);
 
   const name = anzeigeName(settings, user);
@@ -58,7 +60,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
   return (
     <DesignRahmen theme={theme} darstellung={darstellung} bilder={bilder}>
       <Sidebar userId={user.id} name={name} email={user.email ?? ""} avatarUrl={avatarUrl} theme={theme} symbolleiste={symbolleiste} kiVerfuegbar={kiVerfuegbar} faecher={faecher ?? []} />
-      <EinstellungenKontext kiVerfuegbar={kiVerfuegbar} />
+      <EinstellungenKontext kiVerfuegbar={kiVerfuegbar} istAdmin={admin} />
       <TeamUpdateDialog />
       <SegmentMarke />
       <Suspense fallback={null}><MaterialBesuch userId={user.id} /></Suspense>

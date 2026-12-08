@@ -2429,6 +2429,18 @@ export type Database = {
         Args: { p_email: string; p_quelle: string; p_ip_hash: string; p_einwilligung: boolean }
         Returns: undefined
       }
+      ist_admin: { Args: never; Returns: boolean }
+      warteliste_uebersicht: {
+        Args: never
+        Returns: {
+          id: string
+          email: string
+          quelle: string
+          erstellt_am: string
+          freigeschaltet: boolean
+        }[]
+      }
+      warteliste_freischalten: { Args: { p_id: string }; Returns: undefined }
       ki_kontingent_buchen: {
         Args: {
           p_einheit: string
