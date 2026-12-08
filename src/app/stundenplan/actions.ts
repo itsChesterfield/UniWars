@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
-import { berlinWochentag } from "@/lib/zeit";
+import { passtZumWochentag } from "@/lib/termin-status";
 import { Constants, type Enums, type Tables, type TablesInsert } from "@/lib/supabase/types";
 
 export type StundenplanInput = {
@@ -139,25 +139,13 @@ export type TerminErgebnis = { ok: true } | { ok: false; fehler: string };
 const MAX_DATEN = 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Gültiges Kalenderdatum JJJJ-MM-TT, sonst null. Liefert 12 Uhr UTC, damit der Tag in Berlin derselbe ist. */
-function alsDatum(wert: unknown): Date | null {
-  if (typeof wert !== "string") return null;
-  const treffer = wert.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!treffer) return null;
-  const [j, m, t] = treffer.slice(1).map(Number);
-  const datum = new Date(Date.UTC(j, m - 1, t, 12));
-  if (datum.getUTCFullYear() !== j || datum.getUTCMonth() !== m - 1 || datum.getUTCDate() !== t) return null;
-  return datum;
-}
-
 /** Prüft die Liste der Daten: Format, Anzahl, Wochentag des Eintrags. Doppelte fallen weg. */
 function datenPruefen(daten: unknown, tag: Enums<"wochentag">): string[] | null {
   if (!Array.isArray(daten) || daten.length === 0 || daten.length > MAX_DATEN) return null;
   const ergebnis = new Set<string>();
   for (const wert of daten) {
-    const datum = alsDatum(wert);
-    if (!datum || berlinWochentag(datum) !== tag) return null;
-    ergebnis.add(wert as string);
+    if (typeof wert !== "string" || !passtZumWochentag(wert, tag)) return null;
+    ergebnis.add(wert);
   }
   return [...ergebnis];
 }

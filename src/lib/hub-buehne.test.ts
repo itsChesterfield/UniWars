@@ -61,6 +61,22 @@ test("woche: sieben Tage, heute markiert, Ereignisse sortiert", () => {
   assert.equal(w[3].ereignisse[0].von, 9);
 });
 
+test("woche: Einzeltag setzt den Status nur an seinem Datum", () => {
+  const w = woche(
+    {
+      stundenplan: [{ id: "s1", tag: "MI", start_zeit: "14:00:00", end_zeit: "15:30:00", fach_id: "f3", raum: "3.12", ort: "ONLINE", besonderheit: "KEINE" }],
+      ausnahmen: [{ eintrag_id: "s1", datum: "2026-11-18", ort: null, besonderheit: "AUSFALL" }],
+      deadlines: [],
+      pruefungen: [],
+      fachName: () => "Entwicklung",
+    },
+    jetzt,
+  );
+  assert.deepEqual(w[2].ereignisse[0].status, { ort: "ONLINE", besonderheit: "AUSFALL", abweichend: true });
+  const naechste = woche({ stundenplan: [{ id: "s1", tag: "MI", start_zeit: "14:00:00", end_zeit: "15:30:00", fach_id: "f3", raum: null }], ausnahmen: [{ eintrag_id: "s1", datum: "2026-11-18", ort: null, besonderheit: "AUSFALL" }], deadlines: [], pruefungen: [], fachName: () => null }, new Date("2026-11-25T10:00:00Z"));
+  assert.deepEqual(naechste[2].ereignisse[0].status, { ort: "PRAESENZ", besonderheit: "KEINE", abweichend: false });
+});
+
 test("bandLage begrenzt auf 8 bis 23 Uhr", () => {
   assert.deepEqual(bandLage(8, 9.5), { links: 0, breite: 10 });
   assert.deepEqual(bandLage(6, 8), { links: 0, breite: 0 });

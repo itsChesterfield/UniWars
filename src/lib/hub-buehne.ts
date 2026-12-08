@@ -4,6 +4,7 @@
  */
 import { berlinDatum, berlinTageZwischen, berlinUhrzeit } from "./zeit.ts";
 import { wochenTage } from "./hub-texte.ts";
+import { wirksamerStatus, type StatusAusnahme, type StatusReihe, type TerminStatus } from "./termin-status.ts";
 
 export const SZENEN = [
   { id: "heute", name: "Heute" },
@@ -180,9 +181,12 @@ export function kuerzen(text: string, max: number): string {
   return `${schnitt || t.slice(0, max)} …`;
 }
 
-type Stunde = { id: string; tag: string; start_zeit: string; end_zeit: string; fach_id: string | null; raum: string | null };
-/** `uhr` ist die echte Uhrzeit, wenn `von` für die Anzeige verschoben wurde (Frist kurz vor Mitternacht) */
-export type Ereignis = { id: string; von: number; bis: number; titel: string; ort: string; fachId: string | null; art: "stunde" | "frist" | "pruefung"; uhr?: string };
+type Stunde = { id: string; tag: string; start_zeit: string; end_zeit: string; fach_id: string | null; raum: string | null } & Pick<StatusReihe, "ort" | "besonderheit">;
+/**
+ * `uhr` ist die echte Uhrzeit, wenn `von` für die Anzeige verschoben wurde (Frist kurz vor Mitternacht).
+ * `ort` ist der Raum; `status` (Präsenz/Online, Ausfall, Gastvortrag) gibt es nur bei Stunden.
+ */
+export type Ereignis = { id: string; von: number; bis: number; titel: string; ort: string; fachId: string | null; art: "stunde" | "frist" | "pruefung"; uhr?: string; status?: TerminStatus };
 export type Wochentag = { datum: string; kurz: string; zahl: number; heute: boolean; ereignisse: Ereignis[] };
 
 const TAG_KUERZEL = ["MO", "DI", "MI", "DO", "FR", "SA", "SO"];
@@ -194,7 +198,15 @@ const stundeVon = (hhmm: string) => {
 
 /** Die laufende Woche mit Stundenplan, Fristen und Prüfungen je Tag (Stunden als Kommazahl, Berlin) */
 export function woche(
-  d: { stundenplan: Stunde[]; deadlines: Deadline[]; pruefungen: Pruefung[]; todos?: { id: string; titel: string }[]; fachName: (id: string | null) => string | null },
+  d: {
+    stundenplan: Stunde[];
+    deadlines: Deadline[];
+    pruefungen: Pruefung[];
+    todos?: { id: string; titel: string }[];
+    /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
+    ausnahmen?: readonly StatusAusnahme[];
+    fachName: (id: string | null) => string | null;
+  },
   jetzt: Date,
 ): Wochentag[] {
   const heute = berlinDatum(jetzt);
@@ -202,7 +214,16 @@ export function woche(
     const ereignisse: Ereignis[] = [
       ...d.stundenplan
         .filter((s) => s.tag === TAG_KUERZEL[i])
-        .map((s) => ({ id: s.id, von: stundeVon(s.start_zeit), bis: stundeVon(s.end_zeit), titel: d.fachName(s.fach_id) ?? "Veranstaltung", ort: s.raum ?? "", fachId: s.fach_id, art: "stunde" as const })),
+        .map((s) => ({
+          id: s.id,
+          von: stundeVon(s.start_zeit),
+          bis: stundeVon(s.end_zeit),
+          titel: d.fachName(s.fach_id) ?? "Veranstaltung",
+          ort: s.raum ?? "",
+          fachId: s.fach_id,
+          art: "stunde" as const,
+          status: wirksamerStatus(s, d.ausnahmen ?? [], datum),
+        })),
       ...d.pruefungen
         .filter((p) => berlinDatum(new Date(p.datum)) === datum)
         .map((p) => {
