@@ -25,6 +25,7 @@ import { Icon } from "@/components/nav-icon";
 import { rueckfrage } from "@/components/rueckfrage";
 import { wirksamerStatus, type StatusAusnahme } from "@/lib/termin-status";
 import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
+import { terminStatusOeffnen } from "@/components/termin-status-dialog";
 
 type Eintrag = Tables<"stundenplan_eintrag">;
 type Deadline = Tables<"deadline">;
@@ -475,6 +476,7 @@ export function StundenplanManager({
                 router.push(`/notizen?id=${notiz.id}`);
               } catch { setMitschriftFehler("Die Mitschrift konnte nicht geöffnet werden."); }
             })}>Mitschrift öffnen</button>
+            <button type="button" className="knopf leise klein" onClick={() => terminStatusOeffnen({ eintragId: ausgewaehlterTermin.id, datum: vorlesung.datum })}>Status ändern</button>
             <button type="button" className="knopf leise klein" onClick={() => { setTermin(null); openEditForm(ausgewaehlterTermin); }}>Termin bearbeiten</button>
           </div>
         </MaterialDialog>

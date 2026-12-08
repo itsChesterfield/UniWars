@@ -10,6 +10,7 @@ import type { FachOption } from "@/lib/fach-option";
 import type { Tables } from "@/lib/supabase/types";
 import type { StatusAusnahme } from "@/lib/termin-status";
 import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
+import { terminStatusOeffnen } from "@/components/termin-status-dialog";
 
 const ART: Record<Ereignis["art"], string> = { stunde: "Veranstaltung", frist: "Frist", pruefung: "Prüfung" };
 const STUNDEN = [8, 10, 12, 14, 16, 18, 20];
@@ -138,10 +139,15 @@ export function TermineZeitband({
               <dd>{dazu(wahl, fach(wahl.fachId)?.name ?? null)}</dd>
             </dl>
             {wahl.art === "stunde" ? (
-              <Link className="knopf neben" href="/transkription">
-                <Icon name="mikrofon" groesse={16} />
-                Mitschrift starten
-              </Link>
+              <div className="tz-panel-knoepfe">
+                <Link className="knopf neben" href="/transkription">
+                  <Icon name="mikrofon" groesse={16} />
+                  Mitschrift starten
+                </Link>
+                <button type="button" className="knopf leise" onClick={() => terminStatusOeffnen({ eintragId: wahl.id, datum: wahl.datum })}>
+                  Status ändern
+                </button>
+              </div>
             ) : (
               <button type="button" className="knopf neben" onClick={() => oeffne(wahl.art === "frist" ? "deadline" : "pruefung", wahl.id)}>
                 <Icon name="pfeil-rechts" groesse={16} />
