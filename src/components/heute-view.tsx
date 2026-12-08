@@ -12,6 +12,8 @@ import { Zustand } from "@/components/zustand";
 import { ErfassenKnopf } from "@/components/erfassen-knopf";
 import { berlinDatum, berlinUhrzeit } from "@/lib/zeit";
 import { oberaufgabe } from "@/lib/hub-buehne";
+import { wirksamerStatus, type StatusAusnahme, type TerminStatus } from "@/lib/termin-status";
+import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 
 type Deadline = Tables<"deadline">;
 type Todo = Tables<"todo">;
@@ -37,6 +39,8 @@ type TimelineEintrag = {
   erledigt: boolean;
   onToggle: (() => void) | null;
   ziel: { zielTyp: "deadline" | "todo"; zielId: string } | null;
+  /** Nur bei Unterricht: Ort und Besonderheit an diesem Tag (FEA-130) */
+  status?: TerminStatus;
 };
 
 export function HeuteView({
@@ -45,12 +49,15 @@ export function HeuteView({
   todos,
   pruefungen = [],
   faecher,
+  ausnahmen = [],
 }: {
   stundenplanEintraege: Eintrag[];
   deadlines: Deadline[];
   todos: Todo[];
   pruefungen?: { id: string; titel: string }[];
   faecher: FachOption[];
+  /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
+  ausnahmen?: StatusAusnahme[];
 }) {
   const heutigerTag = JS_TAG_ZU_WOCHENTAG[new Date().getDay()];
   const heute = berlinDatum(new Date());
@@ -95,6 +102,7 @@ export function HeuteView({
       erledigt: false,
       onToggle: null,
       ziel: null,
+      status: wirksamerStatus(e, ausnahmen, heute),
     }));
 
   const deadlinesHeute: TimelineEintrag[] = deadlines
@@ -170,7 +178,8 @@ export function HeuteView({
                   </button>
                 ) : (
                   <span className="entry-title heute-titel">
-                    {item.titel}
+                    <span className={istAusfall(item.status) ? "termin-ausfall" : undefined}>{item.titel}</span>
+                    <TerminStatusMarken status={item.status} />
                   </span>
                 )}
                 <span className={`heute-typ ${dringend ? "dringend" : ""}`}>{item.typ}</span>

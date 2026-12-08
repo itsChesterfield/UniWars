@@ -42,6 +42,7 @@ export default async function EinrichtungSeite() {
         faecher={faecher ?? []}
         termine={termine ?? 0}
         kalenderVerbunden={Boolean(kalender)}
+        standardOrt={settings?.standard_ort ?? "PRAESENZ"}
       />
     </DesignRahmen>
   );

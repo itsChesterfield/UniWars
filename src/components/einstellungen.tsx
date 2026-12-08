@@ -21,6 +21,8 @@ import { KiVerlaufLoeschen } from "@/components/assistent/ki-verlauf-loeschen";
 import { KiKontingentAnzeige } from "@/components/ki/ki-kontingent-anzeige";
 import { ProfilAvatar } from "@/components/profil-avatar";
 import { fehlerMelden, track } from "@/lib/analytics";
+import { StandardOrtWahl } from "@/components/ort-wahl";
+import type { Ort } from "@/lib/termin-status";
 
 /** Bild im Browser quadratisch zuschneiden (Mitte) und auf 512 px verkleinern. */
 async function profilbildVorbereiten(datei: File): Promise<string> {
@@ -68,6 +70,7 @@ export function Einstellungen({
   kiVerfuegbar,
   kiProfil,
   hochschule,
+  standardOrt = "PRAESENZ",
 }: {
   name: string;
   email: string;
@@ -80,6 +83,8 @@ export function Einstellungen({
   kiProfil: Lernprofil;
   /** Abschnitt „Hochschule“ (Suche + Uni-Mail), von der Seite vorbereitet */
   hochschule?: ReactNode;
+  /** Standard-Ort für neue Stundenplan-Einträge und den Foto-Import (FEA-130) */
+  standardOrt?: Ort;
 }) {
   const router = useRouter();
   const [laeuft, startTransition] = useTransition();
@@ -196,6 +201,10 @@ export function Einstellungen({
           {hochschule}
         </Abschnitt>
       )}
+
+      <Abschnitt titel="Stundenplan" untertitel="Gilt für neue Einträge und den Foto-Import.">
+        <StandardOrtWahl start={standardOrt} legende="Vorlesungen finden meistens statt in" quelle="einstellungen" />
+      </Abschnitt>
 
       <Abschnitt titel="Konto" untertitel="E-Mail-Adresse und Passwort für die Anmeldung.">
         <form

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { pruefeUndAktualisiereStreak } from "@/lib/streak";
 import { Sidebar } from "@/components/sidebar";
 import { QuickAdd } from "@/components/quick-add";
+import { TerminStatusDialog } from "@/components/termin-status-dialog";
 import { anzeigeName } from "@/lib/anzeige-name";
 import { profilbildUrl } from "@/lib/profilbild";
 import { GeteilteAnsicht } from "@/components/geteilte-ansicht";
@@ -34,6 +35,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     { data: pruefungen },
     { data: benachrichtigungen },
     { data: einladungen },
+    { data: vorlesungen },
   ] = await Promise.all([
     supabase.from("settings").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.from("fach").select("id, name, farbe").eq("aktiv", true).order("erstellt_am", { ascending: true }),
@@ -42,6 +44,8 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     // Glocke in der Kopfleiste (Design B3): in allen Bereichen, nicht nur im Zentralen Hub
     supabase.from("benachrichtigung").select("*").order("erstellt_am", { ascending: false }).limit(20),
     supabase.from("einladung").select("*").eq("an_user_id", user.id).eq("status", "OFFEN").order("erstellt_am", { ascending: false }),
+    // Befehlspalette: „<Fach>: Vorlesung verwalten“ nur für Fächer mit Stundenplan-Einträgen (FEA-130)
+    supabase.from("stundenplan_eintrag").select("fach_id").eq("user_id", user.id),
   ]);
   // Streak und Profilbild-Link gleichzeitig statt nacheinander
   const [settings, avatarUrl, bilder, admin] = await Promise.all([
@@ -59,7 +63,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
 
   return (
     <DesignRahmen theme={theme} darstellung={darstellung} bilder={bilder}>
-      <Sidebar userId={user.id} name={name} email={user.email ?? ""} avatarUrl={avatarUrl} theme={theme} symbolleiste={symbolleiste} kiVerfuegbar={kiVerfuegbar} faecher={faecher ?? []} />
+      <Sidebar userId={user.id} name={name} email={user.email ?? ""} avatarUrl={avatarUrl} theme={theme} symbolleiste={symbolleiste} kiVerfuegbar={kiVerfuegbar} faecher={faecher ?? []} faecherMitVorlesung={[...new Set((vorlesungen ?? []).map((v) => v.fach_id))]} />
       <EinstellungenKontext kiVerfuegbar={kiVerfuegbar} istAdmin={admin} />
       <TeamUpdateDialog />
       <SegmentMarke />
@@ -80,6 +84,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
       </div>
       <FokusraumPraesenz name={name} faecher={faecher ?? []} />
       <QuickAdd faecher={faecher ?? []} todos={todos ?? []} pruefungen={pruefungen ?? []} ohneKnopf />
+      <TerminStatusDialog />
     </DesignRahmen>
   );
 }

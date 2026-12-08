@@ -24,6 +24,7 @@ import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
 import { bewegungReduziert, darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import { berlinDatum, berlinTageZwischen } from "@/lib/zeit";
+import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 
 const SPAETER_SCHLUESSEL = "universe-ergebnis-spaeter";
 
@@ -102,7 +103,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const todos = useMemo(() => d.todos.map((t) => (geplant[t.id] ? { ...t, faellig_am: geplant[t.id].neu } : t)), [d.todos, geplant]);
 
   const kartenJeFach = useMemo(() => d.karten.stapel.map((s) => ({ fachId: s.fachId, anzahl: s.anzahl })), [d.karten]);
-  const tage = woche({ stundenplan: d.stundenplan, deadlines: d.deadlines, pruefungen: d.pruefungen, todos, fachName }, jetzt);
+  const tage = woche({ stundenplan: d.stundenplan, ausnahmen: d.ausnahmen, deadlines: d.deadlines, pruefungen: d.pruefungen, todos, fachName }, jetzt);
   const heute = tage.find((t) => t.heute);
   const tag = heute ?? tage[0];
 
@@ -129,6 +130,8 @@ export function HubTisch({ d }: { d: TischDaten }) {
   // Dein Tag: ab eine Stunde vor jetzt, nur volle Stunden (Entwurf 6.12.)
   const fenster = planFenster(tag.heute ? jetzt : null);
   const tagEreignisse = tag.heute ? [...tag.ereignisse, ...eingeplanteAufgaben(todos, jetzt)].sort((a, b) => a.von - b.von) : tag.ereignisse;
+  // Status je Unterrichtsblock (FEA-130): Ausfall, Online, Gastvortrag
+  const statusJe = new Map(tag.ereignisse.filter((e) => e.status).map((e) => [e.id, e.status]));
   const plan = tagesplan(tagEreignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null, false, fenster);
   const stunde = tag.heute ? jetztStunde(jetzt) : null;
   const linie = stunde !== null && stunde >= fenster.von && stunde <= fenster.bis ? stunde : null;
@@ -447,8 +450,16 @@ export function HubTisch({ d }: { d: TischDaten }) {
                 ) : null}
               </p>
             ) : (
-              <div key={b.id} data-block={b.id} className={`tisch-block ${b.art}${b.vorbei ? " vorbei" : ""}`} style={stil}>
-                <span className="tisch-block-titel">{b.titel}</span>
+              <div
+                key={b.id}
+                data-block={b.id}
+                className={`tisch-block ${b.art}${b.vorbei ? " vorbei" : ""}${istAusfall(statusJe.get(b.id)) ? " ausfall" : ""}`}
+                style={istAusfall(statusJe.get(b.id)) ? ({ ...stil, "--c": "var(--text-3)" } as CSSProperties) : stil}
+              >
+                <span className="tisch-block-titel">
+                  <span className={istAusfall(statusJe.get(b.id)) ? "termin-ausfall" : undefined}>{b.titel}</span>
+                  <TerminStatusMarken status={statusJe.get(b.id)} />
+                </span>
                 {b.unter ? <span className="tisch-meta">{b.unter}</span> : null}
               </div>
             );

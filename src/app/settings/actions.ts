@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import type { Enums, Json } from "@/lib/supabase/types";
+import { Constants, type Enums, type Json } from "@/lib/supabase/types";
 import { darstellungLesen, istTheme, symbolleisteLesen } from "@/lib/personalisierung";
 
 export async function setTheme(theme: Enums<"theme">): Promise<{ ok: boolean }> {
@@ -17,6 +17,21 @@ export async function setTheme(theme: Enums<"theme">): Promise<{ ok: boolean }> 
   const { error } = await supabase.from("settings").update({ theme }).eq("user_id", user.id);
   if (error) return { ok: false };
   // Auch die Hubs nutzen das Theme -> ganzes Layout neu rendern.
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** FEA-130: Standard-Ort (Präsenz oder Online) für neue Stundenplan-Einträge und den Foto-Import. */
+export async function standardOrtSetzen(ort: Enums<"veranstaltung_ort">): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  if (!(Constants.public.Enums.veranstaltung_ort as readonly unknown[]).includes(ort)) return { ok: false };
+
+  const { error } = await supabase.from("settings").update({ standard_ort: ort }).eq("user_id", user.id);
+  if (error) return { ok: false };
   revalidatePath("/", "layout");
   return { ok: true };
 }
