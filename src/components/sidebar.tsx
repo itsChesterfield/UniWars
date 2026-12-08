@@ -151,6 +151,7 @@ export function Sidebar({
   symbolleiste,
   kiVerfuegbar = false,
   faecher = [],
+  faecherMitVorlesung = [],
 }: {
   userId: string;
   /** Anzeigename (Nutzername) */
@@ -164,6 +165,8 @@ export function Sidebar({
   kiVerfuegbar?: boolean;
   /** Eingabe für alles erkennt Fächer (Aufgabe 17, Schritt 5b) */
   faecher?: PaletteFach[];
+  /** IDs der Fächer mit Stundenplan-Einträgen (FEA-130, „Vorlesung verwalten“ in der Befehlspalette) */
+  faecherMitVorlesung?: string[];
 }) {
   const pfad = usePathname();
   const [zuNachKlick, setZuNachKlick] = useState(false);
@@ -304,7 +307,7 @@ export function Sidebar({
           <AssistentStarter />
         </Suspense>
       )}
-      <Befehlspalette userId={userId} kiVerfuegbar={kiVerfuegbar} theme={theme} faecher={faecher} />
+      <Befehlspalette userId={userId} kiVerfuegbar={kiVerfuegbar} theme={theme} faecher={faecher} faecherMitVorlesung={faecherMitVorlesung} />
       <InaktivitaetsWaechter />
       <Rueckfrage />
       <Meldung />

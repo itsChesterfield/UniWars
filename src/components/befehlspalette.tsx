@@ -16,6 +16,7 @@ import { createTodo } from "@/app/todo/actions";
 import { Icon } from "@/components/nav-icon";
 import type { IconName } from "@/lib/icons";
 import { SCHNELL_ERFASSEN, type QuickAddModus } from "@/components/quick-add";
+import { terminStatusOeffnen } from "@/components/termin-status-dialog";
 import { absichtErkennen, bewertung, ERSTELLEN, type ErstellArt, type SuchTreffer } from "@/lib/befehle";
 import { BEREICHE } from "@/lib/dashboard-bereiche";
 import { WEITERE_HUBS } from "@/lib/hubs/navigation";
@@ -80,6 +81,9 @@ const SEITEN_ICONS: Record<string, IconName> = {
   Chat: "chat",
 };
 
+/** FEA-130: Status von Unterrichtsblöcken (Präsenz, Online, Ausfall, Gastvortrag) */
+const VORLESUNG_WOERTER = "stundenplan vorlesung status ausfall online präsenz gastvortrag";
+
 const SCHNELL: ErstellArt[] = ["abgabe", "pruefung", "todo", "notiz", "stapel", "quiz"];
 
 /**
@@ -91,11 +95,14 @@ export function Befehlspalette({
   kiVerfuegbar,
   theme = "HELL",
   faecher = [],
+  faecherMitVorlesung = [],
 }: {
   userId: string;
   kiVerfuegbar: boolean;
   theme?: Theme;
   faecher?: PaletteFach[];
+  /** IDs der Fächer mit Stundenplan-Einträgen */
+  faecherMitVorlesung?: string[];
 }) {
   const router = useRouter();
   const design = usePersoenlich("theme", theme);
@@ -358,10 +365,24 @@ export function Befehlspalette({
       })),
     ];
 
+    const vorlesungEintrag = (fach?: PaletteFach): Eintrag => ({
+      schluessel: `vorlesung-${fach?.id ?? "alle"}`,
+      gruppe: "Öffnen",
+      icon: "termine",
+      titel: fach ? `${fach.name}: Vorlesung verwalten` : "Vorlesung verwalten",
+      info: "Status",
+      ausfuehren: () => {
+        schliessen();
+        track("befehle_vorlesung_verwalten", { mit_fach: Boolean(fach) });
+        terminStatusOeffnen(fach ? { fachId: fach.id } : {});
+      },
+    });
+
     if (!suche) {
       for (const t of zuletzt) liste.push(trefferEintrag(t, "Zuletzt"));
       for (const a of SCHNELL) liste.push(erstellEintrag(a, ""));
       for (const s of SEITEN) liste.push(seitenEintrag(s));
+      liste.push(vorlesungEintrag());
       liste.push(...einstellen);
       return liste;
     }
@@ -391,6 +412,10 @@ export function Befehlspalette({
     if (besteSeite >= 80) for (const x of seiten) liste.push(seitenEintrag(x.s));
     for (const x of objekte) liste.push(trefferEintrag(x.t, "Gefunden"));
     if (besteSeite < 80) for (const x of seiten) liste.push(seitenEintrag(x.s));
+    // Vorlesung verwalten: allgemein über die Suchwörter, je Fach über den Namen (nur Fächer mit Stundenplan)
+    const vorlesungFaecher = faecher.filter((f) => faecherMitVorlesung.includes(f.id) && bewertung(f.name, suche) >= 60).slice(0, 3);
+    for (const f of vorlesungFaecher) liste.push(vorlesungEintrag(f));
+    if (Math.max(bewertung("Vorlesung verwalten", suche), bewertung(VORLESUNG_WOERTER, suche) * 0.6) >= 35) liste.push(vorlesungEintrag());
     liste.push(...einstellen.filter((e) => Math.max(bewertung(e.titel, suche), bewertung(e.woerter, suche) * 0.6) >= 35));
     for (const t of fundstellen) liste.push(trefferEintrag(t, "In PDFs"));
 
@@ -421,7 +446,7 @@ export function Befehlspalette({
       });
     }
     return liste;
-  }, [q, gefunden, zuletzt, kiVerfuegbar, erstellen, gehe, merken, schliessen, design, erkannt]);
+  }, [q, gefunden, zuletzt, kiVerfuegbar, erstellen, gehe, merken, schliessen, design, erkannt, faecher, faecherMitVorlesung]);
 
   // Mit „Erkannt“ ist der Knopf zum Anlegen die erste Wahl (Index 0), die Liste rückt um eins
   const versatz = erkannt ? 1 : 0;
