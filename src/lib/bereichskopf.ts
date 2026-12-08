@@ -61,13 +61,14 @@ export function kopfNoten(schnitt: number | null, anzahl: number): Kopf {
   };
 }
 
-export function kopfFortschritt(streak: number, minutenWoche: number): Kopf {
+/** Ohne Serie (Entscheidung 6.12.: keine Serien, Verlustangst): nur die Lernzeit der Woche */
+export function kopfFortschritt(minutenWoche: number): Kopf {
   const h = Math.floor(minutenWoche / 60);
   const m = minutenWoche % 60;
   const zeit = h ? `${h} h ${m} min` : `${m} min`;
   return {
-    zahl: streak,
-    einheit: streak === 1 ? "Tag in Folge" : "Tage in Folge",
+    zahl: null,
+    einheit: "",
     lage: minutenWoche > 0 ? { text: `Diese Woche ${zeit} gelernt.`, betont: woerter(zeit) } : { text: "Diese Woche noch keine Lernzeit.", betont: [] },
   };
 }

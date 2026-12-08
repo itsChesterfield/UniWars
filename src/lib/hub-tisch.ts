@@ -388,11 +388,11 @@ export function mitDosis(spalten: Pruefungsspalte[], sitzt: Map<string, { sitzt:
 
 export type VierzehnTag = { datum: string; kurz: string; wochenende: boolean; eintraege: { id: string; titel: string; fachId: string | null; zeit: string; pruefung: boolean }[] };
 
-/** Nächste 14 Tage ab morgen: Fristen und Prüfungen je Tag, dazu die Überschrift „4 Fristen und eine Klausur“ */
-export function vierzehnTage(d: { deadlines: Frist[]; pruefungen: Pruefung[] }, jetzt: Date): { tage: VierzehnTag[]; satz: string } {
+/** Nächste Tage ab morgen (im Hub 10, Aufgabe 19): Fristen und Prüfungen je Tag, dazu die Überschrift „4 Fristen und eine Klausur“ */
+export function vierzehnTage(d: { deadlines: Frist[]; pruefungen: Pruefung[] }, jetzt: Date, anzahl = 10): { tage: VierzehnTag[]; satz: string } {
   const heute = berlinDatum(jetzt);
   const tage: VierzehnTag[] = [];
-  for (let i = 1; i <= 14; i++) {
+  for (let i = 1; i <= anzahl; i++) {
     const t = new Date(jetzt.getTime() + i * 86_400_000);
     const wt = new Intl.DateTimeFormat("de-DE", { ...mitTz, weekday: "short" }).format(t).replace(".", "");
     tage.push({ datum: berlinDatum(t), kurz: `${wt} ${Number(berlinDatum(t).slice(8))}.`, wochenende: wt === "Sa" || wt === "So", eintraege: [] });

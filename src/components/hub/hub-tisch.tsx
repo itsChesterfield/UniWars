@@ -157,9 +157,6 @@ export function HubTisch({ d }: { d: TischDaten }) {
     return () => window.removeEventListener("keydown", esc);
   }, [bearbeiten]);
   const r = { bearbeiten, wahl, setzen: hubSetzen, merken };
-  // Zuletzt steht rechts neben dem Lernstand, wenn beide sichtbar sind und es direkt darauf folgt; sonst über die ganze Breite
-  const nebeneinander =
-    !bearbeiten && d.dateien.length > 0 && !wahl.aus.includes("zuletzt") && !wahl.aus.includes("lernstand") && wahl.reihe.indexOf("zuletzt") === wahl.reihe.indexOf("lernstand") + 1;
 
   const [speiseplan, setSpeiseplan] = useState(false);
   const naechsteFrist = d.deadlines
@@ -433,7 +430,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
         <div className="tisch-plan" style={{ "--stunden": fenster.bis - fenster.von } as CSSProperties}>
           {Array.from({ length: fenster.bis - fenster.von + 1 }, (_, i) => fenster.von + i).map((h) => (
             <span key={h} className="tisch-uhr" style={{ "--h": h - fenster.von } as CSSProperties}>
-              {h}:00
+              {h % 24}:00
             </span>
           ))}
           {plan.map((b) => {
@@ -502,13 +499,13 @@ export function HubTisch({ d }: { d: TischDaten }) {
       </Rahmen>
       </div>
 
-      {/* 14 Tage, Lernstand, Zuletzt in der gewählten Reihenfolge (CSS order im gemeinsamen Raster) */}
+      {/* 10 Tage und Lernstand links in der gewählten Reihenfolge, Zuletzt rechts unter Dein Tag (Aufgabe 19) */}
       <div className="tisch-unten">
-      <Rahmen id="tage" platz="breit" ordnung={wahl.reihe.indexOf("tage")} {...r}>
+      <Rahmen id="tage" platz="links" ordnung={wahl.reihe.indexOf("tage")} {...r}>
       <section className="tisch-tage" aria-labelledby="tisch-tage-titel">
         <div className="tisch-abschnitt-kopf links">
           <h2 id="tisch-tage-titel" className="tisch-abschnitt">
-            Nächste 14 Tage
+            Nächste 10 Tage
           </h2>
           <p className="tisch-meta">{vierzehn.satz}</p>
         </div>
@@ -533,7 +530,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
       </section>
       </Rahmen>
 
-      <Rahmen id="lernstand" platz={nebeneinander ? "links" : "breit"} ordnung={wahl.reihe.indexOf("lernstand")} {...r}>
+      <Rahmen id="lernstand" platz="links" ordnung={wahl.reihe.indexOf("lernstand")} {...r}>
         <section className="tisch-lernstand" aria-labelledby="tisch-lernstand-titel">
           <h2 id="tisch-lernstand-titel" className="tisch-abschnitt">
             Lernstand je Prüfung
@@ -634,11 +631,11 @@ export function HubTisch({ d }: { d: TischDaten }) {
             </p>
           ) : null}
           {klausurVorschlag && cluster ? (
-            <p className="tisch-klausur">
-              Ab jetzt kann der Hub in die Klausurphase wechseln.{" "}
-              <button type="button" className="knopf leise klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { bis: cluster.bis } })}>
+            <p className="tisch-klausur tisch-ergebnis">
+              <span>Ab jetzt kann der Hub in die Klausurphase wechseln.</span>
+              <button type="button" className="knopf neben klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { bis: cluster.bis } })}>
                 Klausurphase starten
-              </button>{" "}
+              </button>
               <button type="button" className="knopf leise klein" onClick={() => darstellungWaehlen({ ...darstellung, klausurphase: { abgelehnt: cluster.erste.id } })}>
                 Nicht jetzt
               </button>
@@ -647,7 +644,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
         </section>
       </Rahmen>
 
-      <Rahmen id="zuletzt" platz={nebeneinander ? "rechts" : "breit"} ordnung={wahl.reihe.indexOf("zuletzt")} {...r}>
+      <Rahmen id="zuletzt" platz="rechts" ordnung={wahl.reihe.indexOf("zuletzt")} {...r}>
         {d.dateien.length ? (
           <section className="tisch-zuletzt" aria-labelledby="tisch-zuletzt-titel">
             <h2 id="tisch-zuletzt-titel" className="tisch-abschnitt">

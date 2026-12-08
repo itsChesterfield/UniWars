@@ -101,9 +101,9 @@ function DesignSchalter({ theme }: { theme: Theme }) {
 }
 
 /**
- * Design B3: Kopfleiste über der Arbeitsfläche (DESIGN.md Abschnitt 4).
- * Links der Ort (im Hub das Datum mit KW und Uhrzeit), rechts die Eingabe für alles mit Strg K, Fokus-Timer,
- * Idee, Benachrichtigungen. Offline steht als Satz da. Keine Lernserie, kein Zahlen-Badge (Aufgabe 17).
+ * Design B3: Kopfleiste über der Arbeitsfläche (DESIGN.md Abschnitt 4), auf allen Seiten gleich (Aufgabe 19):
+ * links der Ort, in der Mitte die Eingabe für alles auf der Achse der Notch, rechts Fokus-Timer, Idee,
+ * Benachrichtigungen und das Datum. Offline steht als Satz da. Keine Lernserie, kein Zahlen-Badge (Aufgabe 17).
  * Am Handy kommen UniVerse Studio und das Profil dazu, weil die Symbolleiste dort fehlt.
  */
 export function Kopfleiste({
@@ -129,13 +129,10 @@ export function Kopfleiste({
   const { hub, unterseite } = hubAusPfad(pfad);
   const titel = hub?.name ?? (pfad.startsWith("/einstellungen") ? "Einstellungen" : "UniVerse");
   // Im Hub steht der Ort schon als Satz in der Überschrift; die Kopfzeile zeigt dort die Zeit (Entwurf 6.12.)
-  const imHub = pfad === "/";
 
   return (
     <header className="kopfleiste">
-      {imHub ? (
-        <Heute />
-      ) : (
+      <div className="kopf-links">
       <div className="pfad">
         {hub && <NavIcon path={hub.icon} groesse={16} />}
         {unterseite ? (
@@ -152,7 +149,6 @@ export function Kopfleiste({
           <span>{titel}</span>
         )}
       </div>
-      )}
       {!online && (
         <p className="offline-satz" role="status">
           Offline. Speichern geht erst wieder mit Verbindung.
@@ -160,6 +156,7 @@ export function Kopfleiste({
       )}
 
       <Suspense fallback={null}><FaecherImHub /></Suspense>
+      </div>
       {/* Eingabe für alles: öffnet die Palette, die Art, Fach, Datum, Zeit und Ort ohne KI erkennt (Aufgabe 17, Schritt 5) */}
       <button
         type="button"
@@ -176,13 +173,14 @@ export function Kopfleiste({
         </span>
       </button>
 
+      <div className="kopf-rechts">
       <div className="status">
         <FokusStatus />
         {designSchalter && <DesignSchalter theme={theme} />}
         {/* Idee-Flagge in der Kopfleiste statt schwebend unten rechts: dort lag sie auf Knöpfen (Testbefund 1.12.) */}
         <IdeaFlagAuto />
         <NotificationBell initial={benachrichtigungen} initialEinladungen={einladungen} />
-        {!imHub && <Heute />}
+        <Heute />
       </div>
 
       {kiVerfuegbar && (
@@ -194,6 +192,7 @@ export function Kopfleiste({
       <Link href="/einstellungen" className="nur-mobil kopf-profil" aria-label={avatarName(name, avatarUrl, `Profil und Einstellungen, ${name}`)}>
         <ProfilAvatar name={name} url={avatarUrl} groesse={28} />
       </Link>
+      </div>
       <span className="ladespur" aria-hidden>
         <i />
       </span>

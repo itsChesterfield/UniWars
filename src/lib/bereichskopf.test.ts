@@ -35,11 +35,11 @@ test("Noten: Schnitt mit Komma, ohne Schnitt die Anzahl", () => {
   assert.equal(kopfNoten(null, 0).einheit, "Noten eingetragen");
 });
 
-test("Fortschritt: Serie und Lernzeit der Woche", () => {
-  const k = kopfFortschritt(3, 95);
-  assert.equal(k.zahl, 3);
+test("Fortschritt: nur die Lernzeit der Woche, keine Serie", () => {
+  const k = kopfFortschritt(95);
+  assert.equal(k.zahl, null);
   assert.equal(k.lage?.text, "Diese Woche 1 h 35 min gelernt.");
-  assert.equal(kopfFortschritt(1, 0).einheit, "Tag in Folge");
+  assert.equal(kopfFortschritt(0).lage?.text, "Diese Woche noch keine Lernzeit.");
 });
 
 test("Liste: keine Anzahl, zuletzt Bearbeitetes als Link, ohne Titel mit Ersatz", () => {

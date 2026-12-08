@@ -45,20 +45,18 @@ export function NaechsterTermin({
   const { wert, einheit, ueberfaellig } = restzeitGross(naechster.zeitpunkt);
   const dringend = restMillisekunden(naechster.zeitpunkt) < 48 * 60 * 60 * 1000;
 
+  // Ein leiser Satz statt Kachel mit großer Zahl (Aufgabe 19, KI-Marker „rote Riesenzahl“): Rot nur für die Restzeit
   return (
-    <div className={`naechster-termin ${dringend ? "naechster-termin-dringend" : ""}`}>
-      <div className="naechster-termin-countdown">
-        <span className="wert">{wert}</span>
-        <span className="einheit">{ueberfaellig ? `${einheit} überfällig` : einheit}</span>
-      </div>
-      <div className="naechster-termin-text">
-        <p className="naechster-termin-art">
-          Nächste {naechster.typ}
-          {fach && <> in {fach.name}</>}
-        </p>
-        <p className="naechster-termin-titel">{naechster.titel}</p>
-        <p className="naechster-termin-zeit">{absolutesDatum(naechster.zeitpunkt)}</p>
-      </div>
-    </div>
+    <p className="naechster-termin">
+      <span className="naechster-termin-art">
+        Nächste {naechster.typ === "Deadline" ? "Frist" : "Prüfung"}
+        {fach && <> in {fach.name}</>}:{" "}
+      </span>
+      <span className="naechster-termin-titel">{naechster.titel}</span>, {absolutesDatum(naechster.zeitpunkt)},{" "}
+      <span className={`naechster-termin-rest${dringend ? " dringend" : ""}`}>
+        {ueberfaellig ? `${wert} ${einheit} überfällig` : `noch ${wert} ${einheit}`}
+      </span>
+      .
+    </p>
   );
 }

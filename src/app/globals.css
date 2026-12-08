@@ -5,6 +5,8 @@
    zeigen unten auf die neuen, bis die Bereiche einzeln umgestellt sind.
    ========================================================================== */
 :root {
+  /* gemeinsame Breite der Mittelachse: Notch des Hubs und Eingabe für alles (Aufgabe 19) */
+  --achse-breite: 504px;
   /* Whiteboard-Papier: in beiden Designs hell (Entscheidung Didi), deshalb ohne Design-Umschaltung */
   --papier: #fffdf8;
   --papier-text: #2a2318;
@@ -494,7 +496,7 @@ textarea {
   /* clip statt hidden: schneidet genauso ab, macht aber keinen Scroll-Container –
      sonst bleiben "sticky"-Leisten (z. B. im Notiz-Editor) beim Scrollen nicht stehen */
   overflow-x: clip;
-  padding: 28px 34px 40px;
+  padding: 28px var(--space-8) 40px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -1109,71 +1111,22 @@ html[data-bewegung="reduziert"] .ag-liste li {
   margin-bottom: var(--space-3);
 }
 
-/* --- Nächster Termin (Termine): getönte Fläche, große Restzeit in Mono --- */
+/* --- Nächster Termin (Termine): ein leiser Satz, keine Kachel, keine große Zahl (Aufgabe 19) --- */
 
 .naechster-termin {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-s);
-  background: color-mix(in srgb, var(--akzent) 9%, transparent);
-  margin-bottom: var(--space-5);
-}
-
-.naechster-termin-dringend {
-  background: color-mix(in srgb, var(--color-error) 11%, transparent);
-}
-
-.naechster-termin-countdown {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  flex-shrink: 0;
-  min-width: 64px;
-  color: var(--akzent-text);
-}
-
-.naechster-termin-dringend .naechster-termin-countdown {
-  color: var(--fehler-text);
-}
-
-.naechster-termin-countdown .wert {
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  line-height: 1;
-}
-
-.naechster-termin-countdown .einheit {
-  font-size: var(--text-xs);
-}
-
-.naechster-termin-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.naechster-termin-text p {
-  margin: 0;
-}
-
-.naechster-termin-art {
-  font-size: var(--text-xs);
+  margin: 0 0 var(--space-5);
+  font-size: var(--text-md);
   color: var(--text-2);
   overflow-wrap: anywhere;
 }
 
 .naechster-termin-titel {
-  margin-top: var(--space-half);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 500;
 }
 
-.naechster-termin-zeit {
-  font-size: var(--text-xs);
-  color: var(--text-2);
+.naechster-termin-rest.dringend {
+  color: var(--fehler-text);
 }
 
 .naechster-termin-leer {
@@ -1994,7 +1947,6 @@ html[data-bewegung="reduziert"] .wb-saeule i {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--linie);
 }
 
 .na-liste li {
@@ -2003,7 +1955,6 @@ html[data-bewegung="reduziert"] .wb-saeule i {
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--linie);
 }
 
 .na-name {
@@ -2253,7 +2204,8 @@ html[data-bewegung="reduziert"] .na-skala-lauf {
 
 .tz-termin-zeit {
   font-size: var(--text-xs);
-  color: var(--text-2);
+  /* auf getönten Terminen reicht Text 2 nicht für 4,5:1 (Rundgang) */
+  color: var(--text);
 }
 
 .tz-jetzt {
@@ -2310,8 +2262,6 @@ html[data-bewegung="reduziert"] .na-skala-lauf {
   width: 100%;
   margin: var(--space-3) 0;
   padding: var(--space-3) 0;
-  border-top: 1px solid var(--linie);
-  border-bottom: 1px solid var(--linie);
 }
 
 .tz-panel-dazu dt {
@@ -2598,7 +2548,6 @@ html[data-bewegung="reduziert"] .tz-panel-inhalt {
 .rechner-teile {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid var(--linie);
 }
 
 .rechner-teil {
@@ -2635,10 +2584,6 @@ html[data-bewegung="reduziert"] .tz-panel-inhalt {
 
 .rechner[open] > summary::after {
   transform: rotate(-135deg);
-}
-
-.rechner-teil + .rechner-teil {
-  border-left: 1px solid var(--linie);
 }
 
 .rechner-teil h3 {
@@ -3605,7 +3550,6 @@ dialog.drei-punkte-menue [role="menu"] {
   align-items: center;
   gap: var(--space-3);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--linie-2);
 }
 
 /* Name und Angaben brechen gemeinsam um, die Modulnote bleibt rechts in der ersten Zeile */
@@ -3996,8 +3940,7 @@ kbd {
 }
 
 .kk-band {
-  padding: var(--space-4) 0 var(--space-5);
-  box-shadow: inset 0 -1px 0 var(--linie);
+  padding: var(--space-4) 0 var(--space-8);
 }
 
 .kk-band:last-child {
@@ -4274,7 +4217,6 @@ kbd {
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-4) 0 var(--space-6) var(--space-8);
-  box-shadow: inset 1px 0 0 var(--linie);
   animation: kk-panel-ein var(--dur-long) var(--ease-out);
 }
 
@@ -4420,8 +4362,7 @@ kbd {
 
   .kk-panel {
     position: static;
-    padding: var(--space-5) 0 var(--space-2);
-    box-shadow: inset 0 1px 0 var(--linie);
+    padding: var(--space-8) 0 var(--space-2);
   }
 }
 
@@ -11615,6 +11556,7 @@ button.pdf-pfad-teil:hover {
    Getönt und ohne Rand wie das Segment (DESIGN.md Abschnitt 3). */
 .haupt-notch {
   align-self: center;
+  width: min(var(--achse-breite), 100%);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -15909,7 +15851,9 @@ dialog.menue::backdrop {
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
-  display: flex;
+  /* Drei Spalten auf allen Seiten (Aufgabe 19): Ort, Eingabe auf der Achse der Notch, Status mit Datum */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
   flex: none;
@@ -15971,9 +15915,9 @@ dialog.menue::backdrop {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  width: min(440px, 40%);
+  grid-column: 2;
+  width: min(var(--achse-breite), 40vw);
   height: 36px;
-  margin-left: auto;
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-s);
@@ -20455,7 +20399,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: var(--space-12) 56px;
   align-items: start;
-  padding: var(--space-9) var(--space-10) var(--space-12);
+  padding: var(--space-9) var(--space-8) var(--space-12);
 }
 
 .tisch-satz {
@@ -20701,7 +20645,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 }
 
 /* Dein Tag: rechts hinter einer Trennlinie, keine Karte */
-/* Nächste 14 Tage: eine Achse, Wochenenden halb so breit, Fach als Quadrat (Entwurf 6.12.) */
+/* Nächste 10 Tage: eine Achse in der linken Spalte, Wochenenden halb so breit, Fach als Quadrat */
 .tisch-tage {
   min-width: 0;
 }
@@ -20716,7 +20660,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 
 .tisch-tage-achse {
   display: grid;
-  min-width: 880px;
+  min-width: 560px;
   margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
@@ -20785,15 +20729,15 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   font-size: var(--text-klein);
 }
 
-/* Lernstand und Zuletzt nebeneinander, getrennt durch Abstand */
-/* 14 Tage, Lernstand, Zuletzt in der gewählten Reihenfolge (Hub anpassen): 14 Tage über die ganze Breite,
-   Zuletzt rechts neben dem Lernstand, wenn es direkt darauf folgt */
+/* 10 Tage und Lernstand links in der gewählten Reihenfolge (Hub anpassen), Zuletzt rechts in der Spalte von
+   Dein Tag; dense füllt die rechte Spalte von oben (Aufgabe 19: kein Abschnitt quer über beide Spalten) */
 .tisch-unten {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
+  grid-auto-flow: row dense;
   gap: var(--space-16) 56px;
   align-items: start;
-  padding: var(--space-6) var(--space-10) var(--space-12);
+  padding: var(--space-6) var(--space-8) var(--space-12);
 }
 
 .tisch-unten > .breit {
@@ -20998,6 +20942,8 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 .tisch-block .tisch-meta {
   margin: 0;
   font-size: var(--text-xs);
+  /* auf der getönten Blockfläche reicht Text 3 nicht für 4,5:1 */
+  color: var(--text-2);
 }
 
 /* Jetzt-Linie in Gold, ohne Animation */
@@ -22167,7 +22113,7 @@ html[data-bewegung="reduziert"] .tisch-bestanden-balken > b {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3);
-  padding: var(--space-6) var(--space-10) 0;
+  padding: var(--space-6) var(--space-8) 0;
 }
 
 .hub-anpassen-leiste > div {
@@ -22185,7 +22131,7 @@ html[data-bewegung="reduziert"] .tisch-bestanden-balken > b {
 
 .hub-anpassen-auf {
   margin: 0;
-  padding: 0 var(--space-10) var(--space-12);
+  padding: 0 var(--space-8) var(--space-12);
 }
 
 @container tisch (max-width: 640px) {
@@ -22839,4 +22785,36 @@ html[data-bewegung="reduziert"] .al-satz {
   height: var(--space-6);
   margin-inline: var(--space-1);
   background: var(--ebene-rand);
+}
+
+/* ==========================================================================
+   Aufgabe 19: Symmetrie. Kopfleiste in drei Spalten, Bereichskopf mit gleich hohen Knöpfen
+   ========================================================================== */
+
+.kopf-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.kopf-rechts {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.bk-aktionen > .knopf,
+.bk-aktionen .fach-menue > .knopf {
+  min-height: var(--space-10);
+}
+
+/* Tage der Achse in einer Zeile, solange die Spalte breit genug ist; am Handy dürfen Wochenenden umbrechen */
+@container tisch (min-width: 641px) {
+  .tisch-tage-tag {
+    white-space: nowrap;
+  }
 }

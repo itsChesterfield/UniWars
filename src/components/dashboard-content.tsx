@@ -348,7 +348,7 @@ export function DashboardContent({
         : bereich === "noten"
           ? kopfNoten(fachId ? (gefiltertGesamt.module[0]?.note ?? null) : gesamt.wert, gefilterteNotes.filter((n) => n.wert !== null).length)
           : bereich === "fortschritt"
-            ? kopfFortschritt(settings.streak_count, minutenDieseWoche(lernSessions, kopfJetzt))
+            ? kopfFortschritt(minutenDieseWoche(lernSessions, kopfJetzt))
             : { zahl: null, einheit: "", lage: null };
 
   // Hauptknopf passend zur Seite (Aufgabe 4, A4)

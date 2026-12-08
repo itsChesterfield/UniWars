@@ -185,8 +185,10 @@ test("Nächste 14 Tage ab morgen mit Überschrift", () => {
   const v = vierzehnTage(
     { deadlines: [frist("heute", "2026-12-04T13:00:00Z"), frist("di", "2026-12-08T11:00:00Z"), frist("spaet", "2026-12-30T11:00:00Z")], pruefungen: [pruef("k", "2026-12-16T09:15:00Z", "boden")] },
     FR,
+    14,
   );
   assert.equal(v.tage.length, 14);
+  assert.equal(vierzehnTage({ deadlines: [], pruefungen: [] }, FR).tage.length, 10);
   assert.equal(v.tage[0].kurz, "Sa 5.");
   assert.equal(v.tage[0].wochenende, true);
   assert.equal(v.tage[3].eintraege[0].zeit, "12:00");
