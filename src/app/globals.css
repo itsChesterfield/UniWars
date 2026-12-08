@@ -21351,6 +21351,95 @@ dialog.dat-workflow-dialog {
 }
 
 /* ==========================================================================
+   Warteliste für Admins (Einstellungen › Warteliste)
+   ========================================================================== */
+.wlv {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: 720px;
+}
+
+.wlv-summe,
+.wlv-leer {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wlv-summe strong {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wlv-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wlv-eintrag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--linie);
+}
+
+.wlv-eintrag:first-child {
+  border-block-start: 1px solid var(--linie);
+}
+
+.wlv-text {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.wlv-email {
+  color: var(--text);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.wlv-meta {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.wlv-fehler {
+  color: var(--fehler-text);
+  font-size: var(--text-sm);
+}
+
+.wlv-frei {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.wlv-frei svg {
+  color: var(--ok);
+}
+
+.wlv-eintrag .knopf {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .wlv-eintrag {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+}
+
+/* ==========================================================================
    Eigene Bilder (Personalisierung, lib/hintergrund.ts)
    Inhalt liegt nie ungeschützt auf einem Bild: Darüber liegt immer ein Schleier in der Farbe
    --bild-schleier. Seine Deckkraft rechnet der Server je Bild und Design aus (…-a-n dunkel, …-a-h hell),
