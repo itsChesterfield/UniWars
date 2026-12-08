@@ -7,6 +7,8 @@ import { SteigText } from "@/components/bewegung/steig-text";
 import { Suche } from "@/components/einstellungen/hochschule-wahl";
 import { MensaWahl } from "@/components/einstellungen/mensa-wahl";
 import { StundenplanFotoDialog } from "@/components/stundenplan-foto-dialog";
+import { StandardOrtWahl } from "@/components/ort-wahl";
+import type { Ort } from "@/lib/termin-status";
 import { hochschuleSetzen } from "@/app/(hubs)/einstellungen/hochschule-actions";
 import { archiveFach } from "@/app/fach/actions";
 import { einrichtungBeenden, einrichtungFachAnlegen, einrichtungSchrittMerken, type FachKurz } from "@/app/einrichtung/actions";
@@ -38,6 +40,7 @@ export function Einrichtung({
   faecher,
   termine,
   kalenderVerbunden,
+  standardOrt,
 }: {
   name: string;
   schritte: Schritt[];
@@ -47,6 +50,8 @@ export function Einrichtung({
   faecher: FachKurz[];
   termine: number;
   kalenderVerbunden: boolean;
+  /** Standard-Ort für neue Stundenplan-Einträge (FEA-130) */
+  standardOrt: Ort;
 }) {
   const router = useRouter();
   const [nr, setNr] = useState(start);
@@ -55,6 +60,7 @@ export function Einrichtung({
   const [fehler, setFehler] = useState<string | null>(null);
   const [hsSuchen, setHsSuchen] = useState(!hochschule);
   const [fotoOffen, setFotoOffen] = useState(false);
+  const [ort, setOrt] = useState<Ort>(standardOrt);
   const [fachName, setFachName] = useState("");
   const kopf = useRef<HTMLHeadingElement>(null);
   const erster = useRef(true);
@@ -216,6 +222,10 @@ export function Einrichtung({
               </div>
             ))}
 
+          {schritt === "stundenplan" && (
+            <StandardOrtWahl start={standardOrt} legende="Finden deine Vorlesungen meistens in Präsenz oder online statt?" quelle="einrichtung" onGesetzt={setOrt} />
+          )}
+
           {schritt === "stundenplan" &&
             (termine > 0 ? (
               <div className="einr-gewaehlt" role="status">
@@ -352,6 +362,7 @@ export function Einrichtung({
         <StundenplanFotoDialog
           faecher={faecher}
           vorhandene={termine}
+          standardOrt={ort}
           onSchliessen={() => setFotoOffen(false)}
           onUebernommen={() => {
             setFotoOffen(false);

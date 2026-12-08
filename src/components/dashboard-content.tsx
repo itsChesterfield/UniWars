@@ -214,6 +214,7 @@ export function DashboardContent({
                   kalenderVerbunden={kalender.verbunden}
                   embedded
                   ausnahmen={ausnahmen}
+                  standardOrt={settings.standard_ort}
                 />
               ),
             },

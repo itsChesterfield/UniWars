@@ -78,6 +78,7 @@ export default async function EinstellungenSeite() {
         audioEingewilligt={Boolean(settings?.ki_audio_einwilligung)}
         kiVerfuegbar={kiKonfiguriert()}
         kiProfil={profilLesen(settings?.ki_profil)}
+        standardOrt={settings?.standard_ort ?? "PRAESENZ"}
         hochschule={
           <>
             <HochschuleWahl

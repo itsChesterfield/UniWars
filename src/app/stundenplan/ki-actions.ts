@@ -6,7 +6,7 @@ import { alsFehler, kiNutzer, textAnfrageAusfuehren, textVoraussetzungen, type K
 import { dozentLesen, fachZuordnen, fotoParsen, fotoPromptBauen, MAX_BILD_ZEICHEN, tagLesen, zeitLesen, type FotoEintrag } from "@/lib/ki/stundenplan-foto";
 import { naechsteFarbe } from "@/lib/fach-farben";
 import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
-import type { Tables } from "@/lib/supabase/types";
+import { Constants, type Enums, type Tables } from "@/lib/supabase/types";
 
 /** Abgelesener Eintrag plus Vorschlag, zu welchem vorhandenen Fach er gehört. */
 export type FotoVorschlag = FotoEintrag & { fachId: string | null };
@@ -62,10 +62,15 @@ export type FotoUebernahme = {
 export async function stundenplanFotoUebernehmen(
   eintraege: FotoUebernahme[],
   ersetzen = false,
+  ort?: Enums<"veranstaltung_ort">,
 ): Promise<{ angelegt: number; neueFaecher: number; uebersprungen: number; eintraege: Tables<"stundenplan_eintrag">[] }> {
   const { supabase, userId } = await kiNutzer();
   if (!Array.isArray(eintraege) || eintraege.length === 0) return { angelegt: 0, neueFaecher: 0, uebersprungen: 0, eintraege: [] };
   if (eintraege.length > 60) throw new Error("Zu viele Einträge.");
+  if (ort !== undefined && !(Constants.public.Enums.veranstaltung_ort as readonly unknown[]).includes(ort)) throw new Error("Ungültiger Ort.");
+  // Ohne Angabe gilt der Standard-Ort aus den Einstellungen (FEA-130)
+  const importOrt =
+    ort ?? (await supabase.from("settings").select("standard_ort").eq("user_id", userId).maybeSingle()).data?.standard_ort ?? "PRAESENZ";
 
   const { data: vorhandene, error: fachFehler } = await supabase.from("fach").select("id, name, farbe");
   if (fachFehler) throw new Error(fachFehler.message);
@@ -128,6 +133,7 @@ export async function stundenplanFotoUebernehmen(
       end_zeit: ende,
       raum: e.raum?.trim().slice(0, 100) || null,
       dozent: dozentLesen(e.dozent),
+      ort: importOrt,
     });
   }
   let gespeichert: Tables<"stundenplan_eintrag">[] = [];

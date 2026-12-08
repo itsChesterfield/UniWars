@@ -22923,3 +22923,9 @@ html[data-bewegung="reduziert"] .al-satz {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Standard-Ort (FEA-130): Auswahl und Meldung untereinander */
+.ort-wahl {
+  display: grid;
+  gap: var(--space-2);
+}

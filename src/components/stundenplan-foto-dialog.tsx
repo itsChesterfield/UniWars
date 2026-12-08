@@ -9,6 +9,8 @@ import type { FachOption } from "@/lib/fach-option";
 import type { Tables } from "@/lib/supabase/types";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { Icon } from "@/components/nav-icon";
+import { OrtWahl } from "@/components/ort-wahl";
+import type { Ort } from "@/lib/termin-status";
 
 const TAGE = [
   ["MO", "Mo"],
@@ -46,12 +48,15 @@ async function bildVerkleinern(datei: File): Promise<string> {
 export function StundenplanFotoDialog({
   faecher,
   vorhandene = 0,
+  standardOrt = "PRAESENZ",
   onSchliessen,
   onUebernommen,
 }: {
   faecher: FachOption[];
   /** Anzahl der Einträge, die schon im Stundenplan stehen */
   vorhandene?: number;
+  /** Standard-Ort aus den Einstellungen, für diesen Import änderbar (FEA-130) */
+  standardOrt?: Ort;
   onSchliessen: () => void;
   onUebernommen: (eintraege: Tables<"stundenplan_eintrag">[], ersetzt: boolean) => void;
 }) {
@@ -63,6 +68,7 @@ export function StundenplanFotoDialog({
   const [zeilen, setZeilen] = useState<Zeile[]>([]);
   // Ein neues Foto ist meist der ganze Plan: Standard ist, den alten zu ersetzen
   const [ersetzen, setErsetzen] = useState(vorhandene > 0);
+  const [ort, setOrt] = useState<Ort>(standardOrt);
 
   async function lesen(datei: File) {
     setFehler(null);
@@ -123,6 +129,7 @@ export function StundenplanFotoDialog({
           dozent: z.dozent,
         })),
         ersetzen && vorhandene > 0,
+        ort,
       );
       track("stundenplan_foto_uebernommen", { eintraege: ergebnis.angelegt, neue_faecher: ergebnis.neueFaecher });
       onUebernommen(ergebnis.eintraege, ersetzen && vorhandene > 0);
@@ -249,6 +256,7 @@ export function StundenplanFotoDialog({
               </table>
             </div>
           </div>
+          <OrtWahl wert={ort} setzen={setOrt} legende="Veranstaltungen finden statt in" deaktiviert={schritt === "speichert"} />
           {vorhandene > 0 && (
             <label className="sp-foto-ersetzen">
               <input type="checkbox" checked={ersetzen} onChange={(e) => setErsetzen(e.target.checked)} />

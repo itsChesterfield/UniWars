@@ -26,6 +26,8 @@ import { rueckfrage } from "@/components/rueckfrage";
 import { wirksamerStatus, type StatusAusnahme } from "@/lib/termin-status";
 import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 import { terminStatusOeffnen } from "@/components/termin-status-dialog";
+import { OrtWahl } from "@/components/ort-wahl";
+import type { Ort } from "@/lib/termin-status";
 
 type Eintrag = Tables<"stundenplan_eintrag">;
 type Deadline = Tables<"deadline">;
@@ -94,7 +96,7 @@ function positionFuerZeitpunkt(dt: Date): number {
   return Math.min(Math.max(minuten * PX_PRO_MINUTE, 0), RASTER_HOEHE - 18);
 }
 
-function leeresFormular(ersteFachId: string | null): StundenplanInput {
+function leeresFormular(ersteFachId: string | null, ort: Ort): StundenplanInput {
   return {
     fach_id: ersteFachId ?? "",
     tag: "MO",
@@ -102,6 +104,7 @@ function leeresFormular(ersteFachId: string | null): StundenplanInput {
     end_zeit: "10:30",
     raum: null,
     dozent: null,
+    ort,
   };
 }
 
@@ -113,6 +116,7 @@ export function StundenplanManager({
   kalenderVerbunden = false,
   embedded = false,
   ausnahmen = [],
+  standardOrt = "PRAESENZ",
 }: {
   initialEintraege: Eintrag[];
   faecher: FachOption[];
@@ -122,6 +126,8 @@ export function StundenplanManager({
   embedded?: boolean;
   /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
   ausnahmen?: StatusAusnahme[];
+  /** Vorauswahl für neue Einträge und den Foto-Import (FEA-130) */
+  standardOrt?: Ort;
 }) {
   const [eintraege, setEintraege] = useState(initialEintraege);
   const [formOpen, setFormOpen] = useState(false);
@@ -135,7 +141,7 @@ export function StundenplanManager({
   const [mitschriftFehler, setMitschriftFehler] = useState("");
   const [mitschriftWartet, mitschriftStarten] = useTransition();
   const [editId, setEditId] = useState<string | null>(null);
-  const [form, setForm] = useState<StundenplanInput>(leeresFormular(faecher[0]?.id ?? null));
+  const [form, setForm] = useState<StundenplanInput>(leeresFormular(faecher[0]?.id ?? null, standardOrt));
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [wochenOffset, setWochenOffset] = useState(0);
@@ -195,7 +201,7 @@ export function StundenplanManager({
       return;
     }
     setEditId(null);
-    setForm(leeresFormular(faecher[0].id));
+    setForm(leeresFormular(faecher[0].id, standardOrt));
     setError(null);
     setFormOpen(true);
   }
@@ -209,6 +215,7 @@ export function StundenplanManager({
       end_zeit: toTimeInput(e.end_zeit),
       raum: e.raum,
       dozent: e.dozent,
+      ort: e.ort,
     });
     setError(null);
     setFormOpen(true);
@@ -319,6 +326,7 @@ export function StundenplanManager({
         <StundenplanFotoDialog
           faecher={faecher}
           vorhandene={eintraege.length}
+          standardOrt={standardOrt}
           onSchliessen={() => setFotoOffen(false)}
           onUebernommen={(neu, ersetzt) => {
             setFotoOffen(false);
@@ -559,6 +567,8 @@ export function StundenplanManager({
               />
             </div>
           </div>
+
+          <OrtWahl wert={form.ort ?? standardOrt} setzen={(ort) => setForm((f) => ({ ...f, ort }))} />
 
           <div className="crud-form-actions">
             <button type="submit" className="knopf haupt" disabled={isPending} aria-busy={isPending}>
