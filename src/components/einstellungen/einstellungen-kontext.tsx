@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const SEITEN: { href: string; name: string; icon: string; nurMitKi?: boolean }[] = [
+const SEITEN: { href: string; name: string; icon: string; nurMitKi?: boolean; nurAdmin?: boolean }[] = [
   {
     href: "/einstellungen",
     name: "Profil und Konto",
@@ -25,6 +25,12 @@ const SEITEN: { href: string; name: string; icon: string; nurMitKi?: boolean }[]
     name: "Team-Updates",
     icon: "M5 4h14v16H5z|M8 8h8|M8 12h8|M8 16h5",
   },
+  {
+    href: "/einstellungen/warteliste",
+    name: "Warteliste",
+    icon: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z|M3 20a6 6 0 0 1 12 0|M17 8h4|M17 12h4|M17 16h4",
+    nurAdmin: true,
+  },
 ];
 
 function Symbol({ d }: { d: string }) {
@@ -41,10 +47,10 @@ function Symbol({ d }: { d: string }) {
  * Design B3: Kontextspalte der Einstellungen (DESIGN.md Abschnitt 4 und 6).
  * Steht im Rahmen aller Hubs und zeigt sich nur unter /einstellungen. Am Handy klappt sie unter der Kopfleiste auf.
  */
-export function EinstellungenKontext({ mobil = false, kiVerfuegbar = true }: { mobil?: boolean; kiVerfuegbar?: boolean }) {
+export function EinstellungenKontext({ mobil = false, kiVerfuegbar = true, istAdmin = false }: { mobil?: boolean; kiVerfuegbar?: boolean; istAdmin?: boolean }) {
   const pfad = usePathname();
   if (!pfad.startsWith("/einstellungen")) return null;
-  const seiten = SEITEN.filter((s) => kiVerfuegbar || !s.nurMitKi);
+  const seiten = SEITEN.filter((s) => (kiVerfuegbar || !s.nurMitKi) && (istAdmin || !s.nurAdmin));
   const aktiv = seiten.find((s) => s.href === pfad) ?? seiten[0];
 
   const liste = (
