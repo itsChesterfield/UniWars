@@ -62,6 +62,8 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
       supabase.from("ki_thema_stand").select("fach_id, thema, beherrschung, fehlerbild").limit(500).abortSignal(signal),
       // Hub als Schreibtisch (Aufgabe 16c): Lernstand aller Karten je Fach für „x % der Karten sitzen“ (höchstens 1.000)
       supabase.from("kk_karte").select("intervall_tage, stapel:stapel_id(fach_id)").limit(1000).abortSignal(signal),
+      // FEA-130: Einzeltage der Unterrichtsblöcke (Ausfall, Online, Gastvortrag). Fehlt die Tabelle noch, gilt die Reihe.
+      supabase.from("stundenplan_ausnahme").select("*").abortSignal(signal),
     ]);
   // Direkt nach dem Erneuern der Anmeldung lehnt Supabase einzelne Abfragen mit 401 ab.
   // Ein zweiter Versuch klappt; ohne ihn fiel der ganze Hub mit einer Fehlerseite aus.
@@ -80,6 +82,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
     { data: zuletztDateien },
     { data: themen },
     { data: kartenStandRoh },
+    { data: ausnahmen },
   ] = await nochmalBei401(laden);
 
   const error =
@@ -142,6 +145,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
         notes={notes ?? []}
         pruefungen={pruefungen ?? []}
         stundenplanEintraege={stundenplanEintraege ?? []}
+        ausnahmen={ausnahmen ?? []}
         ectsJeFach={Object.fromEntries((alleFaecherEcts ?? []).map((f) => [f.id, f.ects]))}
         lernSessions={lernSessions ?? []}
         settings={settings}

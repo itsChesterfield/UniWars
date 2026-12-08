@@ -8,6 +8,8 @@ import type { Ereignis } from "@/lib/hub-buehne";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import type { FachOption } from "@/lib/fach-option";
 import type { Tables } from "@/lib/supabase/types";
+import type { StatusAusnahme } from "@/lib/termin-status";
+import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 
 const ART: Record<Ereignis["art"], string> = { stunde: "Veranstaltung", frist: "Frist", pruefung: "Prüfung" };
 const STUNDEN = [8, 10, 12, 14, 16, 18, 20];
@@ -23,6 +25,7 @@ export function TermineZeitband({
   todos,
   faecher,
   serverJetzt,
+  ausnahmen = [],
 }: {
   stundenplan: Tables<"stundenplan_eintrag">[];
   deadlines: Tables<"deadline">[];
@@ -30,6 +33,8 @@ export function TermineZeitband({
   todos: Tables<"todo">[];
   faecher: FachOption[];
   serverJetzt: string;
+  /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
+  ausnahmen?: StatusAusnahme[];
 }) {
   const [jetzt, setJetzt] = useState(() => new Date(serverJetzt));
   useEffect(() => {
@@ -37,7 +42,7 @@ export function TermineZeitband({
     return () => window.clearInterval(t);
   }, []);
   const fach = (id: string | null) => faecher.find((f) => f.id === id) ?? null;
-  const tage = fuenfWerktage({ stundenplan, deadlines, pruefungen, todos, fachName: (id) => fach(id)?.name ?? null }, jetzt);
+  const tage = fuenfWerktage({ stundenplan, ausnahmen, deadlines, pruefungen, todos, fachName: (id) => fach(id)?.name ?? null }, jetzt);
   const alle = tage.flatMap((t) => t.ereignisse.map((e) => ({ ...e, datum: t.datum })));
   // Vorauswahl: der nächste Termin heute, sonst der erste der Woche
   const stunde = (() => {
@@ -76,9 +81,9 @@ export function TermineZeitband({
                   <button
                     key={schluessel}
                     type="button"
-                    className={`tz-termin ${e.art}`}
+                    className={`tz-termin ${e.art}${istAusfall(e.status) ? " ausfall" : ""}`}
                     aria-pressed={schluessel === wahlId}
-                    style={{ top: `${oben}%`, height: `${hoehe}%`, "--c": fach(e.fachId)?.farbe ?? "var(--text-3)" } as CSSProperties}
+                    style={{ top: `${oben}%`, height: `${hoehe}%`, "--c": istAusfall(e.status) ? "var(--text-3)" : (fach(e.fachId)?.farbe ?? "var(--text-3)") } as CSSProperties}
                     onClick={() => setWahlId(schluessel)}
                   >
                     {e.art === "frist" ? (
@@ -87,7 +92,10 @@ export function TermineZeitband({
                       </span>
                     ) : (
                       <>
-                        <span className="tz-termin-titel">{e.titel}</span>
+                        <span className="tz-termin-titel">
+                          <span className={istAusfall(e.status) ? "termin-ausfall" : undefined}>{e.titel}</span>
+                          <TerminStatusMarken status={e.status} />
+                        </span>
                         <span className="tz-termin-zeit">
                           <Spanne von={e.von} bis={e.bis} />
                         </span>
@@ -110,7 +118,10 @@ export function TermineZeitband({
         {wahl ? (
           <div key={wahlId} className="tz-panel-inhalt">
             <p className="tz-panel-art">{ART[wahl.art]}</p>
-            <h3 className="tz-panel-titel">{wahl.titel}</h3>
+            <h3 className="tz-panel-titel">
+              <span className={istAusfall(wahl.status) ? "termin-ausfall" : undefined}>{wahl.titel}</span>
+              <TerminStatusMarken status={wahl.status} />
+            </h3>
             <p className="tz-panel-zeit">
               {tagName(wahl.datum)},{" "}
               {wahl.art === "frist" ? (

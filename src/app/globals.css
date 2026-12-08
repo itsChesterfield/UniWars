@@ -22818,3 +22818,33 @@ html[data-bewegung="reduziert"] .al-satz {
     white-space: nowrap;
   }
 }
+
+/* --- FEA-130: Status von Unterrichtsblöcken (Ausfall, Online, Gastvortrag) --- */
+.termin-ausfall {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.termin-marken {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: var(--space-1);
+  vertical-align: baseline;
+}
+
+.termin-marken.eigene-zeile {
+  margin-left: 0;
+}
+
+.termin-marke {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-s);
+  background: var(--neben);
+  color: var(--text-2);
+  font-size: var(--text-klein);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  text-decoration: none;
+}

@@ -67,6 +67,7 @@ export function DashboardContent({
   notes,
   pruefungen,
   stundenplanEintraege,
+  ausnahmen = [],
   ectsJeFach,
   lernSessions,
   settings,
@@ -88,6 +89,8 @@ export function DashboardContent({
   notes: Note[];
   pruefungen: Pruefung[];
   stundenplanEintraege: Eintrag[];
+  /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
+  ausnahmen?: Tables<"stundenplan_ausnahme">[];
   /** ECTS je Fach, auch archivierter Fächer, für die Gesamtnote */
   ectsJeFach: Record<string, number | null>;
   lernSessions: LernSession[];
@@ -134,14 +137,15 @@ export function DashboardContent({
     : stundenplanEintraege;
 
   // Manager kopieren ihre Props in lokalen State; bei frischen Serverdaten neu aufbauen.
-  const [datenStand, setDatenStand] = useState({ deadlines, todos, pruefungen, notes, version: 0 });
+  const [datenStand, setDatenStand] = useState({ deadlines, todos, pruefungen, notes, stundenplanEintraege, version: 0 });
   if (
     datenStand.deadlines !== deadlines ||
     datenStand.todos !== todos ||
     datenStand.pruefungen !== pruefungen ||
-    datenStand.notes !== notes
+    datenStand.notes !== notes ||
+    datenStand.stundenplanEintraege !== stundenplanEintraege
   ) {
-    setDatenStand({ deadlines, todos, pruefungen, notes, version: datenStand.version + 1 });
+    setDatenStand({ deadlines, todos, pruefungen, notes, stundenplanEintraege, version: datenStand.version + 1 });
   }
 
   const filterKey = `${fachId ?? "alle"}-${datenStand.version}`;
@@ -179,6 +183,7 @@ export function DashboardContent({
                   todos={todos}
                   faecher={faecher}
                   serverJetzt={serverJetzt}
+                  ausnahmen={ausnahmen}
                 />
               ),
             },
@@ -192,6 +197,7 @@ export function DashboardContent({
                   todos={todos}
                   pruefungen={pruefungen}
                   faecher={faecher}
+                  ausnahmen={ausnahmen}
                 />
               ),
             },
@@ -207,6 +213,7 @@ export function DashboardContent({
                   faecher={faecher}
                   kalenderVerbunden={kalender.verbunden}
                   embedded
+                  ausnahmen={ausnahmen}
                 />
               ),
             },
@@ -379,6 +386,7 @@ export function DashboardContent({
               todos,
               pruefungen,
               stundenplan: stundenplanEintraege,
+              ausnahmen,
               lernSessions,
               streak: settings.streak_count,
               karten,

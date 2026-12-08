@@ -15,6 +15,8 @@ export type HubDaten = {
   todos: Tables<"todo">[];
   pruefungen: Tables<"pruefung">[];
   stundenplan: Tables<"stundenplan_eintrag">[];
+  /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
+  ausnahmen: Tables<"stundenplan_ausnahme">[];
   lernSessions: Tables<"lern_session">[];
   streak: number;
   karten: FaelligeKarten;

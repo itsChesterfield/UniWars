@@ -23,6 +23,8 @@ import { spurenVerteilen } from "@/lib/spuren";
 import { Zustand } from "@/components/zustand";
 import { Icon } from "@/components/nav-icon";
 import { rueckfrage } from "@/components/rueckfrage";
+import { wirksamerStatus, type StatusAusnahme } from "@/lib/termin-status";
+import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 
 type Eintrag = Tables<"stundenplan_eintrag">;
 type Deadline = Tables<"deadline">;
@@ -109,6 +111,7 @@ export function StundenplanManager({
   pruefungen = [],
   kalenderVerbunden = false,
   embedded = false,
+  ausnahmen = [],
 }: {
   initialEintraege: Eintrag[];
   faecher: FachOption[];
@@ -116,6 +119,8 @@ export function StundenplanManager({
   pruefungen?: Pruefung[];
   kalenderVerbunden?: boolean;
   embedded?: boolean;
+  /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
+  ausnahmen?: StatusAusnahme[];
 }) {
   const [eintraege, setEintraege] = useState(initialEintraege);
   const [formOpen, setFormOpen] = useState(false);
@@ -380,35 +385,38 @@ export function StundenplanManager({
                 {blockeFuerTag(tag).map(({ e, start, ende, spur, spuren }) => {
                   const fach = faecher.find((f) => f.id === e.fach_id);
                   const zeit = `${toTimeInput(e.start_zeit)}–${toTimeInput(e.end_zeit)}`;
+                  const tagDatum = new Date(montag);
+                  tagDatum.setDate(tagDatum.getDate() + tagIndex);
+                  tagDatum.setHours(12);
+                  const status = wirksamerStatus(e, ausnahmen, berlinDatum(tagDatum));
+                  const ausfall = istAusfall(status);
                   return (
                     <button
                       key={e.id}
                       type="button"
-                      className="stundenplan-block"
+                      className={`stundenplan-block${ausfall ? " ausfall" : ""}`}
                       style={
                         {
                           top: start * PX_PRO_MINUTE,
                           height: Math.max((ende - start) * PX_PRO_MINUTE, 20),
                           left: `calc(${(spur / spuren) * 100}% + 1px)`,
                           width: `calc(${100 / spuren}% - 2px)`,
-                          "--c": fach?.farbe ?? "var(--text-3)",
+                          "--c": ausfall ? "var(--text-3)" : (fach?.farbe ?? "var(--text-3)"),
                         } as CSSProperties
                       }
                       onClick={() => {
-                        const datum = new Date(montag);
-                        datum.setDate(datum.getDate() + tagIndex);
-                        datum.setHours(12);
-                        setTermin({ id: e.id, datum: berlinDatum(datum) });
+                        setTermin({ id: e.id, datum: berlinDatum(tagDatum) });
                         setMitschriftFehler("");
                       }}
                       title={`${fach?.name ?? "Eintrag"}, ${zeit}${e.raum ? `, ${e.raum}` : ""}`}
                     >
-                      <span className="stundenplan-block-fach">{fach?.name ?? "Eintrag"}</span>
+                      <span className={`stundenplan-block-fach${ausfall ? " termin-ausfall" : ""}`}>{fach?.name ?? "Eintrag"}</span>
                       <span className="stundenplan-block-zeit">
                         <span className="vh">{TAG_LABEL_LANG[tag]}, </span>
                         {zeit}
                         {e.raum && <span className="vh">, {e.raum}</span>}
                       </span>
+                      <TerminStatusMarken status={status} eigeneZeile />
                     </button>
                   );
                 })}
