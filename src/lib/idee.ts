@@ -48,6 +48,11 @@ export const HUB_LABEL: Record<IdeeHub, string> = {
 /** Erstes Pfadsegment eines Bereichs auf den Hub-Schlüssel. Nur Bereiche hier bekommen eine Flagge. */
 const ROUTE_HUB: Record<string, IdeeHub> = {
   "": "hub",
+  termine: "hub",
+  aufgaben: "hub",
+  noten: "hub",
+  fortschritt: "hub",
+  faecher: "hub",
   dateiablage: "dateiablage",
   notizen: "notizen",
   karteikarten: "karteikarten",
