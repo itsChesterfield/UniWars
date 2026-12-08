@@ -1945,6 +1945,7 @@ export type Database = {
           ki_gedaechtnis_an: boolean
           ki_kennenlernen: Json
           ki_profil: Json
+          standard_ort: Database["public"]["Enums"]["veranstaltung_ort"]
           streak_count: number
           streak_freezes: number
           streak_last_active: string | null
@@ -1968,6 +1969,7 @@ export type Database = {
           ki_gedaechtnis_an?: boolean
           ki_kennenlernen?: Json
           ki_profil?: Json
+          standard_ort?: Database["public"]["Enums"]["veranstaltung_ort"]
           streak_count?: number
           streak_freezes?: number
           streak_last_active?: string | null
@@ -1991,6 +1993,7 @@ export type Database = {
           ki_gedaechtnis_an?: boolean
           ki_kennenlernen?: Json
           ki_profil?: Json
+          standard_ort?: Database["public"]["Enums"]["veranstaltung_ort"]
           streak_count?: number
           streak_freezes?: number
           streak_last_active?: string | null
@@ -2010,32 +2013,76 @@ export type Database = {
           },
         ]
       }
+      stundenplan_ausnahme: {
+        Row: {
+          besonderheit: Database["public"]["Enums"]["termin_besonderheit"] | null
+          datum: string
+          eintrag_id: string
+          erstellt_am: string
+          id: string
+          ort: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          user_id: string
+        }
+        Insert: {
+          besonderheit?: Database["public"]["Enums"]["termin_besonderheit"] | null
+          datum: string
+          eintrag_id: string
+          erstellt_am?: string
+          id?: string
+          ort?: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          user_id: string
+        }
+        Update: {
+          besonderheit?: Database["public"]["Enums"]["termin_besonderheit"] | null
+          datum?: string
+          eintrag_id?: string
+          erstellt_am?: string
+          id?: string
+          ort?: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stundenplan_ausnahme_eintrag_id_fkey"
+            columns: ["eintrag_id"]
+            isOneToOne: false
+            referencedRelation: "stundenplan_eintrag"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stundenplan_eintrag: {
         Row: {
+          besonderheit: Database["public"]["Enums"]["termin_besonderheit"]
           dozent: string | null
           end_zeit: string
           fach_id: string
           id: string
+          ort: Database["public"]["Enums"]["veranstaltung_ort"]
           raum: string | null
           start_zeit: string
           tag: Database["public"]["Enums"]["wochentag"]
           user_id: string
         }
         Insert: {
+          besonderheit?: Database["public"]["Enums"]["termin_besonderheit"]
           dozent?: string | null
           end_zeit: string
           fach_id: string
           id?: string
+          ort?: Database["public"]["Enums"]["veranstaltung_ort"]
           raum?: string | null
           start_zeit: string
           tag: Database["public"]["Enums"]["wochentag"]
           user_id: string
         }
         Update: {
+          besonderheit?: Database["public"]["Enums"]["termin_besonderheit"]
           dozent?: string | null
           end_zeit?: string
           fach_id?: string
           id?: string
+          ort?: Database["public"]["Enums"]["veranstaltung_ort"]
           raum?: string | null
           start_zeit?: string
           tag?: Database["public"]["Enums"]["wochentag"]
@@ -2505,7 +2552,9 @@ export type Database = {
       prioritaet: "HOCH" | "MITTEL" | "NIEDRIG"
       pruefung_status: "ANSTEHEND" | "BESTANDEN" | "NICHT_BESTANDEN"
       quelle: "MANUELL" | "EXTERN"
+      termin_besonderheit: "KEINE" | "AUSFALL" | "GASTVORTRAG"
       theme: "HELL" | "DUNKEL" | "SYSTEM"
+      veranstaltung_ort: "PRAESENZ" | "ONLINE"
       wochentag: "MO" | "DI" | "MI" | "DO" | "FR" | "SA" | "SO"
     }
     CompositeTypes: {
@@ -2640,7 +2689,9 @@ export const Constants = {
       prioritaet: ["HOCH", "MITTEL", "NIEDRIG"],
       pruefung_status: ["ANSTEHEND", "BESTANDEN", "NICHT_BESTANDEN"],
       quelle: ["MANUELL", "EXTERN"],
+      termin_besonderheit: ["KEINE", "AUSFALL", "GASTVORTRAG"],
       theme: ["HELL", "DUNKEL", "SYSTEM"],
+      veranstaltung_ort: ["PRAESENZ", "ONLINE"],
       wochentag: ["MO", "DI", "MI", "DO", "FR", "SA", "SO"],
     },
   },
