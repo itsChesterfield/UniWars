@@ -212,6 +212,7 @@ function Verwaltung({ start, schliessen }: { start: TerminStatusStart; schliesse
           <div className="ts-auswahl">
             <label htmlFor={`${id}-fach`}>Fach</label>
             <select
+              className="field"
               id={`${id}-fach`}
               value={fachId}
               onChange={(e) => {
@@ -231,7 +232,7 @@ function Verwaltung({ start, schliessen }: { start: TerminStatusStart; schliesse
             </select>
 
             <label htmlFor={`${id}-termin`}>Termin</label>
-            <select id={`${id}-termin`} value={eintragId} onChange={(e) => terminWaehlen(e.target.value)} disabled={!fachId}>
+            <select className="field" id={`${id}-termin`} value={eintragId} onChange={(e) => terminWaehlen(e.target.value)} disabled={!fachId}>
               <option value="" disabled>
                 Termin wählen
               </option>
@@ -246,6 +247,7 @@ function Verwaltung({ start, schliessen }: { start: TerminStatusStart; schliesse
               <>
                 <label htmlFor={`${id}-datum`}>Datum</label>
                 <select
+                  className="field"
                   id={`${id}-datum`}
                   value={gewaehltesDatum}
                   onChange={(e) => {
@@ -313,7 +315,7 @@ function Verwaltung({ start, schliessen }: { start: TerminStatusStart; schliesse
                 </button>
                 {geltung !== "woechentlich" && zuruecksetzbar.length > 0 && (
                   <button type="button" className="knopf leise klein" disabled={wartet} onClick={zuruecksetzen}>
-                    Auf Standard zurücksetzen
+                    Auf Standard setzen
                   </button>
                 )}
               </div>

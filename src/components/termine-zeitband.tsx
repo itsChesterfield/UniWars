@@ -93,13 +93,11 @@ export function TermineZeitband({
                       </span>
                     ) : (
                       <>
-                        <span className="tz-termin-titel">
-                          <span className={istAusfall(e.status) ? "termin-ausfall" : undefined}>{e.titel}</span>
-                          <TerminStatusMarken status={e.status} />
-                        </span>
+                        <span className={`tz-termin-titel${istAusfall(e.status) ? " termin-ausfall" : ""}`}>{e.titel}</span>
                         <span className="tz-termin-zeit">
                           <Spanne von={e.von} bis={e.bis} />
                         </span>
+                        <TerminStatusMarken status={e.status} eigeneZeile />
                       </>
                     )}
                   </button>

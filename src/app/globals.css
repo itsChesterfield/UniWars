@@ -22834,17 +22834,22 @@ html[data-bewegung="reduziert"] .al-satz {
 }
 
 .termin-marken.eigene-zeile {
+  max-width: 100%;
   margin-left: 0;
 }
 
 .termin-marke {
   padding: 0 var(--space-1);
   border-radius: var(--radius-s);
-  background: var(--neben);
+  /* Tönung aus der Schrift: liest sich auf Fachfarben und auf der Fläche gleich */
+  background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text-2);
   font-size: var(--text-klein);
   font-weight: 600;
   line-height: 1.5;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   text-decoration: none;
 }
@@ -22872,6 +22877,7 @@ html[data-bewegung="reduziert"] .al-satz {
   border: 0;
 }
 
+.ts-auswahl label,
 .ts-wahl legend,
 .ts-tage legend {
   margin-bottom: var(--space-2);
@@ -22879,6 +22885,20 @@ html[data-bewegung="reduziert"] .al-satz {
   font-size: var(--text-meta);
   font-weight: 600;
   color: var(--text-2);
+}
+
+.ts-auswahl label,
+.crud-form .ts-wahl label {
+  margin: 0;
+}
+
+/* Radioknöpfe im Formular: nicht wie Textfelder (FEA-130) */
+.crud-form .ts-wahl input[type="radio"] {
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .ts-wahl label,
@@ -22906,6 +22926,10 @@ html[data-bewegung="reduziert"] .al-satz {
   color: var(--text-2);
 }
 
+.ts-form button {
+  white-space: nowrap;
+}
+
 .tz-panel-knoepfe {
   display: flex;
   flex-wrap: wrap;
@@ -22928,4 +22952,9 @@ html[data-bewegung="reduziert"] .al-satz {
 .ort-wahl {
   display: grid;
   gap: var(--space-2);
+}
+
+/* Stundenplan-Woche: Mit Marken bleibt der Fachname in voller Höhe (FEA-130) */
+.stundenplan-block:has(.termin-marken) .stundenplan-block-fach {
+  flex-shrink: 0;
 }

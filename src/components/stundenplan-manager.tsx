@@ -23,7 +23,7 @@ import { spurenVerteilen } from "@/lib/spuren";
 import { Zustand } from "@/components/zustand";
 import { Icon } from "@/components/nav-icon";
 import { rueckfrage } from "@/components/rueckfrage";
-import { wirksamerStatus, type StatusAusnahme } from "@/lib/termin-status";
+import { statusMarken, wirksamerStatus, type StatusAusnahme } from "@/lib/termin-status";
 import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 import { terminStatusOeffnen } from "@/components/termin-status-dialog";
 import { OrtWahl } from "@/components/ort-wahl";
@@ -417,15 +417,15 @@ export function StundenplanManager({
                         setTermin({ id: e.id, datum: berlinDatum(tagDatum) });
                         setMitschriftFehler("");
                       }}
-                      title={`${fach?.name ?? "Eintrag"}, ${zeit}${e.raum ? `, ${e.raum}` : ""}`}
+                      title={[fach?.name ?? "Eintrag", zeit, e.raum, ausfall ? "fällt aus" : null, ...statusMarken(status)].filter(Boolean).join(", ")}
                     >
                       <span className={`stundenplan-block-fach${ausfall ? " termin-ausfall" : ""}`}>{fach?.name ?? "Eintrag"}</span>
                       <span className="stundenplan-block-zeit">
                         <span className="vh">{TAG_LABEL_LANG[tag]}, </span>
                         {zeit}
                         {e.raum && <span className="vh">, {e.raum}</span>}
+                        <TerminStatusMarken status={status} />
                       </span>
-                      <TerminStatusMarken status={status} eigeneZeile />
                     </button>
                   );
                 })}
