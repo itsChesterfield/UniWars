@@ -493,7 +493,7 @@ export function TermineZeitband({
                   {wahl.verschoben && (
                     <button type="button" className="knopf leise klein" disabled={verschiebtGerade} onClick={() => verschieben(wahl.id, wahl.datum, null)}>
                       <Icon name="rueckgaengig" groesse={16} />
-                      Zurück zur gewohnten Zeit
+                      Gewohnte Zeit
                     </button>
                   )}
                   <p className="tz-panel-leise">Mit der Maus kannst du den Termin auch in der Woche ziehen.</p>
