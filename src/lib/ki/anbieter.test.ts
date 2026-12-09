@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kiAnfrageMit, type KiKonfig, type KiUmgebung } from "./anfrage.ts";
+import { DENK_PUFFER, kiAnfrageMit, maxTokensFuer, type KiKonfig, type KiUmgebung } from "./anfrage.ts";
 import { KiAusgelastet, KiKonfiguration, KiNichtVerfuegbar, KiZeitueberschreitung } from "./fehler.ts";
 
 const KONFIG: KiKonfig = { basisUrl: "https://api.example.test/v1/", modell: "test-modell", apiKey: "geheim-123" };
@@ -120,4 +120,14 @@ test("KI-Anfrage: Netzwerkfehler wird einmal wiederholt", async () => {
   ]);
   assert.equal((await kiAnfrageMit(KONFIG, OPTIONEN, u)).text, "geht wieder");
   assert.equal(aufrufe.length, 2);
+});
+
+test("KI-Anfrage: Mistral Large 4 bekommt einen Puffer für Denk-Token, andere Modelle nicht", async () => {
+  assert.equal(maxTokensFuer("mistral-large-4", 6000), 6000 + DENK_PUFFER);
+  assert.equal(maxTokensFuer("mistral-large-4-0", 100), 100 + DENK_PUFFER);
+  assert.equal(maxTokensFuer("mistral-large-latest", 6000), 6000);
+  assert.equal(maxTokensFuer("mistral-small-latest", 400), 400);
+  const { u, aufrufe } = umgebung([() => ok("{}")]);
+  await kiAnfrageMit({ ...KONFIG, modell: "mistral-large-4" }, OPTIONEN, u);
+  assert.equal(JSON.parse(String(aufrufe[0].init.body)).max_tokens, 100 + DENK_PUFFER);
 });
