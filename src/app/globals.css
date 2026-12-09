@@ -23905,3 +23905,119 @@ html[data-bewegung="reduziert"] .archiv-frage {
   gap: var(--space-2);
   align-self: stretch;
 }
+
+/* FEA-163 Paket 9: Prüfungsphase, Raum, Fehltage-Warnung, Unterlagen, Termin verschieben */
+.tz-hinweis {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.tz-termin-raum {
+  overflow: hidden;
+  font-size: var(--text-xs);
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tz-termin.verschoben {
+  border: 1px dashed var(--c);
+}
+
+.tz-termin.zieht {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: inset 0 0 0 2px var(--c);
+  opacity: 0.9;
+}
+
+.tz-panel-karte {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--akzent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tz-panel-verschoben,
+.tz-panel-leise {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.tz-warnung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--warn-soft);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.tz-warnung svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warnung);
+}
+
+.tz-unterlagen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tz-unterlagen a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text);
+}
+
+.tz-unterlagen a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tz-unterlagen a:hover span {
+  text-decoration: underline;
+}
+
+.tz-verschieben {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  align-self: stretch;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--linie);
+}
+
+.tz-verschieben label {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+.tz-verschieben-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tz-verschieben-zeile input {
+  width: auto;
+}
