@@ -89,6 +89,41 @@ export type Database = {
           },
         ]
       }
+      anwesenheit: {
+        Row: {
+          da: boolean
+          datum: string
+          eintrag_id: string
+          erstellt_am: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          da: boolean
+          datum: string
+          eintrag_id: string
+          erstellt_am?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          da?: boolean
+          datum?: string
+          eintrag_id?: string
+          erstellt_am?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anwesenheit_eintrag_id_fkey"
+            columns: ["eintrag_id"]
+            isOneToOne: false
+            referencedRelation: "stundenplan_eintrag"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       benachrichtigung: {
         Row: {
           erstellt_am: string
@@ -520,11 +555,14 @@ export type Database = {
           erstellt_am: string
           farbe: string | null
           fehltage_genutzt: number
+          fehltage_korrektur: number
           id: string
           max_fehltage: number | null
           name: string
           semester: string | null
+          semester_kennung: string | null
           user_id: string
+          vorlesungsmodus_fragen: boolean
         }
         Insert: {
           aktiv?: boolean
@@ -533,11 +571,14 @@ export type Database = {
           erstellt_am?: string
           farbe?: string | null
           fehltage_genutzt?: number
+          fehltage_korrektur?: number
           id?: string
           max_fehltage?: number | null
           name: string
           semester?: string | null
+          semester_kennung?: string | null
           user_id: string
+          vorlesungsmodus_fragen?: boolean
         }
         Update: {
           aktiv?: boolean
@@ -546,11 +587,14 @@ export type Database = {
           erstellt_am?: string
           farbe?: string | null
           fehltage_genutzt?: number
+          fehltage_korrektur?: number
           id?: string
           max_fehltage?: number | null
           name?: string
           semester?: string | null
+          semester_kennung?: string | null
           user_id?: string
+          vorlesungsmodus_fragen?: boolean
         }
         Relationships: []
       }
@@ -2020,28 +2064,37 @@ export type Database = {
         Row: {
           besonderheit: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum: string
+          datum_neu: string | null
           eintrag_id: string
+          end_zeit: string | null
           erstellt_am: string
           id: string
           ort: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          start_zeit: string | null
           user_id: string
         }
         Insert: {
           besonderheit?: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum: string
+          datum_neu?: string | null
           eintrag_id: string
+          end_zeit?: string | null
           erstellt_am?: string
           id?: string
           ort?: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          start_zeit?: string | null
           user_id: string
         }
         Update: {
           besonderheit?: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum?: string
+          datum_neu?: string | null
           eintrag_id?: string
+          end_zeit?: string | null
           erstellt_am?: string
           id?: string
           ort?: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          start_zeit?: string | null
           user_id?: string
         }
         Relationships: [

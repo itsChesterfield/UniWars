@@ -1,5 +1,7 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
+import Link from "next/link";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import posthog from "posthog-js";
 import {
@@ -11,12 +13,13 @@ import {
 import { belegtZeitenLaden } from "@/app/kalender/actions";
 import type { BelegtBlock } from "@/lib/kalender/google";
 import type { Tables, Enums } from "@/lib/supabase/types";
-import type { FachOption } from "@/lib/fach-option";
+import { FachFenster } from "@/components/fach-fenster";
 import { materialZiel } from "@/lib/dateiablage/material";
 import { berlinDatum } from "@/lib/zeit";
-import { mitschriftAnlegen } from "@/app/(hubs)/notizen/actions";
 import { MaterialAmZiel } from "@/components/dateiablage/material-verknuepfungen";
 import { MaterialDialog } from "@/components/dateiablage/material-dialog";
+import { AnwesenheitKnoepfe, AnwesenheitOffenMarke, fragtAnwesenheit } from "@/components/anwesenheit-knoepfe";
+import { anwesenheitStand, fachAnwesenheit, type ErfassungMitEintrag } from "@/lib/anwesenheit";
 import { useRouter, useSearchParams } from "next/navigation";
 import { StundenplanFotoDialog } from "@/components/stundenplan-foto-dialog";
 import { spurenVerteilen } from "@/lib/spuren";
@@ -117,9 +120,11 @@ export function StundenplanManager({
   embedded = false,
   ausnahmen = [],
   standardOrt = "PRAESENZ",
+  anwesenheit = [],
+  anwesenheitAb,
 }: {
   initialEintraege: Eintrag[];
-  faecher: FachOption[];
+  faecher: Tables<"fach">[];
   deadlines?: Deadline[];
   pruefungen?: Pruefung[];
   kalenderVerbunden?: boolean;
@@ -128,6 +133,9 @@ export function StundenplanManager({
   ausnahmen?: StatusAusnahme[];
   /** Vorauswahl für neue Einträge und den Foto-Import (FEA-130) */
   standardOrt?: Ort;
+  /** FEA-163: erfasste Anwesenheit und Zählbeginn */
+  anwesenheit?: ErfassungMitEintrag[];
+  anwesenheitAb?: string;
 }) {
   const [eintraege, setEintraege] = useState(initialEintraege);
   const [formOpen, setFormOpen] = useState(false);
@@ -138,8 +146,6 @@ export function StundenplanManager({
   const [termin, setTermin] = useState<{ id: string; datum: string } | null>(null);
   const vorlesung = termin ?? (direkteVorlesung?.art === "vorlesung" ? direkteVorlesung : null);
   const ausgewaehlterTermin = vorlesung ? eintraege.find((e) => e.id === vorlesung.id) : undefined;
-  const [mitschriftFehler, setMitschriftFehler] = useState("");
-  const [mitschriftWartet, mitschriftStarten] = useTransition();
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<StundenplanInput>(leeresFormular(faecher[0]?.id ?? null, standardOrt));
   const [error, setError] = useState<string | null>(null);
@@ -163,6 +169,33 @@ export function StundenplanManager({
       abgebrochen = true;
     };
   }, [kalenderVerbunden, wochenOffset]);
+
+  // Für „Anwesenheit offen“: vergangene Termine hängen an der Uhrzeit
+  const [jetzt, setJetzt] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setJetzt(new Date()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  // Antworten im Dialog führt der Stundenplan selbst nach: Neu laden würde ihn neu aufbauen und den Dialog schließen
+  const [erfasst, setErfasst] = useState(anwesenheit);
+  const anwesenheitFuer = (e: Eintrag, datum: string) =>
+    fragtAnwesenheit(datum, e.end_zeit, istAusfall(wirksamerStatus(e, ausnahmen, datum)), anwesenheitAb, jetzt)
+      ? anwesenheitStand(e.id, datum, erfasst)
+      : null;
+  function anwesenheitNachfuehren(eintragId: string, datum: string, stand: "da" | "gefehlt" | "offen") {
+    setErfasst((alt) => [
+      ...alt.filter((a) => !(a.eintrag_id === eintragId && a.datum === datum)),
+      ...(stand === "offen" ? [] : [{ eintrag_id: eintragId, datum, da: stand === "da" }]),
+    ]);
+  }
+  const vorlesungAnwesenheit = vorlesung && ausgewaehlterTermin ? anwesenheitFuer(ausgewaehlterTermin, vorlesung.datum) : null;
+  // FEA-163: Fach der Vorlesung mit Anwesenheit direkt im Dialog, Klick auf den Namen öffnet das Fach-Fenster
+  const vorlesungFach = ausgewaehlterTermin ? faecher.find((f) => f.id === ausgewaehlterTermin.fach_id) ?? null : null;
+  const zaehlAb = anwesenheitAb ?? berlinDatum(jetzt);
+  const fachEintraege = (id: string) => eintraege.filter((e) => e.fach_id === id);
+  const vorlesungZahlen = vorlesungFach ? fachAnwesenheit(fachEintraege(vorlesungFach.id), ausnahmen, erfasst, zaehlAb, jetzt) : null;
+  const [fachOffen, setFachOffen] = useState<{ id: string; jetzt: Date } | null>(null);
+  const offenesFach = fachOffen ? faecher.find((f) => f.id === fachOffen.id) ?? null : null;
 
   const belegtDieseWoche = kalenderVerbunden && belegt.woche === wochenOffset ? belegt.bloecke : [];
 
@@ -410,13 +443,10 @@ export function StundenplanManager({
                           height: Math.max((ende - start) * PX_PRO_MINUTE, 20),
                           left: `calc(${(spur / spuren) * 100}% + 1px)`,
                           width: `calc(${100 / spuren}% - 2px)`,
-                          "--c": ausfall ? "var(--text-3)" : (fach?.farbe ?? "var(--text-3)"),
+                          "--c": ausfall ? "var(--text-3)" : (fachFarbe(fach?.farbe) ?? "var(--text-3)"),
                         } as CSSProperties
                       }
-                      onClick={() => {
-                        setTermin({ id: e.id, datum: berlinDatum(tagDatum) });
-                        setMitschriftFehler("");
-                      }}
+                      onClick={() => setTermin({ id: e.id, datum: berlinDatum(tagDatum) })}
                       title={[fach?.name ?? "Eintrag", zeit, e.raum, ausfall ? "fällt aus" : null, ...statusMarken(status)].filter(Boolean).join(", ")}
                     >
                       <span className={`stundenplan-block-fach${ausfall ? " termin-ausfall" : ""}`}>{fach?.name ?? "Eintrag"}</span>
@@ -425,6 +455,7 @@ export function StundenplanManager({
                         {zeit}
                         {e.raum && <span className="vh">, {e.raum}</span>}
                         <TerminStatusMarken status={status} />
+                        {anwesenheitFuer(e, berlinDatum(tagDatum)) === "offen" && <AnwesenheitOffenMarke />}
                       </span>
                     </button>
                   );
@@ -475,19 +506,54 @@ export function StundenplanManager({
           }}>
           <p><time dateTime={vorlesung.datum}>{new Date(`${vorlesung.datum}T12:00:00Z`).toLocaleDateString("de-DE")}</time>
             {ausgewaehlterTermin.raum ? `, ${ausgewaehlterTermin.raum}` : ""}</p>
+          {vorlesungFach && (
+            <p>
+              Anwesenheit
+              {vorlesungZahlen && vorlesungZahlen.gesamt > 0 ? (
+                <>
+                  : <span className="zahl">{vorlesungZahlen.da}</span> von <span className="zahl">{vorlesungZahlen.gesamt}</span> da,{" "}
+                  <span className="zahl">{vorlesungZahlen.verpasst.length}</span> gefehlt
+                </>
+              ) : (
+                ": noch kein vergangener Termin"
+              )}
+            </p>
+          )}
           <MaterialAmZiel key={`${vorlesung.id}:${vorlesung.datum}`} ziel={{ art: "vorlesung", id: vorlesung.id, datum: vorlesung.datum }} />
-          {mitschriftFehler && <p role="alert">{mitschriftFehler}</p>}
           <div className="dat-auswahl-form">
-            <button type="button" className="knopf neben klein" disabled={mitschriftWartet} onClick={() => mitschriftStarten(async () => {
-              try {
-                const notiz = await mitschriftAnlegen(vorlesung.id, vorlesung.datum);
-                router.push(`/notizen?id=${notiz.id}`);
-              } catch { setMitschriftFehler("Die Mitschrift konnte nicht geöffnet werden."); }
-            })}>Mitschrift öffnen</button>
+            <Link className="knopf neben klein" href={`/notizen?fachId=${encodeURIComponent(ausgewaehlterTermin.fach_id)}`}>Notizen</Link>
             <button type="button" className="knopf leise klein" onClick={() => terminStatusOeffnen({ eintragId: ausgewaehlterTermin.id, datum: vorlesung.datum })}>Status ändern</button>
             <button type="button" className="knopf leise klein" onClick={() => { setTermin(null); openEditForm(ausgewaehlterTermin); }}>Termin bearbeiten</button>
+            {vorlesungFach && (
+              <button type="button" className="knopf leise klein" aria-haspopup="dialog" onClick={() => setFachOffen({ id: vorlesungFach.id, jetzt })}>Fach öffnen</button>
+            )}
           </div>
+          {vorlesungAnwesenheit && (
+            <div className="anwesenheit-abfrage">
+              <p>Warst du da?</p>
+              <AnwesenheitKnoepfe
+                eintragId={ausgewaehlterTermin.id}
+                datum={vorlesung.datum}
+                stand={vorlesungAnwesenheit}
+                beschriftung={`Anwesenheit am ${new Date(`${vorlesung.datum}T12:00:00Z`).toLocaleDateString("de-DE")}`}
+                quelle="kalender"
+                neuLaden={false}
+                onGeaendert={(stand) => anwesenheitNachfuehren(ausgewaehlterTermin.id, vorlesung.datum, stand)}
+              />
+            </div>
+          )}
         </MaterialDialog>
+      )}
+      {fachOffen && offenesFach && (
+        <FachFenster
+          fach={offenesFach}
+          eintraege={fachEintraege(offenesFach.id)}
+          ausnahmen={ausnahmen}
+          erfasst={erfasst}
+          von={anwesenheitAb ?? berlinDatum(fachOffen.jetzt)}
+          jetzt={fachOffen.jetzt}
+          schliessen={() => setFachOffen(null)}
+        />
       )}
       {formOpen && (
         <form className="crud-form" onSubmit={handleSubmit}>

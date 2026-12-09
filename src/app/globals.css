@@ -23047,3 +23047,947 @@ html[data-bewegung="reduziert"] .al-satz {
 .stundenplan-block:has(.termin-marken) .stundenplan-block-fach {
   flex-shrink: 0;
 }
+
+/* Anwesenheit pro Vorlesung (FEA-163, Paket 3) */
+
+/* Fach-Zeile: Der Name ist der Knopf, seine Klickfläche deckt die ganze Zeile ab; das Menü liegt darüber */
+.fach-zeile {
+  position: relative;
+  /* Etwas Luft für die Hover-Fläche, ohne die Zeile zu verschieben */
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-m);
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+.fach-zeile:has(.fach-zeile-knopf:hover) {
+  background: var(--hover);
+}
+
+.fach-zeile:has(.fach-zeile-knopf:active) {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.fach-zeile-knopf {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fach-zeile-knopf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-m);
+}
+
+.fach-zeile-knopf:focus-visible {
+  outline: none;
+}
+
+.fach-zeile-knopf:focus-visible::after {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.fach-zeile .entry-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.anwesenheit-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* „Warst du da?“ im Termin-Panel und im Stundenplan-Dialog */
+.anwesenheit-abfrage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.anwesenheit-abfrage p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-meta);
+}
+
+.anwesenheit-knoepfe button,
+.anwesenheit-frage-knoepfe button {
+  white-space: nowrap;
+}
+
+.anwesenheit-knoepfe button:disabled {
+  cursor: progress;
+}
+
+/* Vergangener Termin ohne Antwort: leise, gestrichelt statt gefüllt, damit es keine weitere Marke wird */
+.anwesenheit-offen {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  border: 1px dashed currentColor;
+  border-radius: var(--radius-s);
+  color: var(--text-2);
+  font-size: var(--text-klein);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stundenplan-block .anwesenheit-offen {
+  margin-left: var(--space-1);
+}
+
+/* Fach-Dialog */
+.fach-anw {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: min(420px, 80vw);
+}
+
+.fach-anw-satz {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.fach-anw-grenze {
+  color: var(--fehler-text);
+}
+
+.fach-anw-hinweis {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-meta);
+}
+
+.fach-anw-titel {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.fach-anw-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fach-anw-termin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) 0;
+  font-size: var(--text-meta);
+}
+
+/* Frage nach der Vorlesung: Platz und Form wie die Meldung, damit sie wie ein Teil der App wirkt */
+.anwesenheit-frage {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-8);
+  z-index: var(--z-modal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: max-content;
+  max-width: min(560px, calc(100% - var(--space-8)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  box-shadow:
+    0 0 0 1px var(--linie-2),
+    0 24px 48px -20px var(--schatten);
+  transform: translateX(-50%);
+  animation: meldung-ein var(--dur-short) var(--ease-out);
+}
+
+.anwesenheit-frage p {
+  margin: 0;
+}
+
+.anwesenheit-frage-zeit {
+  color: var(--text-2);
+}
+
+.anwesenheit-frage-knoepfe {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anwesenheit-frage {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .anwesenheit-frage {
+  animation: none;
+}
+
+@media (max-width: 760px) {
+  .anwesenheit-frage {
+    bottom: calc(var(--space-16) + var(--space-3) + env(safe-area-inset-bottom));
+  }
+}
+
+/* FEA-163 Paket 5: „Vorlesungsmodus starten?“ oben mittig, unter der Kopfleiste. Unten sitzen Meldungen und die Anwesenheitsfrage. */
+.modus-frage {
+  position: fixed;
+  top: calc(var(--space-16) + env(safe-area-inset-top));
+  left: 50%;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: max-content;
+  max-width: min(640px, calc(100% - var(--space-8)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  box-shadow:
+    0 0 0 1px var(--linie-2),
+    0 24px 48px -20px var(--schatten);
+  transform: translateX(-50%);
+  animation: modus-ein var(--dur-short) var(--ease-out);
+}
+
+/* Von oben herein, passend zur Lage unter der Kopfleiste */
+@keyframes modus-ein {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-1 * var(--space-2)));
+  }
+}
+
+.modus-frage p {
+  margin: 0;
+}
+
+.modus-frage-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.modus-frage-knoepfe button {
+  white-space: nowrap;
+}
+
+.modus-frage-knoepfe button:disabled {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modus-frage {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .modus-frage {
+  animation: none;
+}
+
+/* FEA-163 Paket 5: Vorlesungsmodus. Mitschrift breit, Unterlagen des Fachs als schmale Spalte daneben. */
+.vorlesung-raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.vorlesung-abschnitt {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.vorlesung-mitschrift {
+  min-width: 0;
+}
+
+.vorlesung-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  max-width: 52ch;
+  padding: var(--space-6) 0;
+}
+
+.vorlesung-start p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.vorlesung-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vorlesung-editor-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.vorlesung-editor-titel {
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.vorlesung-editor-titel:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vorlesung-seite {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.vorlesung-liste {
+  align-self: stretch;
+}
+
+.vorlesung-liste ul {
+  /* Klickfläche ragt über den Rand, der Text steht bündig mit der Überschrift */
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.vorlesung-liste button {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vorlesung-liste button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.vorlesung-leer {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 1100px) {
+  .vorlesung-raster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vorlesung-seite {
+    position: static;
+  }
+}
+
+/* FEA-163 Paket 1: Fachfarbe aus den acht Tönen. Auswahl als Strich unter dem Feld (DESIGN.md Abschnitt 3). */
+.farb-wahl {
+  min-width: 0;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.farb-wahl legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.farb-wahl-felder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  /* Klickflächen 40 px, die Farbfelder stehen bündig mit der Beschriftung */
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.crud-form .farb-wahl-feld,
+.farb-wahl-feld {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.farb-wahl-feld:hover {
+  background: var(--hover);
+}
+
+/* Das Radio bleibt bedienbar (Pfeiltasten, Screenreader), sichtbar ist nur das Farbfeld */
+.crud-form .farb-wahl-feld input,
+.farb-wahl-feld input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.farb-wahl-feld span {
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-s);
+  background: var(--ton);
+}
+
+.farb-wahl-feld:has(input:checked)::after {
+  content: "";
+  position: absolute;
+  right: var(--space-2);
+  bottom: 0;
+  left: var(--space-2);
+  height: 2px;
+  background: var(--text);
+}
+
+.farb-wahl-feld:has(input:focus-visible) {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* FEA-163 Paket 7: „Semester vorbei. Fächer archivieren?“ unten mittig, wie Meldungen */
+.archiv-frage {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-8);
+  z-index: var(--z-modal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: max-content;
+  max-width: min(600px, calc(100% - var(--space-8)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  box-shadow:
+    0 0 0 1px var(--linie-2),
+    0 24px 48px -20px var(--schatten);
+  transform: translateX(-50%);
+  animation: meldung-ein var(--dur-short) var(--ease-out);
+}
+
+.archiv-frage p {
+  margin: 0;
+}
+
+.archiv-frage-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.archiv-frage-knoepfe button {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archiv-frage {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .archiv-frage {
+  animation: none;
+}
+
+@media (max-width: 760px) {
+  /* über der Handy-Leiste */
+  .archiv-frage {
+    bottom: calc(var(--space-24) + env(safe-area-inset-bottom));
+  }
+}
+
+.archiv-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 52ch;
+}
+
+.archiv-dialog p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.archiv-dialog fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.archiv-dialog legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.archiv-dialog .fach-checkbox {
+  min-height: 32px;
+  font-size: var(--text-md);
+}
+
+.archiv-fach-farbe {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.archiv-dialog-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* FEA-163 Paket 7: „Archiviert“ in der Dateiablage, eingeklappt, nach Semester gruppiert */
+.dat-archiv {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--linie);
+}
+
+.dat-archiv-kopf {
+  width: 100%;
+  color: var(--text-2);
+}
+
+.dat-archiv-kopf > svg {
+  flex: none;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.dat-archiv-kopf[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+
+.dat-archiv-semester h3 {
+  margin: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.dat-archiv-hinweis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dat-archiv-kopf > svg {
+    transition: none;
+  }
+}
+
+/* FEA-163 Paket 1: Fachfarbe aus den acht Tönen. Auswahl als Strich unter dem Feld (DESIGN.md Abschnitt 3). */
+.farb-wahl {
+  min-width: 0;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.farb-wahl legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.farb-wahl-felder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  /* Klickflächen 40 px, die Farbfelder stehen bündig mit der Beschriftung */
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.crud-form .farb-wahl-feld,
+.farb-wahl-feld {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+
+.farb-wahl-feld:hover {
+  background: var(--hover);
+}
+
+/* Das Radio bleibt bedienbar (Pfeiltasten, Screenreader), sichtbar ist nur das Farbfeld */
+.crud-form .farb-wahl-feld input,
+.farb-wahl-feld input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.farb-wahl-feld span {
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-s);
+  background: var(--ton);
+}
+
+.farb-wahl-feld:has(input:checked)::after {
+  content: "";
+  position: absolute;
+  right: var(--space-2);
+  bottom: 0;
+  left: var(--space-2);
+  height: 2px;
+  background: var(--text);
+}
+
+.farb-wahl-feld:has(input:focus-visible) {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* FEA-163 Paket 7: „Semester vorbei. Fächer archivieren?“ unten mittig, wie Meldungen */
+.archiv-frage {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-8);
+  z-index: var(--z-modal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: max-content;
+  max-width: min(600px, calc(100% - var(--space-8)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  box-shadow:
+    0 0 0 1px var(--linie-2),
+    0 24px 48px -20px var(--schatten);
+  transform: translateX(-50%);
+  animation: meldung-ein var(--dur-short) var(--ease-out);
+}
+
+.archiv-frage p {
+  margin: 0;
+}
+
+.archiv-frage-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.archiv-frage-knoepfe button {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archiv-frage {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .archiv-frage {
+  animation: none;
+}
+
+@media (max-width: 760px) {
+  /* über der Handy-Leiste */
+  .archiv-frage {
+    bottom: calc(var(--space-24) + env(safe-area-inset-bottom));
+  }
+}
+
+.archiv-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 52ch;
+}
+
+.archiv-dialog p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.archiv-dialog fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.archiv-dialog legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.archiv-dialog .fach-checkbox {
+  min-height: 32px;
+  font-size: var(--text-md);
+}
+
+.archiv-fach-farbe {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.archiv-dialog-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* FEA-163 Paket 7: „Archiviert“ in der Dateiablage, eingeklappt, nach Semester gruppiert */
+.dat-archiv {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--linie);
+}
+
+.dat-archiv-kopf {
+  width: 100%;
+  color: var(--text-2);
+}
+
+.dat-archiv-kopf > svg {
+  flex: none;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.dat-archiv-kopf[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+
+.dat-archiv-semester h3 {
+  margin: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.dat-archiv-hinweis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-4);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dat-archiv-kopf > svg {
+    transition: none;
+  }
+}
+
+.tz-panel-dazu dd + dt {
+  margin-top: var(--space-2);
+}
+
+/* Im Fach-Fenster ohne eigenen Kasten, nur durch eine Linie von der Anwesenheit getrennt */
+.crud-form.fach-fenster-form {
+  margin-top: var(--space-5);
+  padding: var(--space-5) 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-top: 1px solid var(--linie);
+}
+
+/* FEA-163: Panel im Zeitband weggeklickt, das Band nimmt die volle Breite */
+.tz.tz-ohne-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tz-panel-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-self: stretch;
+}
+
+/* FEA-163 Paket 9: Prüfungsphase, Raum, Fehltage-Warnung, Unterlagen, Termin verschieben */
+.tz-hinweis {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+/* Raum in derselben Zeile wie die Uhrzeit, damit kurze Termine nicht überlaufen */
+.tz-termin.stunde .tz-termin-zeit {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tz-termin.verschoben {
+  border: 1px dashed var(--c);
+}
+
+.tz-termin.zieht {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+
+.tz-panel-karte {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--akzent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tz-panel-verschoben {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.tz-panel-verschoben p,
+.tz-panel-leise {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.tz-warnung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--warn-soft);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.tz-warnung svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warnung);
+}
+
+.tz-unterlage {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text);
+}
+
+.tz-unterlage span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tz-unterlage:hover span {
+  text-decoration: underline;
+}

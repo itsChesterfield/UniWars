@@ -11,9 +11,7 @@ import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
 import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
-import { NaechsterTermin } from "@/components/naechster-termin";
 import { TermineZeitband } from "@/components/termine-zeitband";
-import { FachManager } from "@/components/fach-manager";
 import { StundenplanManager } from "@/components/stundenplan-manager";
 import { DeadlineManager } from "@/components/deadline-manager";
 import { TodoManager } from "@/components/todo-manager";
@@ -28,7 +26,7 @@ import { Zustand } from "@/components/zustand";
 import { gesamtnote } from "@/lib/noten";
 import { FortschrittSeite } from "@/components/fortschritt-views";
 import { SegmentedCard } from "@/components/segmented-card";
-import { ErfassenKnopf, FachNeuKnopf, HauptErfassenKnopf } from "@/components/erfassen-knopf";
+import { ErfassenKnopf, HauptErfassenKnopf } from "@/components/erfassen-knopf";
 import type { Speiseplan } from "@/lib/mensa";
 import { DetailAnsicht } from "@/components/detail-ansicht";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
@@ -42,6 +40,7 @@ import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { kopfAufgaben, kopfFortschritt, kopfNoten, kopfTermine, minutenDieseWoche } from "@/lib/bereichskopf";
 import type { FaelligeKarten, ThemaStand } from "@/components/hub/hub-daten";
 import { darstellungLesen } from "@/lib/personalisierung";
+import type { ErfassungMitEintrag } from "@/lib/anwesenheit";
 
 type Fach = Tables<"fach">;
 type Deadline = Tables<"deadline">;
@@ -52,14 +51,6 @@ type Eintrag = Tables<"stundenplan_eintrag">;
 type LernSession = Tables<"lern_session">;
 type Settings = Tables<"settings">;
 
-function heutigesDatum(): string {
-  return new Date().toLocaleDateString("de-DE", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-}
-
 export function DashboardContent({
   faecher,
   deadlines,
@@ -68,6 +59,11 @@ export function DashboardContent({
   pruefungen,
   stundenplanEintraege,
   ausnahmen = [],
+  anwesenheit = [],
+  anwesenheitAb,
+  vorlesungEnde = null,
+  pruefungEnde = null,
+  ortZusatz = null,
   ectsJeFach,
   lernSessions,
   settings,
@@ -91,6 +87,13 @@ export function DashboardContent({
   stundenplanEintraege: Eintrag[];
   /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
   ausnahmen?: Tables<"stundenplan_ausnahme">[];
+  /** FEA-163: erfasste Anwesenheit pro Termin und Zählbeginn (JJJJ-MM-TT) */
+  anwesenheit?: ErfassungMitEintrag[];
+  anwesenheitAb?: string;
+  /** FEA-163 Paket 9: Semestergrenzen für die Prüfungsphase und Zusatz für die Kartensuche */
+  vorlesungEnde?: string | null;
+  pruefungEnde?: string | null;
+  ortZusatz?: string | null;
   /** ECTS je Fach, auch archivierter Fächer, für die Gesamtnote */
   ectsJeFach: Record<string, number | null>;
   lernSessions: LernSession[];
@@ -157,7 +160,6 @@ export function DashboardContent({
         <SegmentedCard
           title="Termine"
           titelVerstecken
-          subtitle={heutigesDatum()}
           className={klasse}
           aktion={
             <KalenderButton
@@ -165,9 +167,6 @@ export function DashboardContent({
               verbunden={kalender.verbunden}
               probleme={kalender.probleme}
             />
-          }
-          banner={
-            <NaechsterTermin deadlines={deadlines} pruefungen={pruefungen} faecher={faecher} />
           }
           key={searchParams.get("vorlesung") ? "direkte-vorlesung" : "termine"}
           startSegment={searchParams.get("vorlesung") ? "plan" : undefined}
@@ -184,6 +183,11 @@ export function DashboardContent({
                   faecher={faecher}
                   serverJetzt={serverJetzt}
                   ausnahmen={ausnahmen}
+                  anwesenheit={anwesenheit}
+                  anwesenheitAb={anwesenheitAb}
+                  vorlesungEnde={vorlesungEnde}
+                  pruefungEnde={pruefungEnde}
+                  ortZusatz={ortZusatz}
                 />
               ),
             },
@@ -215,6 +219,8 @@ export function DashboardContent({
                   embedded
                   ausnahmen={ausnahmen}
                   standardOrt={settings.standard_ort}
+                  anwesenheit={anwesenheit}
+                  anwesenheitAb={anwesenheitAb}
                 />
               ),
             },
@@ -367,8 +373,6 @@ export function DashboardContent({
       <HauptErfassenKnopf>Aufgabe</HauptErfassenKnopf>
     ) : bereich === "noten" ? (
       <HauptErfassenKnopf modus="NOTE">Note</HauptErfassenKnopf>
-    ) : bereich === "faecher" && faecher.length > 0 ? (
-      <FachNeuKnopf />
     ) : undefined;
 
   return (
@@ -407,7 +411,7 @@ export function DashboardContent({
         <div key={bereich} className="hubseite bereich-ein">
           <Bereichskopf
             titel={info.name}
-            untertitel={bereich === "faecher" && faecher.length ? undefined : info.untertitel}
+            untertitel={info.untertitel}
             {...kopf}
             aktionen={
               bereich === "termine" || bereich === "aufgaben" || bereich === "noten" ? (
@@ -428,13 +432,6 @@ export function DashboardContent({
             <div className="dashboard-grid">
               <div className="span-12">
                 <FortschrittSeite lernSessions={lernSessions} faecher={faecher} settings={settings} />
-              </div>
-            </div>
-          )}
-          {bereich === "faecher" && (
-            <div className="dashboard-grid">
-              <div className="span-12">
-                <FachManager initialFaecher={faecher} />
               </div>
             </div>
           )}

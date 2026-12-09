@@ -32,7 +32,12 @@ export default async function NotizenSeite() {
   const tag = berlinWochentag(jetzt);
   const uhr = berlinUhrzeit(jetzt);
   const laufend = (stundenplan ?? []).find(
-    (e) => e.tag === tag && e.start_zeit.slice(0, 5) <= uhr && uhr < e.end_zeit.slice(0, 5),
+    (e) =>
+      e.tag === tag &&
+      e.start_zeit.slice(0, 5) <= uhr &&
+      uhr < e.end_zeit.slice(0, 5) &&
+      // nur aktive Fächer, archivierte (Paket 7) haben keine Vorlesung mehr
+      (faecher ?? []).some((f) => f.id === e.fach_id),
   );
   const heute = berlinDatum(jetzt);
   const laufendeVorlesung: LaufendeVorlesung | null = laufend

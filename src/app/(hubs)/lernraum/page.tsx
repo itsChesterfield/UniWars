@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { tabelleFehlt } from "@/lib/hubs/datenbank";
-import { Icon } from "@/components/nav-icon";
 import { Einrichtung, Zustand } from "@/components/zustand";
 import { Bereichskopf } from "@/components/hubs/bereichskopf";
+import { ErfassenKnopf } from "@/components/erfassen-knopf";
 import { LernRaeume } from "@/components/lernraum/raeume";
 import { anzahlFaellig } from "@/lib/karteikarten/wiederholung";
 import { naechsterSchritt, raumStand, raumUnter } from "@/lib/lernraum-schritt";
@@ -41,10 +40,7 @@ export default async function LernraumUebersicht() {
           icon="lernraum"
           titel="Noch keine Fächer."
           aktion={
-            <Link href="/faecher" className="knopf neben klein">
-              <Icon name="plus" groesse={16} />
-              Fach anlegen
-            </Link>
+            <ErfassenKnopf modus="FACH">Fach anlegen</ErfassenKnopf>
           }
         >
           Jedes Fach bekommt automatisch einen Lernraum mit seinen PDFs und Notizen als Quellen.

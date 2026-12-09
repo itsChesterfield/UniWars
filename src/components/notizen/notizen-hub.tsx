@@ -102,12 +102,13 @@ export function NotizenHub({
   useEffect(() => {
     if (automatischGeoeffnet.current) return;
     automatischGeoeffnet.current = true;
-    if (auswahlId || notizen.length === 0 || !window.matchMedia("(min-width: 761px)").matches) return;
+    // Mit Fach in der Adresse (Knopf „Notizen“ am Termin, FEA-163) nur die Liste des Fachs zeigen, nichts öffnen
+    if (auswahlId || fachFilter || notizen.length === 0 || !window.matchMedia("(min-width: 761px)").matches) return;
     const neueste = [...notizen].sort((a, b) => b.geaendert_am.localeCompare(a.geaendert_am))[0];
     const params = new URLSearchParams(searchParams.toString());
     params.set("id", neueste.id);
     router.replace(`${pfad}?${params.toString()}`, { scroll: false });
-  }, [auswahlId, notizen, pfad, router, searchParams]);
+  }, [auswahlId, fachFilter, notizen, pfad, router, searchParams]);
   const listeOffen = useBrowserWert(LISTE_SCHLUESSEL, "0") === "1";
   const listeUmschalten = () => browserWertSchreiben(LISTE_SCHLUESSEL, listeOffen ? null : "1");
 

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { fachZuordnungen, type MaterialFachZuordnung } from "@/lib/dateiablage/material";
+import type { MaterialFachZuordnung } from "@/lib/dateiablage/material";
 import { kiKonfiguriert } from "@/lib/ki/anbieter";
 import { hubMaterialLaden } from "@/lib/dateiablage/material-server";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +8,8 @@ import { tabelleFehlt } from "@/lib/hubs/datenbank";
 import { SPEICHER_LIMIT_BYTES } from "@/lib/dateiablage/dateien";
 import { EinrichtungHinweis, HubKopf } from "@/components/hubs/hub-bausteine";
 import { Dateiablage, type Ordner } from "@/components/dateiablage/dateiablage";
+import { fachSemester } from "@/lib/semester";
+import { hochschuleArtLand } from "@/lib/semester-server";
 
 export const metadata = { title: "Dateiablage · UniVerse" };
 
@@ -18,7 +20,7 @@ export default async function DateiablageSeite() {
 
   const [{ data: dateien, error }, { data: faecher, error: fachFehler }, material, zuordnung, themen, info, freigabeTabellen, pdfStand, belegung] = await Promise.all([
     supabase.from("datei").select("*").order("erstellt_am", { ascending: false }),
-    supabase.from("fach").select("id, name, farbe, aktiv").order("erstellt_am", { ascending: true }),
+    supabase.from("fach").select("id, name, farbe, aktiv, erstellt_am, semester_kennung").order("erstellt_am", { ascending: true }),
     hubMaterialLaden(supabase),
     supabase.from("material_ablage_fach").select("art, material_id, fach_id, ausgeblendet, thema_id"),
     supabase.from("material_thema").select("id, fach_id, name").order("position").order("name"),
@@ -44,20 +46,16 @@ export default async function DateiablageSeite() {
     : zuordnung;
   if (basisZuordnung.error && !tabelleFehlt(basisZuordnung.error)) throw new Error("Fachzuordnungen konnten nicht geladen werden.");
   const zuordnungen: MaterialFachZuordnung[] = basisZuordnung.data ?? [];
-  const belegteFaecher = new Set([
-    ...liste.flatMap((d) => fachZuordnungen(d.fach_id, zuordnungen.filter((z) => z.art === "datei" && z.material_id === d.id))),
-    ...material.flatMap((m) => fachZuordnungen(m.fachId, zuordnungen.filter((z) => z.art === m.art && z.material_id === m.id))),
-  ]);
+  // FEA-163 Paket 7: archivierte Fächer stehen unter „Archiviert“, gruppiert nach ihrem Semester
+  const { art, land } = await hochschuleArtLand(supabase);
   const ordner: Ordner[] = [
     { id: null, name: "Lose Blätter", farbe: null },
-    ...(faecher ?? [])
-      .filter((f) => f.aktiv || belegteFaecher.has(f.id))
-      .map((f) => ({ id: f.id, name: f.aktiv ? f.name : `${f.name} (archiviert)`, farbe: f.farbe })),
+    ...(faecher ?? []).map((f) => ({ id: f.id, name: f.name, farbe: f.farbe, archiv: f.aktiv ? null : fachSemester(f, art, land) })),
   ];
 
   return (
     <Suspense fallback={null}>
-      <Dateiablage userId={user.id} initialDateien={liste} material={material} themen={themen.data ?? []} info={info.data ?? []} workflow={!themen.error && !info.error} freigaben={!freigabeTabellen.error} ki={kiKonfiguriert()} pdfStand={pdfStand.data ?? []} zuordnungen={zuordnungen} mehrfachVerfuegbar={!basisZuordnung.error} ordner={ordner} speicherBelegt={belegung.data} limit={SPEICHER_LIMIT_BYTES} />
+      <Dateiablage userId={user.id} initialDateien={liste} material={material} themen={themen.data ?? []} info={info.data ?? []} workflow={!themen.error && !info.error} freigaben={!freigabeTabellen.error} ki={kiKonfiguriert()} pdfStand={pdfStand.data ?? []} zuordnungen={zuordnungen} mehrfachVerfuegbar={!basisZuordnung.error} ordner={ordner} land={land} speicherBelegt={belegung.data} limit={SPEICHER_LIMIT_BYTES} />
     </Suspense>
   );
 }

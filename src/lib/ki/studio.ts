@@ -115,7 +115,7 @@ export const BEREICHE_ZUM_OEFFNEN: Record<string, string> = {
   prüfungen: "/aufgaben",
   noten: "/noten",
   fortschritt: "/fortschritt",
-  fächer: "/faecher",
+  fächer: "/termine",
   dateiablage: "/dateiablage",
   notizen: "/notizen",
   karteikarten: "/karteikarten",
