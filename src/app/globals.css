@@ -23047,3 +23047,53 @@ html[data-bewegung="reduziert"] .al-satz {
 .stundenplan-block:has(.termin-marken) .stundenplan-block-fach {
   flex-shrink: 0;
 }
+
+/* FEA-163 Paket 5: „Vorlesungsmodus starten?“ oben mittig, unter der Kopfleiste. Unten sitzen Meldungen und die Anwesenheitsfrage. */
+.modus-frage {
+  position: fixed;
+  top: calc(var(--space-16) + env(safe-area-inset-top));
+  left: 50%;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: max-content;
+  max-width: min(640px, calc(100% - var(--space-8)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  box-shadow:
+    0 0 0 1px var(--linie-2),
+    0 24px 48px -20px var(--schatten);
+  transform: translateX(-50%);
+  animation: meldung-ein var(--dur-short) var(--ease-out);
+}
+
+.modus-frage p {
+  margin: 0;
+}
+
+.modus-frage-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.modus-frage-knoepfe button {
+  white-space: nowrap;
+}
+
+.modus-frage-knoepfe button:disabled {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modus-frage {
+    animation: none;
+  }
+}
