@@ -1,8 +1,8 @@
 "use client";
 
 import { fachFarbe } from "@/lib/fach-farben";
-import { useEffect, useState, useTransition, type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/nav-icon";
 import { fuenfWerktage, bandOben, jetztImBand, zeitSpanne, ZEITBAND } from "@/lib/termine-zeitband";
 import type { Ereignis } from "@/lib/hub-buehne";
@@ -13,7 +13,6 @@ import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marke
 import { terminStatusOeffnen } from "@/components/termin-status-dialog";
 import { AnwesenheitKnoepfe, AnwesenheitOffenMarke, fragtAnwesenheit } from "@/components/anwesenheit-knoepfe";
 import { anwesenheitStand, fachAnwesenheit, type ErfassungMitEintrag } from "@/lib/anwesenheit";
-import { mitschriftAnlegen } from "@/app/(hubs)/notizen/actions";
 import { FachFenster } from "@/components/fach-fenster";
 import { berlinDatum } from "@/lib/zeit";
 
@@ -81,9 +80,6 @@ export function TermineZeitband({
   const wahlZahlen = wahlFach ? fachAnwesenheit(fachEintraege(wahlFach.id), ausnahmen, anwesenheit, zaehlAb, jetzt) : null;
   const [fachOffen, setFachOffen] = useState<{ id: string; jetzt: Date } | null>(null);
   const offenesFach = fachOffen ? fach(fachOffen.id) : null;
-  const router = useRouter();
-  const [mitschriftWartet, mitschriftStarten] = useTransition();
-  const [mitschriftFehler, setMitschriftFehler] = useState<string | null>(null);
 
   const tagName = (datum: string) => new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${datum}T12:00:00Z`));
 
@@ -185,26 +181,11 @@ export function TermineZeitband({
             </dl>
             {wahl.art === "stunde" ? (
               <div className="tz-panel-knoepfe">
-                <button
-                  type="button"
-                  className="knopf neben"
-                  disabled={mitschriftWartet}
-                  aria-busy={mitschriftWartet}
-                  onClick={() =>
-                    mitschriftStarten(async () => {
-                      setMitschriftFehler(null);
-                      try {
-                        const notiz = await mitschriftAnlegen(wahl.id, wahl.datum);
-                        router.push(`/notizen?id=${notiz.id}`);
-                      } catch {
-                        setMitschriftFehler("Die Mitschrift konnte nicht geöffnet werden.");
-                      }
-                    })
-                  }
-                >
+                {/* FEA-163: nur in den Notizen-Hub, gefiltert auf das Fach; eine Notiz legt man dort selbst an */}
+                <Link className="knopf neben" href={wahl.fachId ? `/notizen?fachId=${encodeURIComponent(wahl.fachId)}` : "/notizen"}>
                   <Icon name="notizen" groesse={16} />
-                  Mitschrift starten
-                </button>
+                  Notizen
+                </Link>
                 {wahlFach && (
                   <button type="button" className="knopf leise" aria-haspopup="dialog" onClick={() => setFachOffen({ id: wahlFach.id, jetzt })}>
                     Fach öffnen
@@ -215,11 +196,6 @@ export function TermineZeitband({
                 </button>
               </div>
             ) : null}
-            {mitschriftFehler && wahl.art === "stunde" && (
-              <p className="formular-fehler" role="alert">
-                {mitschriftFehler}
-              </p>
-            )}
             {wahl.art === "stunde" && wahlAnwesenheit && (
               <div className="anwesenheit-abfrage">
                 <p>Warst du da?</p>

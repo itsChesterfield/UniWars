@@ -1,6 +1,7 @@
 "use client";
 
 import { fachFarbe } from "@/lib/fach-farben";
+import Link from "next/link";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import posthog from "posthog-js";
 import {
@@ -15,7 +16,6 @@ import type { Tables, Enums } from "@/lib/supabase/types";
 import { FachFenster } from "@/components/fach-fenster";
 import { materialZiel } from "@/lib/dateiablage/material";
 import { berlinDatum } from "@/lib/zeit";
-import { mitschriftAnlegen } from "@/app/(hubs)/notizen/actions";
 import { MaterialAmZiel } from "@/components/dateiablage/material-verknuepfungen";
 import { MaterialDialog } from "@/components/dateiablage/material-dialog";
 import { AnwesenheitKnoepfe, AnwesenheitOffenMarke, fragtAnwesenheit } from "@/components/anwesenheit-knoepfe";
@@ -146,8 +146,6 @@ export function StundenplanManager({
   const [termin, setTermin] = useState<{ id: string; datum: string } | null>(null);
   const vorlesung = termin ?? (direkteVorlesung?.art === "vorlesung" ? direkteVorlesung : null);
   const ausgewaehlterTermin = vorlesung ? eintraege.find((e) => e.id === vorlesung.id) : undefined;
-  const [mitschriftFehler, setMitschriftFehler] = useState("");
-  const [mitschriftWartet, mitschriftStarten] = useTransition();
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<StundenplanInput>(leeresFormular(faecher[0]?.id ?? null, standardOrt));
   const [error, setError] = useState<string | null>(null);
@@ -448,10 +446,7 @@ export function StundenplanManager({
                           "--c": ausfall ? "var(--text-3)" : (fachFarbe(fach?.farbe) ?? "var(--text-3)"),
                         } as CSSProperties
                       }
-                      onClick={() => {
-                        setTermin({ id: e.id, datum: berlinDatum(tagDatum) });
-                        setMitschriftFehler("");
-                      }}
+                      onClick={() => setTermin({ id: e.id, datum: berlinDatum(tagDatum) })}
                       title={[fach?.name ?? "Eintrag", zeit, e.raum, ausfall ? "fällt aus" : null, ...statusMarken(status)].filter(Boolean).join(", ")}
                     >
                       <span className={`stundenplan-block-fach${ausfall ? " termin-ausfall" : ""}`}>{fach?.name ?? "Eintrag"}</span>
@@ -525,14 +520,8 @@ export function StundenplanManager({
             </p>
           )}
           <MaterialAmZiel key={`${vorlesung.id}:${vorlesung.datum}`} ziel={{ art: "vorlesung", id: vorlesung.id, datum: vorlesung.datum }} />
-          {mitschriftFehler && <p role="alert">{mitschriftFehler}</p>}
           <div className="dat-auswahl-form">
-            <button type="button" className="knopf neben klein" disabled={mitschriftWartet} onClick={() => mitschriftStarten(async () => {
-              try {
-                const notiz = await mitschriftAnlegen(vorlesung.id, vorlesung.datum);
-                router.push(`/notizen?id=${notiz.id}`);
-              } catch { setMitschriftFehler("Die Mitschrift konnte nicht geöffnet werden."); }
-            })}>Mitschrift öffnen</button>
+            <Link className="knopf neben klein" href={`/notizen?fachId=${encodeURIComponent(ausgewaehlterTermin.fach_id)}`}>Notizen</Link>
             <button type="button" className="knopf leise klein" onClick={() => terminStatusOeffnen({ eintragId: ausgewaehlterTermin.id, datum: vorlesung.datum })}>Status ändern</button>
             <button type="button" className="knopf leise klein" onClick={() => { setTermin(null); openEditForm(ausgewaehlterTermin); }}>Termin bearbeiten</button>
             {vorlesungFach && (

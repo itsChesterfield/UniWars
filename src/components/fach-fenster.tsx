@@ -115,24 +115,16 @@ export function FachFenster({
         <label htmlFor="fach-name">Name</label>
         <input id="fach-name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
 
-        <div className="crud-form-reihe">
-          <div>
-            <label htmlFor="fach-semester">Semester</label>
-            <input id="fach-semester" value={form.semester ?? ""} onChange={(e) => setForm((f) => ({ ...f, semester: e.target.value || null }))} />
-          </div>
-          <div>
-            <label htmlFor="fach-ects">ECTS</label>
-            <input
-              id="fach-ects"
-              type="number"
-              inputMode="decimal"
-              step="0.5"
-              min="0"
-              value={form.ects ?? ""}
-              onChange={(e) => setForm((f) => ({ ...f, ects: e.target.value === "" ? null : Number(e.target.value) }))}
-            />
-          </div>
-        </div>
+        <label htmlFor="fach-ects">ECTS</label>
+        <input
+          id="fach-ects"
+          type="number"
+          inputMode="decimal"
+          step="0.5"
+          min="0"
+          value={form.ects ?? ""}
+          onChange={(e) => setForm((f) => ({ ...f, ects: e.target.value === "" ? null : Number(e.target.value) }))}
+        />
 
         <FachFarbWahl wert={form.farbe ?? naechsteFarbe([])} onWahl={(farbe) => setForm((f) => ({ ...f, farbe }))} />
 
