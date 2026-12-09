@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import posthog from "posthog-js";
 import { createFach, updateFach, archiveFach, type FachInput } from "@/app/fach/actions";
 import type { Tables } from "@/lib/supabase/types";
-import { naechsteFarbe } from "@/lib/fach-farben";
+import { naechsteFarbe, fachFarbe } from "@/lib/fach-farben";
 import { FachFarbWahl } from "@/components/fach-farb-wahl";
 import { Zustand } from "@/components/zustand";
 import { Icon } from "@/components/nav-icon";
@@ -136,7 +136,7 @@ export function FachManager({ initialFaecher }: { initialFaecher: Fach[] }) {
           const grenze = fach.max_fehltage != null && fach.fehltage_genutzt >= fach.max_fehltage;
           return (
             <li key={fach.id} className="entry-row fach-zeile">
-              <span className="fach-farbe" style={{ "--c": fach.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+              <span className="fach-farbe" style={{ "--c": fachFarbe(fach.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />
               <div className="entry-info">
                 <span className="entry-title">{fach.name}</span>
                 <span className="entry-meta">

@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -86,7 +87,7 @@ function icon(name: string): IconName {
 /** Fachfarbe und Ordnersymbol für Lose Blätter. */
 function OrdnerZeichen({ ordner }: { ordner: Ordner }) {
   return ordner.id ? (
-    <span className="f" style={{ "--c": ordner.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+    <span className="f" style={{ "--c": fachFarbe(ordner.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />
   ) : (
     <Icon name="dateiablage" groesse={14} className="i" />
   );

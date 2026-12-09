@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/nav-icon";
@@ -84,7 +85,7 @@ export function TermineZeitband({
                     type="button"
                     className={`tz-termin ${e.art}${istAusfall(e.status) ? " ausfall" : ""}`}
                     aria-pressed={schluessel === wahlId}
-                    style={{ top: `${oben}%`, height: `${hoehe}%`, "--c": istAusfall(e.status) ? "var(--text-3)" : (fach(e.fachId)?.farbe ?? "var(--text-3)") } as CSSProperties}
+                    style={{ top: `${oben}%`, height: `${hoehe}%`, "--c": istAusfall(e.status) ? "var(--text-3)" : (fachFarbe(fach(e.fachId)?.farbe) ?? "var(--text-3)") } as CSSProperties}
                     onClick={() => setWahlId(schluessel)}
                   >
                     {e.art === "frist" ? (

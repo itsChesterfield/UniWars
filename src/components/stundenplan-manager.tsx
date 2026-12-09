@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import posthog from "posthog-js";
 import {
@@ -410,7 +411,7 @@ export function StundenplanManager({
                           height: Math.max((ende - start) * PX_PRO_MINUTE, 20),
                           left: `calc(${(spur / spuren) * 100}% + 1px)`,
                           width: `calc(${100 / spuren}% - 2px)`,
-                          "--c": ausfall ? "var(--text-3)" : (fach?.farbe ?? "var(--text-3)"),
+                          "--c": ausfall ? "var(--text-3)" : (fachFarbe(fach?.farbe) ?? "var(--text-3)"),
                         } as CSSProperties
                       }
                       onClick={() => {
