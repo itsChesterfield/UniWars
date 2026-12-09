@@ -23067,6 +23067,8 @@ html[data-bewegung="reduziert"] .al-satz {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  /* Klickflächen 40 px, die Farbfelder stehen bündig mit der Beschriftung */
+  margin-left: calc(-1 * var(--space-2));
 }
 
 .crud-form .farb-wahl-feld,
