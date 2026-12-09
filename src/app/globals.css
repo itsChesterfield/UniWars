@@ -23047,3 +23047,108 @@ html[data-bewegung="reduziert"] .al-satz {
 .stundenplan-block:has(.termin-marken) .stundenplan-block-fach {
   flex-shrink: 0;
 }
+
+/* FEA-163 Paket 7: „Semester vorbei. Fächer archivieren?“ unten mittig, wie Meldungen */
+.archiv-frage {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-8);
+  z-index: var(--z-modal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: max-content;
+  max-width: min(600px, calc(100% - var(--space-8)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  box-shadow:
+    0 0 0 1px var(--linie-2),
+    0 24px 48px -20px var(--schatten);
+  transform: translateX(-50%);
+  animation: meldung-ein var(--dur-short) var(--ease-out);
+}
+
+.archiv-frage p {
+  margin: 0;
+}
+
+.archiv-frage-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.archiv-frage-knoepfe button {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archiv-frage {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .archiv-frage {
+  animation: none;
+}
+
+@media (max-width: 760px) {
+  /* über der Handy-Leiste */
+  .archiv-frage {
+    bottom: calc(var(--space-24) + env(safe-area-inset-bottom));
+  }
+}
+
+.archiv-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 52ch;
+}
+
+.archiv-dialog p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.archiv-dialog fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.archiv-dialog legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.archiv-dialog .fach-checkbox {
+  min-height: 32px;
+  font-size: var(--text-md);
+}
+
+.archiv-fach-farbe {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.archiv-dialog-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

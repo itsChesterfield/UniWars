@@ -7,6 +7,9 @@ import { pruefeUndAktualisiereStreak } from "@/lib/streak";
 import { Sidebar } from "@/components/sidebar";
 import { QuickAdd } from "@/components/quick-add";
 import { TerminStatusDialog } from "@/components/termin-status-dialog";
+import { SemesterArchivFrage } from "@/components/semester-archiv-frage";
+import { semesterLage } from "@/lib/semester-server";
+import { berlinDatum } from "@/lib/zeit";
 import { anzeigeName } from "@/lib/anzeige-name";
 import { profilbildUrl } from "@/lib/profilbild";
 import { GeteilteAnsicht } from "@/components/geteilte-ansicht";
@@ -38,7 +41,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     { data: vorlesungen },
   ] = await Promise.all([
     supabase.from("settings").select("*").eq("user_id", user.id).maybeSingle(),
-    supabase.from("fach").select("id, name, farbe").eq("aktiv", true).order("erstellt_am", { ascending: true }),
+    supabase.from("fach").select("id, name, farbe, erstellt_am, semester_kennung").eq("aktiv", true).order("erstellt_am", { ascending: true }),
     supabase.from("todo").select("id, titel, erledigt, parent_id").eq("erledigt", false).order("erstellt_am", { ascending: true }).limit(200),
     supabase.from("pruefung").select("id, titel").order("datum", { ascending: true }).limit(100),
     // Glocke in der Kopfleiste (Design B3): in allen Bereichen, nicht nur im Zentralen Hub
@@ -48,11 +51,13 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     supabase.from("stundenplan_eintrag").select("fach_id").eq("user_id", user.id),
   ]);
   // Streak und Profilbild-Link gleichzeitig statt nacheinander
-  const [settings, avatarUrl, bilder, admin] = await Promise.all([
+  const [settings, avatarUrl, bilder, admin, semester] = await Promise.all([
     settingsRoh ? pruefeUndAktualisiereStreak(supabase, user.id, settingsRoh) : null,
     profilbildUrl(supabase, settingsRoh?.avatar_pfad),
     bilderAnsicht(supabase, settingsRoh, user.id),
     istAdmin(),
+    // Banner „Semester vorbei. Fächer archivieren?“ (FEA-163, Paket 7)
+    semesterLage(supabase).catch(() => null),
   ]);
 
   const name = anzeigeName(settings, user);
@@ -85,6 +90,13 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
       <FokusraumPraesenz name={name} faecher={faecher ?? []} />
       <QuickAdd faecher={faecher ?? []} todos={todos ?? []} pruefungen={pruefungen ?? []} ohneKnopf />
       <TerminStatusDialog />
+      <SemesterArchivFrage
+        faecher={faecher ?? []}
+        termine={semester?.termine ?? null}
+        art={semester?.art ?? "sonstige"}
+        land={semester?.land ?? "DE"}
+        heute={berlinDatum(new Date())}
+      />
     </DesignRahmen>
   );
 }
