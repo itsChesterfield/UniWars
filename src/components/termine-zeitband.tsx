@@ -63,6 +63,9 @@ export function TermineZeitband({
   const vorschlag = heute?.ereignisse.find((e) => e.bis > stunde) ?? alle[0] ?? null;
   const [wahlId, setWahlId] = useState<string | null>(vorschlag ? `${vorschlag.art}-${vorschlag.id}-${heute?.datum ?? alle[0]?.datum}` : null);
   const wahl = alle.find((e) => `${e.art}-${e.id}-${e.datum}` === wahlId) ?? null;
+  // Panel wegklicken für die volle Breite des Stundenplans; ein Klick auf einen Termin holt es zurück
+  const [panelZu, setPanelZu] = useState(false);
+  const panelSichtbar = !panelZu || !wahl;
   const jetztLage = jetztImBand(stunde);
   const { oeffne } = useAufgabenDetail();
   /** Stand der Anwesenheit, wenn der Termin danach fragt, sonst null */
@@ -84,7 +87,7 @@ export function TermineZeitband({
   const tagName = (datum: string) => new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${datum}T12:00:00Z`));
 
   return (
-    <div className="tz">
+    <div className={`tz${panelSichtbar ? "" : " tz-ohne-panel"}`}>
       <div className="tz-band" role="group" aria-label="Woche als Zeitband, 8 bis 20 Uhr">
         <div className="tz-stunden" aria-hidden="true">
           {STUNDEN.map((h) => (
@@ -107,9 +110,16 @@ export function TermineZeitband({
                     key={schluessel}
                     type="button"
                     className={`tz-termin ${e.art}${istAusfall(e.status) ? " ausfall" : ""}`}
-                    aria-pressed={schluessel === wahlId}
+                    aria-pressed={panelSichtbar && schluessel === wahlId}
                     style={{ top: `${oben}%`, height: `${hoehe}%`, "--c": istAusfall(e.status) ? "var(--text-3)" : (fachFarbe(fach(e.fachId)?.farbe) ?? "var(--text-3)") } as CSSProperties}
-                    onClick={() => setWahlId(schluessel)}
+                    onClick={() => {
+                      // Erneuter Klick auf den offenen Termin schließt das Panel
+                      if (panelSichtbar && schluessel === wahlId) setPanelZu(true);
+                      else {
+                        setWahlId(schluessel);
+                        setPanelZu(false);
+                      }
+                    }}
                   >
                     {e.art === "frist" ? (
                       <span className="tz-termin-titel">
@@ -138,87 +148,94 @@ export function TermineZeitband({
         ))}
       </div>
 
-      <aside className="tz-panel" aria-live="polite" aria-label="Ausgewählter Termin">
-        {wahl ? (
-          <div key={wahlId} className="tz-panel-inhalt">
-            <p className="tz-panel-art">{ART[wahl.art]}</p>
-            <h3 className="tz-panel-titel">
-              <span className={istAusfall(wahl.status) ? "termin-ausfall" : undefined}>{wahl.titel}</span>
-              <TerminStatusMarken status={wahl.status} />
-            </h3>
-            <p className="tz-panel-zeit">
-              {tagName(wahl.datum)},{" "}
-              {wahl.art === "frist" ? (
-                <>
-                  <span className="zahl">{wahl.uhr}</span> Uhr
-                </>
-              ) : (
-                <Spanne von={wahl.von} bis={wahl.bis} />
-              )}
-            </p>
-            {wahl.ort && <p className="tz-panel-ort">{wahl.ort}</p>}
-            <dl className="tz-panel-dazu">
-              <dt>Dazu</dt>
-              {wahlFach ? (
-                <dd>{dazu(wahl, wahlFach.name)}</dd>
-              ) : (
-                <dd>{dazu(wahl, fach(wahl.fachId)?.name ?? null)}</dd>
-              )}
-              {wahlZahlen && wahlZahlen.gesamt > 0 && (
-                <>
-                  <dt>Anwesenheit</dt>
-                  <dd>
-                    <span className="zahl">{wahlZahlen.da}</span> von <span className="zahl">{wahlZahlen.gesamt}</span> da,{" "}
-                    <span className="zahl">{wahlZahlen.verpasst.length}</span> gefehlt
-                    {wahlZahlen.offen.length > 0 && (
-                      <>
-                        , <span className="zahl">{wahlZahlen.offen.length}</span> offen
-                      </>
-                    )}
-                  </dd>
-                </>
-              )}
-            </dl>
-            {wahl.art === "stunde" ? (
-              <div className="tz-panel-knoepfe">
-                {/* FEA-163: nur in den Notizen-Hub, gefiltert auf das Fach; eine Notiz legt man dort selbst an */}
-                <Link className="knopf neben" href={wahl.fachId ? `/notizen?fachId=${encodeURIComponent(wahl.fachId)}` : "/notizen"}>
-                  <Icon name="notizen" groesse={16} />
-                  Notizen
-                </Link>
-                {wahlFach && (
-                  <button type="button" className="knopf leise" aria-haspopup="dialog" onClick={() => setFachOffen({ id: wahlFach.id, jetzt })}>
-                    Fach öffnen
-                  </button>
-                )}
-                <button type="button" className="knopf leise" onClick={() => terminStatusOeffnen({ eintragId: wahl.id, datum: wahl.datum })}>
-                  Status ändern
+      {panelSichtbar && (
+        <aside className="tz-panel" aria-live="polite" aria-label="Ausgewählter Termin">
+          {wahl ? (
+            <div key={wahlId} className="tz-panel-inhalt">
+              <div className="tz-panel-kopf">
+                <p className="tz-panel-art">{ART[wahl.art]}</p>
+                <button type="button" className="knopf leise klein nur-symbol" aria-label="Details schließen" onClick={() => setPanelZu(true)}>
+                  <Icon name="schliessen" groesse={16} />
                 </button>
               </div>
-            ) : null}
-            {wahl.art === "stunde" && wahlAnwesenheit && (
-              <div className="anwesenheit-abfrage">
-                <p>Warst du da?</p>
-                <AnwesenheitKnoepfe
-                  eintragId={wahl.id}
-                  datum={wahl.datum}
-                  stand={wahlAnwesenheit}
-                  beschriftung={`Anwesenheit am ${tagName(wahl.datum)}`}
-                  quelle="kalender"
-                />
-              </div>
-            )}
-            {wahl.art !== "stunde" && (
-              <button type="button" className="knopf neben" onClick={() => oeffne(wahl.art === "frist" ? "deadline" : "pruefung", wahl.id)}>
-                <Icon name="pfeil-rechts" groesse={16} />
-                {wahl.art === "frist" ? "Abgabe öffnen" : "Prüfung öffnen"}
-              </button>
-            )}
-          </div>
-        ) : (
-          <p className="tz-panel-leer">In den nächsten fünf Werktagen steht nichts an.</p>
-        )}
-      </aside>
+              <h3 className="tz-panel-titel">
+                <span className={istAusfall(wahl.status) ? "termin-ausfall" : undefined}>{wahl.titel}</span>
+                <TerminStatusMarken status={wahl.status} />
+              </h3>
+              <p className="tz-panel-zeit">
+                {tagName(wahl.datum)},{" "}
+                {wahl.art === "frist" ? (
+                  <>
+                    <span className="zahl">{wahl.uhr}</span> Uhr
+                  </>
+                ) : (
+                  <Spanne von={wahl.von} bis={wahl.bis} />
+                )}
+              </p>
+              {wahl.ort && <p className="tz-panel-ort">{wahl.ort}</p>}
+              <dl className="tz-panel-dazu">
+                <dt>Dazu</dt>
+                {wahlFach ? (
+                  <dd>{dazu(wahl, wahlFach.name)}</dd>
+                ) : (
+                  <dd>{dazu(wahl, fach(wahl.fachId)?.name ?? null)}</dd>
+                )}
+                {wahlZahlen && wahlZahlen.gesamt > 0 && (
+                  <>
+                    <dt>Anwesenheit</dt>
+                    <dd>
+                      <span className="zahl">{wahlZahlen.da}</span> von <span className="zahl">{wahlZahlen.gesamt}</span> da,{" "}
+                      <span className="zahl">{wahlZahlen.verpasst.length}</span> gefehlt
+                      {wahlZahlen.offen.length > 0 && (
+                        <>
+                          , <span className="zahl">{wahlZahlen.offen.length}</span> offen
+                        </>
+                      )}
+                    </dd>
+                  </>
+                )}
+              </dl>
+              {wahl.art === "stunde" ? (
+                <div className="tz-panel-knoepfe">
+                  {/* FEA-163: nur in den Notizen-Hub, gefiltert auf das Fach; eine Notiz legt man dort selbst an */}
+                  <Link className="knopf neben" href={wahl.fachId ? `/notizen?fachId=${encodeURIComponent(wahl.fachId)}` : "/notizen"}>
+                    <Icon name="notizen" groesse={16} />
+                    Notizen
+                  </Link>
+                  {wahlFach && (
+                    <button type="button" className="knopf leise" aria-haspopup="dialog" onClick={() => setFachOffen({ id: wahlFach.id, jetzt })}>
+                      Fach öffnen
+                    </button>
+                  )}
+                  <button type="button" className="knopf leise" onClick={() => terminStatusOeffnen({ eintragId: wahl.id, datum: wahl.datum })}>
+                    Status ändern
+                  </button>
+                </div>
+              ) : null}
+              {wahl.art === "stunde" && wahlAnwesenheit && (
+                <div className="anwesenheit-abfrage">
+                  <p>Warst du da?</p>
+                  <AnwesenheitKnoepfe
+                    eintragId={wahl.id}
+                    datum={wahl.datum}
+                    stand={wahlAnwesenheit}
+                    beschriftung={`Anwesenheit am ${tagName(wahl.datum)}`}
+                    quelle="kalender"
+                  />
+                </div>
+              )}
+              {wahl.art !== "stunde" && (
+                <button type="button" className="knopf neben" onClick={() => oeffne(wahl.art === "frist" ? "deadline" : "pruefung", wahl.id)}>
+                  <Icon name="pfeil-rechts" groesse={16} />
+                  {wahl.art === "frist" ? "Abgabe öffnen" : "Prüfung öffnen"}
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="tz-panel-leer">In den nächsten fünf Werktagen steht nichts an.</p>
+          )}
+        </aside>
+      )}
 
       {fachOffen && offenesFach && (
         <FachFenster

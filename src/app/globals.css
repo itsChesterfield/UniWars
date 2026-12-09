@@ -23892,3 +23892,16 @@ html[data-bewegung="reduziert"] .archiv-frage {
   box-shadow: none;
   border-top: 1px solid var(--linie);
 }
+
+/* FEA-163: Panel im Zeitband weggeklickt, das Band nimmt die volle Breite */
+.tz.tz-ohne-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tz-panel-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  align-self: stretch;
+}
