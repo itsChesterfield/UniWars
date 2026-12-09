@@ -133,10 +133,19 @@ export function kennungWert(kennung: string): number {
 
 export type FachSemesterQuelle = { semester_kennung?: string | null; erstellt_am: string };
 
-/** Semester eines Fachs: gespeicherte Kennung, sonst das Semester, in dem es angelegt wurde. */
+/**
+ * Für welches Semester wird an diesem Tag ein Fach angelegt? Das laufende, solange dessen Vorlesungen
+ * nicht vorbei sind; danach (Prüfungen, vorlesungsfreie Zeit) schon das nächste.
+ */
+export function semesterFuerNeuesFach(datum: string, art: Art, land: Land): string {
+  const laufend = semesterZu(datum, art, land);
+  return datum > standardTermine(laufend, art, land).vorlesung_ende ? naechstesSemester(laufend) : laufend;
+}
+
+/** Semester eines Fachs: gespeicherte Kennung, sonst aus dem Tag, an dem es angelegt wurde. */
 export function fachSemester(fach: FachSemesterQuelle, art: Art, land: Land): string {
   if (istKennung(fach.semester_kennung)) return fach.semester_kennung;
-  return semesterZu(berlinDatum(new Date(fach.erstellt_am)), art, land);
+  return semesterFuerNeuesFach(berlinDatum(new Date(fach.erstellt_am)), art, land);
 }
 
 /**

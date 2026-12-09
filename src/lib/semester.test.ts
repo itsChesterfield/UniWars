@@ -7,6 +7,7 @@ import {
   istKennung,
   kennungWert,
   naechstesSemester,
+  semesterFuerNeuesFach,
   semesterName,
   semesterStand,
   semesterZu,
@@ -74,9 +75,19 @@ test("Archiv: Semester eines Fachs aus Kennung oder Anlegedatum (Berliner Zeit)"
   assert.equal(fachSemester(fach("a", "2026-10-20T10:00:00Z", "2027S"), "uni", "DE"), "2027S");
   assert.equal(fachSemester(fach("a", "2026-10-20T10:00:00Z"), "uni", "DE"), "2026W");
   assert.equal(fachSemester(fach("a", "2027-01-15T10:00:00Z", "kaputt"), "uni", "DE"), "2026W");
-  // 30.09. 23:30 UTC ist in Berlin schon der 1.10.
-  assert.equal(fachSemester(fach("a", "2026-09-30T23:30:00Z"), "uni", "DE"), "2026W");
   assert.equal(fachSemester(fach("a", "2026-09-15T10:00:00Z"), "fh", "DE"), "2026W");
+});
+
+test("Archiv: im September angelegt zählt schon zum Wintersemester", () => {
+  // semesterZu sagt für den 15.09. noch Sommersemester, dessen Vorlesungen sind aber vorbei
+  assert.equal(semesterFuerNeuesFach("2026-09-15", "uni", "DE"), "2026W");
+  assert.equal(semesterFuerNeuesFach("2026-06-01", "uni", "DE"), "2026S");
+  assert.equal(semesterFuerNeuesFach("2026-11-01", "uni", "DE"), "2026W");
+  // nach dem letzten Vorlesungstag im Februar: schon das Sommersemester
+  assert.equal(semesterFuerNeuesFach("2027-02-20", "uni", "DE"), "2027S");
+  // Letzter Vorlesungstag im Sommer ist Fr 17.07.: 21:30 UTC ist in Berlin noch der 17., 22:30 UTC schon der 18.
+  assert.equal(fachSemester(fach("a", "2026-07-17T21:30:00Z"), "uni", "DE"), "2026S");
+  assert.equal(fachSemester(fach("a", "2026-07-17T22:30:00Z"), "uni", "DE"), "2026W");
 });
 
 test("Archiv: Vorschlag erst nach dem letzten Vorlesungstag (Entscheidung 3.3)", () => {
