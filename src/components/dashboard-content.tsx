@@ -9,6 +9,7 @@ import { NotenNachFach } from "@/components/noten-nach-fach";
 import { NotenAnnahmen } from "@/components/noten-annahmen";
 import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
+import { FaecherMenue } from "@/components/fach-fenster";
 import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
 import { NaechsterTermin } from "@/components/naechster-termin";
@@ -420,6 +421,9 @@ export function DashboardContent({
               bereich === "termine" || bereich === "aufgaben" || bereich === "noten" ? (
                 <>
                   {hauptAktion}
+                  {bereich === "termine" && (
+                    <FaecherMenue faecher={faecher} stundenplan={stundenplanEintraege} ausnahmen={ausnahmen} erfasst={anwesenheit} anwesenheitAb={anwesenheitAb} />
+                  )}
                   <FachMenue faecher={faecher} />
                 </>
               ) : (

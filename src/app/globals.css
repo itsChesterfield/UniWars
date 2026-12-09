@@ -23879,24 +23879,6 @@ html[data-bewegung="reduziert"] .archiv-frage {
   }
 }
 
-/* FEA-163: Fachname im Kalender öffnet das Fach-Fenster (Anwesenheit und Bearbeiten) */
-.tz-panel-fach {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--linie-2);
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
-.tz-panel-fach:hover {
-  text-decoration-color: currentColor;
-}
-
 .tz-panel-dazu dd + dt {
   margin-top: var(--space-2);
 }

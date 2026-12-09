@@ -164,13 +164,7 @@ export function TermineZeitband({
             <dl className="tz-panel-dazu">
               <dt>Dazu</dt>
               {wahlFach ? (
-                <dd>
-                  Fach{" "}
-                  <button type="button" className="tz-panel-fach" aria-haspopup="dialog" onClick={() => setFachOffen({ id: wahlFach.id, jetzt })}>
-                    {wahlFach.name}
-                  </button>
-                  . Notizen und Mitschriften landen dort.
-                </dd>
+                <dd>{dazu(wahl, wahlFach.name)}</dd>
               ) : (
                 <dd>{dazu(wahl, fach(wahl.fachId)?.name ?? null)}</dd>
               )}
@@ -211,6 +205,11 @@ export function TermineZeitband({
                   <Icon name="notizen" groesse={16} />
                   Mitschrift starten
                 </button>
+                {wahlFach && (
+                  <button type="button" className="knopf leise" aria-haspopup="dialog" onClick={() => setFachOffen({ id: wahlFach.id, jetzt })}>
+                    Fach öffnen
+                  </button>
+                )}
                 <button type="button" className="knopf leise" onClick={() => terminStatusOeffnen({ eintragId: wahl.id, datum: wahl.datum })}>
                   Status ändern
                 </button>

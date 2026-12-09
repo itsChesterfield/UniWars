@@ -513,15 +513,14 @@ export function StundenplanManager({
             {ausgewaehlterTermin.raum ? `, ${ausgewaehlterTermin.raum}` : ""}</p>
           {vorlesungFach && (
             <p>
-              Fach{" "}
-              <button type="button" className="tz-panel-fach" aria-haspopup="dialog" onClick={() => setFachOffen({ id: vorlesungFach.id, jetzt })}>
-                {vorlesungFach.name}
-              </button>
-              {vorlesungZahlen && vorlesungZahlen.gesamt > 0 && (
+              Anwesenheit
+              {vorlesungZahlen && vorlesungZahlen.gesamt > 0 ? (
                 <>
                   : <span className="zahl">{vorlesungZahlen.da}</span> von <span className="zahl">{vorlesungZahlen.gesamt}</span> da,{" "}
                   <span className="zahl">{vorlesungZahlen.verpasst.length}</span> gefehlt
                 </>
+              ) : (
+                ": noch kein vergangener Termin"
               )}
             </p>
           )}
@@ -536,6 +535,9 @@ export function StundenplanManager({
             })}>Mitschrift öffnen</button>
             <button type="button" className="knopf leise klein" onClick={() => terminStatusOeffnen({ eintragId: ausgewaehlterTermin.id, datum: vorlesung.datum })}>Status ändern</button>
             <button type="button" className="knopf leise klein" onClick={() => { setTermin(null); openEditForm(ausgewaehlterTermin); }}>Termin bearbeiten</button>
+            {vorlesungFach && (
+              <button type="button" className="knopf leise klein" aria-haspopup="dialog" onClick={() => setFachOffen({ id: vorlesungFach.id, jetzt })}>Fach öffnen</button>
+            )}
           </div>
           {vorlesungAnwesenheit && (
             <div className="anwesenheit-abfrage">

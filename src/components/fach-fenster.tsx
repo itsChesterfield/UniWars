@@ -12,6 +12,8 @@ import { MaterialDialog } from "@/components/dateiablage/material-dialog";
 import { FachAnwesenheit } from "@/components/fach-anwesenheit";
 import { FachFarbWahl } from "@/components/fach-farb-wahl";
 import { meldung } from "@/components/meldung";
+import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
+import { berlinDatum } from "@/lib/zeit";
 
 type Fach = Tables<"fach">;
 type Eintrag = Tables<"stundenplan_eintrag">;
@@ -172,5 +174,49 @@ export function FachFenster({
         </div>
       </form>
     </MaterialDialog>
+  );
+}
+
+/**
+ * FEA-163: Knopf „Fächer“ im Kopf von Termine. Öffnet jedes Fach, auch ohne Termin in dieser Woche
+ * (die frühere Seite „Fächer“ gibt es nicht mehr).
+ */
+export function FaecherMenue({
+  faecher,
+  stundenplan,
+  ausnahmen,
+  erfasst,
+  anwesenheitAb,
+}: {
+  faecher: Fach[];
+  stundenplan: Eintrag[];
+  ausnahmen: StatusAusnahme[];
+  erfasst: ErfassungMitEintrag[];
+  anwesenheitAb?: string;
+}) {
+  const [offen, setOffen] = useState<{ id: string; jetzt: Date } | null>(null);
+  const fach = offen ? faecher.find((f) => f.id === offen.id) : undefined;
+  if (faecher.length === 0) return null;
+  return (
+    <>
+      <DreiPunkteMenue
+        klasse="faecher-menue"
+        label="Fach öffnen"
+        knopfInhalt="Fächer"
+        punkte={faecher.map((f) => ({ label: f.name, farbe: f.farbe, onClick: () => setOffen({ id: f.id, jetzt: new Date() }) }))}
+      />
+      {offen && fach && (
+        <FachFenster
+          key={fach.id}
+          fach={fach}
+          eintraege={stundenplan.filter((e) => e.fach_id === fach.id)}
+          ausnahmen={ausnahmen}
+          erfasst={erfasst}
+          von={anwesenheitAb ?? berlinDatum(offen.jetzt)}
+          jetzt={offen.jetzt}
+          schliessen={() => setOffen(null)}
+        />
+      )}
+    </>
   );
 }
