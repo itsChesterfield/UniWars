@@ -149,7 +149,8 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
         todos={todos ?? []}
         notes={notes ?? []}
         pruefungen={pruefungen ?? []}
-        stundenplanEintraege={stundenplanEintraege ?? []}
+        // Paket 7: Termine archivierter Fächer erscheinen nicht mehr in Kalender und Hub
+        stundenplanEintraege={(stundenplanEintraege ?? []).filter((e) => (faecher ?? []).some((f) => f.id === e.fach_id))}
         ausnahmen={ausnahmen ?? []}
         anwesenheit={anwesenheit ?? []}
         anwesenheitAb={zaehlbeginn}

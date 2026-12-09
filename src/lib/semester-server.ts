@@ -32,3 +32,10 @@ export async function semesterLage(supabase: Supabase, semester?: string): Promi
     art,
   };
 }
+
+/** Art und Land der eigenen Hochschule für die Semesterrechnung; ohne Hochschule Uni-Regeln in DE. */
+export async function hochschuleArtLand(supabase: Supabase): Promise<{ art: Art; land: string }> {
+  const { data: s } = await supabase.from("settings").select("hochschule(land, art)").maybeSingle();
+  const hs = s?.hochschule;
+  return { art: (hs?.art as Art | undefined) ?? "sonstige", land: hs?.land ?? "DE" };
+}

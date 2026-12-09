@@ -560,6 +560,7 @@ export type Database = {
           max_fehltage: number | null
           name: string
           semester: string | null
+          semester_kennung: string | null
           user_id: string
           vorlesungsmodus_fragen: boolean
         }
@@ -575,6 +576,7 @@ export type Database = {
           max_fehltage?: number | null
           name: string
           semester?: string | null
+          semester_kennung?: string | null
           user_id: string
           vorlesungsmodus_fragen?: boolean
         }
@@ -590,6 +592,7 @@ export type Database = {
           max_fehltage?: number | null
           name?: string
           semester?: string | null
+          semester_kennung?: string | null
           user_id?: string
           vorlesungsmodus_fragen?: boolean
         }

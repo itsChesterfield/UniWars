@@ -97,7 +97,7 @@ export async function konfliktePruefen(startIso: string, endeIso: string): Promi
       .gte("faellig_am", tagesbeginn)
       .lte("faellig_am", tagesende),
     supabase.from("stundenplan_eintrag").select("fach_id, tag, start_zeit, end_zeit"),
-    supabase.from("fach").select("id, name"),
+    supabase.from("fach").select("id, name, aktiv"),
   ]);
 
   for (const p of pruefungen.data ?? []) {
@@ -115,7 +115,8 @@ export async function konfliktePruefen(startIso: string, endeIso: string): Promi
   const vonUhr = berlinerUhrzeit(new Date(start));
   const bisUhr = berlinerUhrzeit(new Date(ende));
   for (const e of stundenplan.data ?? []) {
-    if (e.tag !== tag) continue;
+    // Archivierte Fächer (Paket 7) belegen keine Zeit mehr
+    if (e.tag !== tag || (faecher.data ?? []).some((f) => f.id === e.fach_id && !f.aktiv)) continue;
     if (vonUhr < e.end_zeit.slice(0, 5) && e.start_zeit.slice(0, 5) < bisUhr) {
       const fach = (faecher.data ?? []).find((f) => f.id === e.fach_id)?.name ?? "Vorlesung";
       konflikte.push({ quelle: "uniwars", titel: fach, start: e.start_zeit.slice(0, 5), ende: e.end_zeit.slice(0, 5) });

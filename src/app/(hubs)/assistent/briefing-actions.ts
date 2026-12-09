@@ -36,7 +36,7 @@ async function lageLaden(supabase: Supabase, userId: string, email: string | und
   const [{ data: settings }, { data: faecher }, { data: stunden }, { data: deadlines }, { data: pruefungen }, { data: karten }, { data: schwach }, { count: todos }, { data: sitzungen }] =
     await Promise.all([
       supabase.from("settings").select("username, streak_count, ki_profil").eq("user_id", userId).maybeSingle(),
-      supabase.from("fach").select("id, name"),
+      supabase.from("fach").select("id, name, aktiv"),
       supabase.from("stundenplan_eintrag").select("fach_id, start_zeit, end_zeit, raum").eq("tag", tag).order("start_zeit"),
       supabase.from("deadline").select("id, titel, faellig_am, fach_id").eq("erledigt", false).gte("faellig_am", jetzt.toISOString()).lte("faellig_am", in3Tagen).order("faellig_am").limit(10),
       supabase.from("pruefung").select("id, titel, datum, fach_id").eq("status", "ANSTEHEND").gte("datum", heuteStart).lte("datum", in21Tagen).order("datum").limit(5),
@@ -60,7 +60,7 @@ async function lageLaden(supabase: Supabase, userId: string, email: string | und
       stunde: Number(uhr.slice(0, 2)),
       wochentagName: WOCHENTAG_NAME[tag] ?? "",
       vorlesungen: (stunden ?? [])
-        .filter((s) => s.end_zeit.slice(0, 5) > uhr)
+        .filter((s) => s.end_zeit.slice(0, 5) > uhr && !(faecher ?? []).some((f) => f.id === s.fach_id && !f.aktiv))
         .map((s) => ({ fach: fachName(s.fach_id) ?? "Vorlesung", start: s.start_zeit, ende: s.end_zeit, raum: s.raum })),
       deadlines: (deadlines ?? []).map((d) => ({ id: d.id, titel: d.titel, faellig_am: d.faellig_am, fach: fachName(d.fach_id), stundenBis: (new Date(d.faellig_am).getTime() - jetzt.getTime()) / 3_600_000 })),
       pruefungen: (pruefungen ?? []).map((p) => ({

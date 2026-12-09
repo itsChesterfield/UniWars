@@ -6,6 +6,9 @@ import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
 import type { TablesInsert } from "@/lib/supabase/types";
 import { fehltage, korrekturNachAenderung, terminVorbei } from "@/lib/anwesenheit";
 import { passtZumWochentag, wirksamerStatus } from "@/lib/termin-status";
+import { fachSemester, istKennung, naechstesSemester, semesterFuerNeuesFach } from "@/lib/semester";
+import { hochschuleArtLand } from "@/lib/semester-server";
+import { berlinDatum } from "@/lib/zeit";
 
 export type FachInput = {
   name: string;
@@ -27,6 +30,7 @@ export async function createFach(input: FachInput) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Nicht angemeldet");
 
+  const { art, land } = await hochschuleArtLand(supabase);
   const payload: TablesInsert<"fach"> = {
     user_id: user.id,
     name: input.name,
@@ -36,6 +40,8 @@ export async function createFach(input: FachInput) {
     anwesenheitspflicht: input.anwesenheitspflicht,
     max_fehltage: input.anwesenheitspflicht ? input.max_fehltage : null,
     vorlesungsmodus_fragen: input.vorlesungsmodus_fragen !== false,
+    // FEA-163 Paket 7: zu welchem Semester das Fach gehört (für Archivieren und Zurückholen)
+    semester_kennung: semesterFuerNeuesFach(berlinDatum(), art, land),
   };
 
   const { data, error } = await supabase
@@ -96,7 +102,6 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 export type AnwesenheitErgebnis = { ok: true; fehltage: number } | { ok: false; fehler: string };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SPEICHERN_FEHLER = "Speichern hat nicht geklappt.";
 
 /** Erfasste Fehltermine („nicht da“) aller Stundenplan-Einträge eines Fachs. */
@@ -250,4 +255,64 @@ export async function vorlesungsmodusFragenSetzen(fachId: string, fragen: boolea
 
   revalidatePath("/faecher");
   return { ok: true };
+}
+
+export type ArchivErgebnis = { ok: true; anzahl: number } | { ok: false };
+
+/**
+ * FEA-163 Paket 7: alle aktiven Fächer eines Semesters archivieren. Fächer in `weiter` laufen im nächsten
+ * Semester weiter (Kennung rückt vor). Die Archivierten behalten ihr Semester fest gespeichert.
+ */
+export async function semesterArchivieren(kennung: string, weiter: string[] = []): Promise<ArchivErgebnis> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+  if (!istKennung(kennung) || !Array.isArray(weiter) || weiter.length > 200 || !weiter.every((id) => typeof id === "string" && UUID.test(id))) {
+    return { ok: false };
+  }
+
+  const { art, land } = await hochschuleArtLand(supabase);
+  const { data: aktive, error } = await supabase.from("fach").select("id, erstellt_am, semester_kennung").eq("user_id", user.id).eq("aktiv", true);
+  if (error) return { ok: false };
+  const imSemester = (aktive ?? []).filter((f) => fachSemester(f, art, land) === kennung).map((f) => f.id);
+  const laeuftWeiter = imSemester.filter((id) => weiter.includes(id));
+  const archivieren = imSemester.filter((id) => !weiter.includes(id));
+
+  if (laeuftWeiter.length) {
+    const { error: e } = await supabase.from("fach").update({ semester_kennung: naechstesSemester(kennung) }).in("id", laeuftWeiter).eq("user_id", user.id);
+    if (e) return { ok: false };
+  }
+  if (archivieren.length) {
+    const { error: e } = await supabase.from("fach").update({ aktiv: false, semester_kennung: kennung }).in("id", archivieren).eq("user_id", user.id);
+    if (e) return { ok: false };
+  }
+
+  revalidatePath("/", "layout");
+  await kalenderAbgleichAnstossen(supabase);
+  return { ok: true, anzahl: archivieren.length };
+}
+
+/** FEA-163 Paket 7: alle archivierten Fächer eines Semesters wieder aktiv machen. */
+export async function semesterZurueckholen(kennung: string): Promise<ArchivErgebnis> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+  if (!istKennung(kennung)) return { ok: false };
+
+  const { art, land } = await hochschuleArtLand(supabase);
+  const { data: archiviert, error } = await supabase.from("fach").select("id, erstellt_am, semester_kennung").eq("user_id", user.id).eq("aktiv", false);
+  if (error) return { ok: false };
+  const ids = (archiviert ?? []).filter((f) => fachSemester(f, art, land) === kennung).map((f) => f.id);
+  if (ids.length) {
+    const { error: e } = await supabase.from("fach").update({ aktiv: true }).in("id", ids).eq("user_id", user.id);
+    if (e) return { ok: false };
+  }
+
+  revalidatePath("/", "layout");
+  await kalenderAbgleichAnstossen(supabase);
+  return { ok: true, anzahl: ids.length };
 }

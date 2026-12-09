@@ -11,6 +11,7 @@ import { AnwesenheitFrage } from "@/components/anwesenheit-frage";
 import { VorlesungsmodusFrage } from "@/components/vorlesungsmodus-frage";
 import { semesterLage } from "@/lib/semester-server";
 import { berlinDatum, berlinMitternacht } from "@/lib/zeit";
+import { SemesterArchivFrage } from "@/components/semester-archiv-frage";
 import { anzeigeName } from "@/lib/anzeige-name";
 import { profilbildUrl } from "@/lib/profilbild";
 import { GeteilteAnsicht } from "@/components/geteilte-ansicht";
@@ -46,7 +47,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     { data: anwesenheitHeute },
   ] = await Promise.all([
     supabase.from("settings").select("*").eq("user_id", user.id).maybeSingle(),
-    supabase.from("fach").select("id, name, farbe, vorlesungsmodus_fragen").eq("aktiv", true).order("erstellt_am", { ascending: true }),
+    supabase.from("fach").select("id, name, farbe, vorlesungsmodus_fragen, erstellt_am, semester_kennung").eq("aktiv", true).order("erstellt_am", { ascending: true }),
     supabase.from("todo").select("id, titel, erledigt, parent_id").eq("erledigt", false).order("erstellt_am", { ascending: true }).limit(200),
     supabase.from("pruefung").select("id, titel").order("datum", { ascending: true }).limit(100),
     // Glocke in der Kopfleiste (Design B3): in allen Bereichen, nicht nur im Zentralen Hub
@@ -67,6 +68,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     profilbildUrl(supabase, settingsRoh?.avatar_pfad),
     bilderAnsicht(supabase, settingsRoh, user.id),
     istAdmin(),
+    // Banner „Semester vorbei. Fächer archivieren?“ (FEA-163, Paket 7)
     semesterLage(supabase).catch(() => null),
   ]);
 
@@ -113,6 +115,13 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
         faecher={faecher ?? []}
         semester={semester?.termine ?? null}
         serverJetzt={jetzt.toISOString()}
+      />
+      <SemesterArchivFrage
+        faecher={faecher ?? []}
+        termine={semester?.termine ?? null}
+        art={semester?.art ?? "sonstige"}
+        land={semester?.land ?? "DE"}
+        heute={heute}
       />
     </DesignRahmen>
   );
