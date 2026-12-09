@@ -17,8 +17,15 @@ export type TerminStatus = {
 
 /** Die Reihe (Stundenplan-Eintrag). Ältere Daten ohne Spalten gelten als Präsenz ohne Besonderheit. */
 export type StatusReihe = { id: string; ort?: Ort | null; besonderheit?: Besonderheit | null };
-/** Ein Einzeltag. `null` heißt: Wert der Reihe. */
-export type StatusAusnahme = { eintrag_id: string; datum: string; ort: Ort | null; besonderheit: Besonderheit | null };
+/** Ein Einzeltag. `null` heißt: Wert der Reihe. Uhrzeiten nur bei verschobenen Terminen (FEA-163). */
+export type StatusAusnahme = {
+  eintrag_id: string;
+  datum: string;
+  ort: Ort | null;
+  besonderheit: Besonderheit | null;
+  start_zeit?: string | null;
+  end_zeit?: string | null;
+};
 
 const TAGE: Enums<"wochentag">[] = ["SO", "MO", "DI", "MI", "DO", "FR", "SA"];
 
@@ -31,6 +38,39 @@ export function wirksamerStatus(eintrag: StatusReihe, ausnahmen: readonly Status
     besonderheit: ausnahme?.besonderheit ?? reiheBesonderheit,
     abweichend: Boolean(ausnahme),
   };
+}
+
+/** Uhrzeit an einem Datum: verschobener Einzeltag vor Reihe (FEA-163). Zeiten als „HH:MM“ oder „HH:MM:SS“. */
+export function wirksameZeit(
+  eintrag: { id: string; start_zeit: string; end_zeit: string },
+  ausnahmen: readonly StatusAusnahme[],
+  datum: string,
+): { start: string; ende: string; verschoben: boolean } {
+  const a = ausnahmen.find((x) => x.eintrag_id === eintrag.id && x.datum === datum);
+  if (a?.start_zeit && a.end_zeit) return { start: a.start_zeit, ende: a.end_zeit, verschoben: true };
+  return { start: eintrag.start_zeit, ende: eintrag.end_zeit, verschoben: false };
+}
+
+const minuten = (hhmm: string): number | null => {
+  const t = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(hhmm);
+  if (!t) return null;
+  const [h, m] = [Number(t[1]), Number(t[2])];
+  return h < 24 && m < 60 ? h * 60 + m : null;
+};
+const uhrzeit = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+/**
+ * Neue Uhrzeit für einen verschobenen Termin: gleiche Dauer wie die Reihe, ab `neuerStart`.
+ * null, wenn die Eingabe ungültig ist oder der Termin über Mitternacht hinaus ginge.
+ */
+export function verschobeneZeit(reiheStart: string, reiheEnde: string, neuerStart: string): { start: string; ende: string } | null {
+  const a = minuten(reiheStart);
+  const b = minuten(reiheEnde);
+  const n = minuten(neuerStart);
+  if (a === null || b === null || n === null || b <= a) return null;
+  const ende = n + (b - a);
+  if (ende > 23 * 60 + 59) return null;
+  return { start: uhrzeit(n), ende: uhrzeit(ende) };
 }
 
 /** Fällt das Datum (JJJJ-MM-TT) auf diesen Wochentag? Ungültige Daten: false. */

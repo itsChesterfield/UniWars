@@ -18,6 +18,15 @@ export function fuenfWerktage(d: Quelle, jetzt: Date): Wochentag[] {
   return diese.filter(werktag);
 }
 
+/**
+ * Prüfungsphase (FEA-163): Nach dem letzten Vorlesungstag fallen Vorlesungen aus der Woche,
+ * Prüfungen und Fristen bleiben. Ohne bekanntes Vorlesungsende bleibt alles, wie es ist.
+ */
+export function ohneVorlesungenNach(tage: Wochentag[], vorlesungEnde: string | null | undefined): Wochentag[] {
+  if (!vorlesungEnde) return tage;
+  return tage.map((t) => (t.datum > vorlesungEnde ? { ...t, ereignisse: t.ereignisse.filter((e) => e.art !== "stunde") } : t));
+}
+
 /** Lage im Band in Prozent: oben und Höhe (mindestens 6 %, damit kurze Fristen lesbar bleiben) */
 export function bandOben(von: number, bis: number): { oben: number; hoehe: number } {
   const span = ZEITBAND.bis - ZEITBAND.von;

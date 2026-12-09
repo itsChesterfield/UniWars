@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bandOben, fuenfWerktage, jetztImBand, zeitSpanne } from "./termine-zeitband.ts";
+import { bandOben, fuenfWerktage, jetztImBand, ohneVorlesungenNach, zeitSpanne } from "./termine-zeitband.ts";
 
 const leer = { stundenplan: [], deadlines: [], pruefungen: [], fachName: () => null };
 
@@ -26,4 +26,15 @@ test("bandOben, jetztImBand, zeitSpanne", () => {
   assert.equal(jetztImBand(14), 0.5);
   assert.equal(jetztImBand(21), null);
   assert.equal(zeitSpanne(8.25, 9.75), "08:15 bis 09:45");
+});
+
+test("ohneVorlesungenNach: ab dem Tag nach Vorlesungsende nur noch Prüfungen und Fristen", () => {
+  const stunde = { id: "s", von: 10, bis: 11.5, titel: "Mathe", ort: "", fachId: null, art: "stunde" as const };
+  const pruefung = { id: "p", von: 9, bis: 10.5, titel: "Klausur", ort: "", fachId: null, art: "pruefung" as const };
+  const tag = (datum: string) => ({ datum, kurz: "Mo", zahl: 1, heute: false, ereignisse: [stunde, pruefung] });
+  const tage = [tag("2027-02-05"), tag("2027-02-08")];
+  const ergebnis = ohneVorlesungenNach(tage, "2027-02-05");
+  assert.equal(ergebnis[0].ereignisse.length, 2);
+  assert.deepEqual(ergebnis[1].ereignisse.map((e) => e.art), ["pruefung"]);
+  assert.equal(ohneVorlesungenNach(tage, null), tage);
 });
