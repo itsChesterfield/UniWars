@@ -7,6 +7,8 @@ import { pruefeUndAktualisiereStreak } from "@/lib/streak";
 import { Sidebar } from "@/components/sidebar";
 import { QuickAdd } from "@/components/quick-add";
 import { TerminStatusDialog } from "@/components/termin-status-dialog";
+import { AnwesenheitFrage } from "@/components/anwesenheit-frage";
+import { berlinDatum } from "@/lib/zeit";
 import { anzeigeName } from "@/lib/anzeige-name";
 import { profilbildUrl } from "@/lib/profilbild";
 import { GeteilteAnsicht } from "@/components/geteilte-ansicht";
@@ -27,6 +29,8 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  const jetzt = new Date();
+  const heute = berlinDatum(jetzt);
   // Schnell erfassen (Knopf, Strg+O) gibt es in der ganzen App – dafür die Auswahllisten laden
   const [
     { data: settingsRoh },
@@ -36,6 +40,8 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     { data: benachrichtigungen },
     { data: einladungen },
     { data: vorlesungen },
+    { data: ausnahmenHeute },
+    { data: anwesenheitHeute },
   ] = await Promise.all([
     supabase.from("settings").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.from("fach").select("id, name, farbe").eq("aktiv", true).order("erstellt_am", { ascending: true }),
@@ -45,7 +51,10 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     supabase.from("benachrichtigung").select("*").order("erstellt_am", { ascending: false }).limit(20),
     supabase.from("einladung").select("*").eq("an_user_id", user.id).eq("status", "OFFEN").order("erstellt_am", { ascending: false }),
     // Befehlspalette: „<Fach>: Vorlesung verwalten“ nur für Fächer mit Stundenplan-Einträgen (FEA-130)
-    supabase.from("stundenplan_eintrag").select("fach_id").eq("user_id", user.id),
+    // Zusätzlich für die Frage nach der Vorlesung (FEA-163): Zeiten, Status und was heute schon beantwortet ist
+    supabase.from("stundenplan_eintrag").select("id, fach_id, tag, start_zeit, end_zeit, ort, besonderheit").eq("user_id", user.id),
+    supabase.from("stundenplan_ausnahme").select("eintrag_id, datum, ort, besonderheit").eq("datum", heute),
+    supabase.from("anwesenheit").select("eintrag_id, datum, da").eq("datum", heute),
   ]);
   // Streak und Profilbild-Link gleichzeitig statt nacheinander
   const [settings, avatarUrl, bilder, admin] = await Promise.all([
@@ -85,6 +94,13 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
       <FokusraumPraesenz name={name} faecher={faecher ?? []} />
       <QuickAdd faecher={faecher ?? []} todos={todos ?? []} pruefungen={pruefungen ?? []} ohneKnopf />
       <TerminStatusDialog />
+      <AnwesenheitFrage
+        eintraege={(vorlesungen ?? []).filter((v) => (faecher ?? []).some((f) => f.id === v.fach_id))}
+        ausnahmen={ausnahmenHeute ?? []}
+        erfasst={anwesenheitHeute ?? []}
+        faecher={faecher ?? []}
+        serverJetzt={jetzt.toISOString()}
+      />
     </DesignRahmen>
   );
 }

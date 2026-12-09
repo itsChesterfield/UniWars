@@ -6,6 +6,7 @@ import { speiseplan } from "@/lib/mensa-server";
 import { semesterLage } from "@/lib/semester-server";
 import { semesterName, semesterStand, datumKurz } from "@/lib/semester";
 import { berlinDatum } from "@/lib/zeit";
+import { anwesenheitAb } from "@/lib/anwesenheit";
 import { googleEinrichtungsProbleme } from "@/lib/kalender/google";
 import { abgleichNachLadenPlanen } from "@/lib/kalender/anstossen";
 import { pruefeUndAktualisiereStreak } from "@/lib/streak";
@@ -64,6 +65,8 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
       supabase.from("kk_karte").select("intervall_tage, stapel:stapel_id(fach_id)").limit(1000).abortSignal(signal),
       // FEA-130: Einzeltage der Unterrichtsblöcke (Ausfall, Online, Gastvortrag). Fehlt die Tabelle noch, gilt die Reihe.
       supabase.from("stundenplan_ausnahme").select("*").abortSignal(signal),
+      // FEA-163: erfasste Anwesenheit pro Termin. Fehlt die Tabelle noch, bleibt alles offen.
+      supabase.from("anwesenheit").select("eintrag_id, datum, da").abortSignal(signal),
     ]);
   // Direkt nach dem Erneuern der Anmeldung lehnt Supabase einzelne Abfragen mit 401 ab.
   // Ein zweiter Versuch klappt; ohne ihn fiel der ganze Hub mit einer Fehlerseite aus.
@@ -83,6 +86,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
     { data: themen },
     { data: kartenStandRoh },
     { data: ausnahmen },
+    { data: anwesenheit },
   ] = await nochmalBei401(laden);
 
   const error =
@@ -135,6 +139,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
     settings.hochschule_id ? semesterLage(supabase).catch(() => null) : null,
   ]);
   const semesterText = sem ? semesterKurz(sem.termine, sem.land) : null;
+  const zaehlbeginn = anwesenheitAb(sem?.termine.vorlesung_beginn ?? null, (anwesenheit ?? []).map((a) => a.datum), berlinDatum(new Date()));
   // Rahmen (Symbolleiste, Kopfleiste, Glocke) kommt aus app/(hubs)/layout.tsx und bleibt beim Wechsel stehen
   return (
     <Suspense fallback={null}>
@@ -146,6 +151,8 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
         pruefungen={pruefungen ?? []}
         stundenplanEintraege={stundenplanEintraege ?? []}
         ausnahmen={ausnahmen ?? []}
+        anwesenheit={anwesenheit ?? []}
+        anwesenheitAb={zaehlbeginn}
         ectsJeFach={Object.fromEntries((alleFaecherEcts ?? []).map((f) => [f.id, f.ects]))}
         lernSessions={lernSessions ?? []}
         settings={settings}

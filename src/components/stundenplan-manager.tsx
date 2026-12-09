@@ -17,6 +17,8 @@ import { berlinDatum } from "@/lib/zeit";
 import { mitschriftAnlegen } from "@/app/(hubs)/notizen/actions";
 import { MaterialAmZiel } from "@/components/dateiablage/material-verknuepfungen";
 import { MaterialDialog } from "@/components/dateiablage/material-dialog";
+import { AnwesenheitKnoepfe, AnwesenheitOffenMarke, fragtAnwesenheit } from "@/components/anwesenheit-knoepfe";
+import { anwesenheitStand, type ErfassungMitEintrag } from "@/lib/anwesenheit";
 import { useRouter, useSearchParams } from "next/navigation";
 import { StundenplanFotoDialog } from "@/components/stundenplan-foto-dialog";
 import { spurenVerteilen } from "@/lib/spuren";
@@ -117,6 +119,8 @@ export function StundenplanManager({
   embedded = false,
   ausnahmen = [],
   standardOrt = "PRAESENZ",
+  anwesenheit = [],
+  anwesenheitAb,
 }: {
   initialEintraege: Eintrag[];
   faecher: FachOption[];
@@ -128,6 +132,9 @@ export function StundenplanManager({
   ausnahmen?: StatusAusnahme[];
   /** Vorauswahl für neue Einträge und den Foto-Import (FEA-130) */
   standardOrt?: Ort;
+  /** FEA-163: erfasste Anwesenheit und Zählbeginn */
+  anwesenheit?: ErfassungMitEintrag[];
+  anwesenheitAb?: string;
 }) {
   const [eintraege, setEintraege] = useState(initialEintraege);
   const [formOpen, setFormOpen] = useState(false);
@@ -163,6 +170,26 @@ export function StundenplanManager({
       abgebrochen = true;
     };
   }, [kalenderVerbunden, wochenOffset]);
+
+  // Für „Anwesenheit offen“: vergangene Termine hängen an der Uhrzeit
+  const [jetzt, setJetzt] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setJetzt(new Date()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  // Antworten im Dialog führt der Stundenplan selbst nach: Neu laden würde ihn neu aufbauen und den Dialog schließen
+  const [erfasst, setErfasst] = useState(anwesenheit);
+  const anwesenheitFuer = (e: Eintrag, datum: string) =>
+    fragtAnwesenheit(datum, e.end_zeit, istAusfall(wirksamerStatus(e, ausnahmen, datum)), anwesenheitAb, jetzt)
+      ? anwesenheitStand(e.id, datum, erfasst)
+      : null;
+  function anwesenheitNachfuehren(eintragId: string, datum: string, stand: "da" | "gefehlt" | "offen") {
+    setErfasst((alt) => [
+      ...alt.filter((a) => !(a.eintrag_id === eintragId && a.datum === datum)),
+      ...(stand === "offen" ? [] : [{ eintrag_id: eintragId, datum, da: stand === "da" }]),
+    ]);
+  }
+  const vorlesungAnwesenheit = vorlesung && ausgewaehlterTermin ? anwesenheitFuer(ausgewaehlterTermin, vorlesung.datum) : null;
 
   const belegtDieseWoche = kalenderVerbunden && belegt.woche === wochenOffset ? belegt.bloecke : [];
 
@@ -425,6 +452,7 @@ export function StundenplanManager({
                         {zeit}
                         {e.raum && <span className="vh">, {e.raum}</span>}
                         <TerminStatusMarken status={status} />
+                        {anwesenheitFuer(e, berlinDatum(tagDatum)) === "offen" && <AnwesenheitOffenMarke />}
                       </span>
                     </button>
                   );
@@ -487,6 +515,17 @@ export function StundenplanManager({
             <button type="button" className="knopf leise klein" onClick={() => terminStatusOeffnen({ eintragId: ausgewaehlterTermin.id, datum: vorlesung.datum })}>Status ändern</button>
             <button type="button" className="knopf leise klein" onClick={() => { setTermin(null); openEditForm(ausgewaehlterTermin); }}>Termin bearbeiten</button>
           </div>
+          {vorlesungAnwesenheit && (
+            <AnwesenheitKnoepfe
+              eintragId={ausgewaehlterTermin.id}
+              datum={vorlesung.datum}
+              stand={vorlesungAnwesenheit}
+              beschriftung={`Anwesenheit am ${new Date(`${vorlesung.datum}T12:00:00Z`).toLocaleDateString("de-DE")}`}
+              quelle="kalender"
+              neuLaden={false}
+              onGeaendert={(stand) => anwesenheitNachfuehren(ausgewaehlterTermin.id, vorlesung.datum, stand)}
+            />
+          )}
         </MaterialDialog>
       )}
       {formOpen && (

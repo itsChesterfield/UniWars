@@ -5,12 +5,17 @@ import posthog from "posthog-js";
 import { createFach, updateFach, archiveFach, type FachInput } from "@/app/fach/actions";
 import type { Tables } from "@/lib/supabase/types";
 import { naechsteFarbe } from "@/lib/fach-farben";
+import { berlinDatum } from "@/lib/zeit";
 import { Zustand } from "@/components/zustand";
 import { Icon } from "@/components/nav-icon";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import { FACH_NEU } from "@/components/erfassen-knopf";
+import { FachAnwesenheit } from "@/components/fach-anwesenheit";
+import type { ErfassungMitEintrag } from "@/lib/anwesenheit";
+import type { StatusAusnahme } from "@/lib/termin-status";
 
 type Fach = Tables<"fach">;
+type Eintrag = Tables<"stundenplan_eintrag">;
 
 function leeresFormular(faecher: Fach[]): FachInput {
   return {
@@ -30,8 +35,25 @@ function semesterText(semester: string | null): string | null {
 }
 
 /** Design B3: Fächer als Zeilen mit Trennlinien, Farbe als kleines Quadrat, Fehltage als getönte Pille. */
-export function FachManager({ initialFaecher }: { initialFaecher: Fach[] }) {
+export function FachManager({
+  initialFaecher,
+  stundenplan = [],
+  ausnahmen = [],
+  anwesenheit = [],
+  anwesenheitAb,
+}: {
+  initialFaecher: Fach[];
+  /** FEA-163: für die Anwesenheit beim Klick aufs Fach */
+  stundenplan?: Eintrag[];
+  ausnahmen?: StatusAusnahme[];
+  anwesenheit?: ErfassungMitEintrag[];
+  /** Zählbeginn der Anwesenheit (JJJJ-MM-TT) */
+  anwesenheitAb?: string;
+}) {
   const [faecher, setFaecher] = useState(initialFaecher);
+  // Offenes Fach mit dem Zeitpunkt des Öffnens (für „vergangene Termine“)
+  const [anwesenheitFach, setAnwesenheitFach] = useState<{ id: string; jetzt: Date } | null>(null);
+  const offenesFach = anwesenheitFach ? faecher.find((f) => f.id === anwesenheitFach.id) : undefined;
   const [formOpen, setFormOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<FachInput>(leeresFormular(initialFaecher));
@@ -137,7 +159,16 @@ export function FachManager({ initialFaecher }: { initialFaecher: Fach[] }) {
             <li key={fach.id} className="entry-row fach-zeile">
               <span className="fach-farbe" style={{ "--c": fach.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
               <div className="entry-info">
-                <span className="entry-title">{fach.name}</span>
+                {/* Die Klickfläche des Namens deckt die ganze Zeile ab (CSS), das Menü liegt darüber */}
+                <button
+                  type="button"
+                  className="entry-title fach-zeile-knopf"
+                  aria-haspopup="dialog"
+                  onClick={() => setAnwesenheitFach({ id: fach.id, jetzt: new Date() })}
+                >
+                  {fach.name}
+                  <span className="sr-only">, Anwesenheit anzeigen</span>
+                </button>
                 <span className="entry-meta">
                   {[semesterText(fach.semester), fach.ects != null ? `${fach.ects} ECTS` : null]
                     .filter(Boolean)
@@ -173,6 +204,19 @@ export function FachManager({ initialFaecher }: { initialFaecher: Fach[] }) {
           );
         })}
       </ul>
+
+      {anwesenheitFach && offenesFach && (
+        <FachAnwesenheit
+          fach={offenesFach}
+          eintraege={stundenplan.filter((e) => e.fach_id === offenesFach.id)}
+          ausnahmen={ausnahmen}
+          erfasst={anwesenheit}
+          von={anwesenheitAb ?? berlinDatum(anwesenheitFach.jetzt)}
+          jetzt={anwesenheitFach.jetzt}
+          schliessen={() => setAnwesenheitFach(null)}
+          onFehltage={(fehltage) => setFaecher((prev) => prev.map((f) => (f.id === offenesFach.id ? { ...f, fehltage_genutzt: fehltage } : f)))}
+        />
+      )}
 
       {formOpen && (
         <form className="crud-form" onSubmit={handleSubmit}>

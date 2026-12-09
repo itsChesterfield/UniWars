@@ -11,6 +11,8 @@ import type { Tables } from "@/lib/supabase/types";
 import type { StatusAusnahme } from "@/lib/termin-status";
 import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 import { terminStatusOeffnen } from "@/components/termin-status-dialog";
+import { AnwesenheitKnoepfe, AnwesenheitOffenMarke, fragtAnwesenheit } from "@/components/anwesenheit-knoepfe";
+import { anwesenheitStand, type ErfassungMitEintrag } from "@/lib/anwesenheit";
 
 const ART: Record<Ereignis["art"], string> = { stunde: "Veranstaltung", frist: "Frist", pruefung: "Prüfung" };
 const STUNDEN = [8, 10, 12, 14, 16, 18, 20];
@@ -27,6 +29,8 @@ export function TermineZeitband({
   faecher,
   serverJetzt,
   ausnahmen = [],
+  anwesenheit = [],
+  anwesenheitAb,
 }: {
   stundenplan: Tables<"stundenplan_eintrag">[];
   deadlines: Tables<"deadline">[];
@@ -36,6 +40,9 @@ export function TermineZeitband({
   serverJetzt: string;
   /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
   ausnahmen?: StatusAusnahme[];
+  /** FEA-163: erfasste Anwesenheit und Zählbeginn */
+  anwesenheit?: ErfassungMitEintrag[];
+  anwesenheitAb?: string;
 }) {
   const [jetzt, setJetzt] = useState(() => new Date(serverJetzt));
   useEffect(() => {
@@ -56,6 +63,14 @@ export function TermineZeitband({
   const wahl = alle.find((e) => `${e.art}-${e.id}-${e.datum}` === wahlId) ?? null;
   const jetztLage = jetztImBand(stunde);
   const { oeffne } = useAufgabenDetail();
+  /** Stand der Anwesenheit, wenn der Termin danach fragt, sonst null */
+  const anwesenheitFuer = (e: Ereignis, datum: string) => {
+    if (e.art !== "stunde") return null;
+    const reihe = stundenplan.find((s) => s.id === e.id);
+    if (!reihe || !fragtAnwesenheit(datum, reihe.end_zeit, istAusfall(e.status), anwesenheitAb, jetzt)) return null;
+    return anwesenheitStand(e.id, datum, anwesenheit);
+  };
+  const wahlAnwesenheit = wahl ? anwesenheitFuer(wahl, wahl.datum) : null;
 
   const tagName = (datum: string) => new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${datum}T12:00:00Z`));
 
@@ -98,6 +113,7 @@ export function TermineZeitband({
                           <Spanne von={e.von} bis={e.bis} />
                         </span>
                         <TerminStatusMarken status={e.status} eigeneZeile />
+                        {anwesenheitFuer(e, t.datum) === "offen" && <AnwesenheitOffenMarke />}
                       </>
                     )}
                   </button>
@@ -145,6 +161,15 @@ export function TermineZeitband({
                 <button type="button" className="knopf leise" onClick={() => terminStatusOeffnen({ eintragId: wahl.id, datum: wahl.datum })}>
                   Status ändern
                 </button>
+                {wahlAnwesenheit && (
+                  <AnwesenheitKnoepfe
+                    eintragId={wahl.id}
+                    datum={wahl.datum}
+                    stand={wahlAnwesenheit}
+                    beschriftung={`Anwesenheit am ${tagName(wahl.datum)}`}
+                    quelle="kalender"
+                  />
+                )}
               </div>
             ) : (
               <button type="button" className="knopf neben" onClick={() => oeffne(wahl.art === "frist" ? "deadline" : "pruefung", wahl.id)}>

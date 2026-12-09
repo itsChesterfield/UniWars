@@ -23047,3 +23047,191 @@ html[data-bewegung="reduziert"] .al-satz {
 .stundenplan-block:has(.termin-marken) .stundenplan-block-fach {
   flex-shrink: 0;
 }
+
+/* Anwesenheit pro Vorlesung (FEA-163, Paket 3) */
+
+/* Fach-Zeile: Der Name ist der Knopf, seine Klickfläche deckt die ganze Zeile ab; das Menü liegt darüber */
+.fach-zeile {
+  position: relative;
+  /* Etwas Luft für die Hover-Fläche, ohne die Zeile zu verschieben */
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-m);
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+
+.fach-zeile:has(.fach-zeile-knopf:hover) {
+  background: var(--hover);
+}
+
+.fach-zeile:has(.fach-zeile-knopf:active) {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.fach-zeile-knopf {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fach-zeile-knopf::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-m);
+}
+
+.fach-zeile-knopf:focus-visible {
+  outline: none;
+}
+
+.fach-zeile-knopf:focus-visible::after {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.fach-zeile .entry-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.anwesenheit-knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.anwesenheit-knoepfe button,
+.anwesenheit-frage-knoepfe button {
+  white-space: nowrap;
+}
+
+.anwesenheit-knoepfe button:disabled {
+  cursor: progress;
+}
+
+/* Vergangener Termin ohne Antwort: leise, gestrichelt statt gefüllt, damit es keine weitere Marke wird */
+.anwesenheit-offen {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  border: 1px dashed currentColor;
+  border-radius: var(--radius-s);
+  color: var(--text-2);
+  font-size: var(--text-klein);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stundenplan-block .anwesenheit-offen {
+  margin-left: var(--space-1);
+}
+
+/* Fach-Dialog */
+.fach-anw {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: min(420px, 80vw);
+}
+
+.fach-anw-satz {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.fach-anw-grenze {
+  color: var(--fehler-text);
+}
+
+.fach-anw-hinweis {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-meta);
+}
+
+.fach-anw-titel {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.fach-anw-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fach-anw-termin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) 0;
+  font-size: var(--text-meta);
+}
+
+/* Frage nach der Vorlesung: Platz und Form wie die Meldung, damit sie wie ein Teil der App wirkt */
+.anwesenheit-frage {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-8);
+  z-index: var(--z-modal);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  width: max-content;
+  max-width: min(560px, calc(100% - var(--space-8)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--flaeche-2);
+  color: var(--text);
+  font-size: var(--text-sm);
+  box-shadow:
+    0 0 0 1px var(--linie-2),
+    0 24px 48px -20px var(--schatten);
+  transform: translateX(-50%);
+  animation: meldung-ein var(--dur-short) var(--ease-out);
+}
+
+.anwesenheit-frage p {
+  margin: 0;
+}
+
+.anwesenheit-frage-zeit {
+  color: var(--text-2);
+}
+
+.anwesenheit-frage-knoepfe {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anwesenheit-frage {
+    animation: none;
+  }
+}
+
+html[data-bewegung="reduziert"] .anwesenheit-frage {
+  animation: none;
+}
+
+@media (max-width: 760px) {
+  .anwesenheit-frage {
+    bottom: calc(var(--space-16) + var(--space-3) + env(safe-area-inset-bottom));
+  }
+}

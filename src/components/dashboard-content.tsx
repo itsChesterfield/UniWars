@@ -42,6 +42,7 @@ import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { kopfAufgaben, kopfFortschritt, kopfNoten, kopfTermine, minutenDieseWoche } from "@/lib/bereichskopf";
 import type { FaelligeKarten, ThemaStand } from "@/components/hub/hub-daten";
 import { darstellungLesen } from "@/lib/personalisierung";
+import type { ErfassungMitEintrag } from "@/lib/anwesenheit";
 
 type Fach = Tables<"fach">;
 type Deadline = Tables<"deadline">;
@@ -68,6 +69,8 @@ export function DashboardContent({
   pruefungen,
   stundenplanEintraege,
   ausnahmen = [],
+  anwesenheit = [],
+  anwesenheitAb,
   ectsJeFach,
   lernSessions,
   settings,
@@ -91,6 +94,9 @@ export function DashboardContent({
   stundenplanEintraege: Eintrag[];
   /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
   ausnahmen?: Tables<"stundenplan_ausnahme">[];
+  /** FEA-163: erfasste Anwesenheit pro Termin und Zählbeginn (JJJJ-MM-TT) */
+  anwesenheit?: ErfassungMitEintrag[];
+  anwesenheitAb?: string;
   /** ECTS je Fach, auch archivierter Fächer, für die Gesamtnote */
   ectsJeFach: Record<string, number | null>;
   lernSessions: LernSession[];
@@ -184,6 +190,8 @@ export function DashboardContent({
                   faecher={faecher}
                   serverJetzt={serverJetzt}
                   ausnahmen={ausnahmen}
+                  anwesenheit={anwesenheit}
+                  anwesenheitAb={anwesenheitAb}
                 />
               ),
             },
@@ -215,6 +223,8 @@ export function DashboardContent({
                   embedded
                   ausnahmen={ausnahmen}
                   standardOrt={settings.standard_ort}
+                  anwesenheit={anwesenheit}
+                  anwesenheitAb={anwesenheitAb}
                 />
               ),
             },
@@ -434,7 +444,13 @@ export function DashboardContent({
           {bereich === "faecher" && (
             <div className="dashboard-grid">
               <div className="span-12">
-                <FachManager initialFaecher={faecher} />
+                <FachManager
+                  initialFaecher={faecher}
+                  stundenplan={stundenplanEintraege}
+                  ausnahmen={ausnahmen}
+                  anwesenheit={anwesenheit}
+                  anwesenheitAb={anwesenheitAb}
+                />
               </div>
             </div>
           )}
