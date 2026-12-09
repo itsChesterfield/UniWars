@@ -23185,7 +23185,8 @@ html[data-bewegung="reduziert"] .modus-frage {
 }
 
 .vorlesung-liste ul {
-  margin: 0;
+  /* Klickfläche ragt über den Rand, der Text steht bündig mit der Überschrift */
+  margin: 0 calc(-1 * var(--space-2));
   padding: 0;
   list-style: none;
 }
