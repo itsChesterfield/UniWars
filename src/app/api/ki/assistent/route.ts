@@ -76,7 +76,8 @@ async function laufendeVorlesung(supabase: Supabase, jetzt: Date) {
   const { data } = await supabase.from("stundenplan_eintrag").select("id, fach_id, tag, start_zeit, end_zeit");
   const e = laufenderEintrag(data ?? [], jetzt);
   if (!e) return null;
-  const { data: fach } = await supabase.from("fach").select("name").eq("id", e.fach_id).maybeSingle();
+  const { data: fach } = await supabase.from("fach").select("name, aktiv").eq("id", e.fach_id).maybeSingle();
+  if (fach && !fach.aktiv) return null;
   return { fach: fach?.name ?? "Vorlesung", bis: e.end_zeit.slice(0, 5) };
 }
 
