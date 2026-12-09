@@ -5,6 +5,7 @@ import posthog from "posthog-js";
 import { createFach, updateFach, archiveFach, type FachInput } from "@/app/fach/actions";
 import type { Tables } from "@/lib/supabase/types";
 import { naechsteFarbe } from "@/lib/fach-farben";
+import { FachFarbWahl } from "@/components/fach-farb-wahl";
 import { Zustand } from "@/components/zustand";
 import { Icon } from "@/components/nav-icon";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
@@ -218,16 +219,9 @@ export function FachManager({ initialFaecher }: { initialFaecher: Fach[] }) {
                 }
               />
             </div>
-            <div>
-              <label htmlFor="fach-farbe">Farbe</label>
-              <input
-                id="fach-farbe"
-                type="color"
-                value={form.farbe ?? naechsteFarbe(faecher)}
-                onChange={(e) => setForm((f) => ({ ...f, farbe: e.target.value }))}
-              />
-            </div>
           </div>
+
+          <FachFarbWahl wert={form.farbe ?? naechsteFarbe(faecher)} onWahl={(farbe) => setForm((f) => ({ ...f, farbe }))} />
 
           <label className="fach-checkbox">
             <input
