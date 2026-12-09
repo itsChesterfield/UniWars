@@ -161,17 +161,21 @@ export function TermineZeitband({
                 <button type="button" className="knopf leise" onClick={() => terminStatusOeffnen({ eintragId: wahl.id, datum: wahl.datum })}>
                   Status ändern
                 </button>
-                {wahlAnwesenheit && (
-                  <AnwesenheitKnoepfe
-                    eintragId={wahl.id}
-                    datum={wahl.datum}
-                    stand={wahlAnwesenheit}
-                    beschriftung={`Anwesenheit am ${tagName(wahl.datum)}`}
-                    quelle="kalender"
-                  />
-                )}
               </div>
-            ) : (
+            ) : null}
+            {wahl.art === "stunde" && wahlAnwesenheit && (
+              <div className="anwesenheit-abfrage">
+                <p>Warst du da?</p>
+                <AnwesenheitKnoepfe
+                  eintragId={wahl.id}
+                  datum={wahl.datum}
+                  stand={wahlAnwesenheit}
+                  beschriftung={`Anwesenheit am ${tagName(wahl.datum)}`}
+                  quelle="kalender"
+                />
+              </div>
+            )}
+            {wahl.art !== "stunde" && (
               <button type="button" className="knopf neben" onClick={() => oeffne(wahl.art === "frist" ? "deadline" : "pruefung", wahl.id)}>
                 <Icon name="pfeil-rechts" groesse={16} />
                 {wahl.art === "frist" ? "Abgabe öffnen" : "Prüfung öffnen"}

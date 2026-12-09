@@ -516,15 +516,18 @@ export function StundenplanManager({
             <button type="button" className="knopf leise klein" onClick={() => { setTermin(null); openEditForm(ausgewaehlterTermin); }}>Termin bearbeiten</button>
           </div>
           {vorlesungAnwesenheit && (
-            <AnwesenheitKnoepfe
-              eintragId={ausgewaehlterTermin.id}
-              datum={vorlesung.datum}
-              stand={vorlesungAnwesenheit}
-              beschriftung={`Anwesenheit am ${new Date(`${vorlesung.datum}T12:00:00Z`).toLocaleDateString("de-DE")}`}
-              quelle="kalender"
-              neuLaden={false}
-              onGeaendert={(stand) => anwesenheitNachfuehren(ausgewaehlterTermin.id, vorlesung.datum, stand)}
-            />
+            <div className="anwesenheit-abfrage">
+              <p>Warst du da?</p>
+              <AnwesenheitKnoepfe
+                eintragId={ausgewaehlterTermin.id}
+                datum={vorlesung.datum}
+                stand={vorlesungAnwesenheit}
+                beschriftung={`Anwesenheit am ${new Date(`${vorlesung.datum}T12:00:00Z`).toLocaleDateString("de-DE")}`}
+                quelle="kalender"
+                neuLaden={false}
+                onGeaendert={(stand) => anwesenheitNachfuehren(ausgewaehlterTermin.id, vorlesung.datum, stand)}
+              />
+            </div>
           )}
         </MaterialDialog>
       )}
