@@ -75,3 +75,75 @@ export function vergangeneTermine(
 function isoTag(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
+
+// ---------------------------------------------------------------------------
+// Paket 3: Anzeige (Fach-Dialog, Kalender, Frage nach der Vorlesung)
+// ---------------------------------------------------------------------------
+
+export type ErfassungMitEintrag = Erfassung & { eintrag_id: string };
+export type AnwesenheitStand = "da" | "gefehlt" | "offen";
+export type AnwesenheitTermin = { eintragId: string; datum: string };
+
+/**
+ * Ab wann gezählt wird: ab der ersten Erfassung (sonst ab heute), nie vor Semesterbeginn.
+ * So erscheinen nicht alle Wochen seit Semesterbeginn als offen, nur weil die Erfassung später dazukam.
+ */
+export function anwesenheitAb(semesterBeginn: string | null, erfassteDaten: string[], heute: string): string {
+  const frueheste = erfassteDaten.reduce((a, b) => (b < a ? b : a), heute);
+  return semesterBeginn && semesterBeginn > frueheste ? semesterBeginn : frueheste;
+}
+
+/** Stand eines Termins: da, gefehlt oder noch offen. */
+export function anwesenheitStand(eintragId: string, datum: string, erfasst: readonly ErfassungMitEintrag[]): AnwesenheitStand {
+  const e = erfasst.find((x) => x.eintrag_id === eintragId && x.datum === datum);
+  return !e ? "offen" : e.da ? "da" : "gefehlt";
+}
+
+/** Anwesenheit eines Fachs über alle seine Einträge. Verpasste und offene Termine, neueste zuerst. */
+export function fachAnwesenheit(
+  eintraege: readonly AnwesenheitReihe[],
+  ausnahmen: readonly StatusAusnahme[],
+  erfasst: readonly ErfassungMitEintrag[],
+  von: string,
+  jetzt: Date,
+): { da: number; gesamt: number; verpasst: AnwesenheitTermin[]; offen: AnwesenheitTermin[] } {
+  let da = 0;
+  let gesamt = 0;
+  const verpasst: AnwesenheitTermin[] = [];
+  const offen: AnwesenheitTermin[] = [];
+  for (const eintrag of eintraege) {
+    const termine = vergangeneTermine(eintrag, ausnahmen, von, jetzt);
+    const eigene = erfasst.filter((e) => e.eintrag_id === eintrag.id);
+    const quote = anwesenheitsQuote(termine, eigene);
+    da += quote.da;
+    gesamt += quote.gesamt;
+    offen.push(...quote.offen.map((datum) => ({ eintragId: eintrag.id, datum })));
+    verpasst.push(...termine.filter((datum) => anwesenheitStand(eintrag.id, datum, eigene) === "gefehlt").map((datum) => ({ eintragId: eintrag.id, datum })));
+  }
+  const neuesteZuerst = (a: AnwesenheitTermin, b: AnwesenheitTermin) => b.datum.localeCompare(a.datum);
+  return { da, gesamt, verpasst: verpasst.sort(neuesteZuerst), offen: offen.sort(neuesteZuerst) };
+}
+
+/** Noch erlaubte Fehltermine bei Anwesenheitspflicht, sonst null. */
+export function erlaubteFehltermine(maxFehltage: number | null, genutzt: number): number | null {
+  return maxFehltage == null ? null : Math.max(0, maxFehltage - genutzt);
+}
+
+/**
+ * Für die Frage nach der Vorlesung: der zuletzt beendete Termin von heute, der weder ausgefallen
+ * noch beantwortet noch übersprungen ist. Schlüssel für übersprungene: `eintragId:datum`.
+ */
+export function offeneFrage(
+  eintraege: readonly AnwesenheitReihe[],
+  ausnahmen: readonly StatusAusnahme[],
+  erfasst: readonly ErfassungMitEintrag[],
+  jetzt: Date,
+  uebersprungen: readonly string[] = [],
+): AnwesenheitTermin | null {
+  const heute = berlinDatum(jetzt);
+  const kandidaten = eintraege
+    .filter((e) => vergangeneTermine(e, ausnahmen, heute, jetzt).length > 0)
+    .filter((e) => anwesenheitStand(e.id, heute, erfasst) === "offen" && !uebersprungen.includes(`${e.id}:${heute}`))
+    .sort((a, b) => b.end_zeit.localeCompare(a.end_zeit));
+  return kandidaten[0] ? { eintragId: kandidaten[0].id, datum: heute } : null;
+}
