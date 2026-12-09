@@ -139,7 +139,7 @@ export function SemesterArchivFrage({
               setFoto(true);
             }}
           >
-            Neuen Stundenplan hochladen
+            Stundenplan hochladen
           </button>
           <button type="button" className="knopf leise klein" disabled={wartet} onClick={zurueckholen}>
             Zurückholen
