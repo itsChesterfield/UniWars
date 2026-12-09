@@ -145,8 +145,8 @@ export function VorlesungsmodusFrage({
         <button type="button" className="knopf leise klein" onClick={nein}>
           Nein
         </button>
-        <button type="button" className="knopf leise klein" disabled={wartet} onClick={nichtMehr}>
-          Für dieses Fach nicht mehr fragen
+        <button type="button" className="knopf leise klein" disabled={wartet} onClick={nichtMehr} aria-label={`Für ${fachName} nicht mehr fragen`}>
+          Nicht mehr fragen
         </button>
       </div>
     </section>
