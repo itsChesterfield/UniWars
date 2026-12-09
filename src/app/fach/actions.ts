@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
 import type { TablesInsert } from "@/lib/supabase/types";
+import { fehltage, korrekturNachAenderung, terminVorbei } from "@/lib/anwesenheit";
+import { passtZumWochentag, wirksamerStatus } from "@/lib/termin-status";
 
 export type FachInput = {
   name: string;
@@ -75,26 +77,145 @@ export async function archiveFach(id: string) {
   await kalenderAbgleichAnstossen(supabase);
 }
 
+// ---------------------------------------------------------------------------
+// FEA-163 Paket 2: Anwesenheit pro Vorlesung, gekoppelt an den Fehltage-Zähler.
+// fehltage_genutzt = erfasste Fehltermine + fehltage_korrektur (nie unter 0).
+// ---------------------------------------------------------------------------
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+export type AnwesenheitErgebnis = { ok: true; fehltage: number } | { ok: false; fehler: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SPEICHERN_FEHLER = "Speichern hat nicht geklappt.";
+
+/** Erfasste Fehltermine („nicht da“) aller Stundenplan-Einträge eines Fachs. */
+async function erfassteFehltermine(supabase: Client, fachId: string): Promise<{ da: boolean }[] | null> {
+  const { data: eintraege, error } = await supabase.from("stundenplan_eintrag").select("id").eq("fach_id", fachId);
+  if (error) return null;
+  const ids = (eintraege ?? []).map((e) => e.id);
+  if (ids.length === 0) return [];
+  const { data, error: fehler } = await supabase.from("anwesenheit").select("da").in("eintrag_id", ids).eq("da", false);
+  return fehler ? null : (data ?? []);
+}
+
+/** Schreibt den Zähler des Fachs neu aus Erfassung und Korrektur. */
+async function fehltageNeuBerechnen(supabase: Client, userId: string, fachId: string) {
+  const { data: fach } = await supabase
+    .from("fach")
+    .select("fehltage_korrektur")
+    .eq("id", fachId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  const fehl = await erfassteFehltermine(supabase, fachId);
+  if (!fach || !fehl) return null;
+  const { data } = await supabase
+    .from("fach")
+    .update({ fehltage_genutzt: fehltage(fehl, fach.fehltage_korrektur) })
+    .eq("id", fachId)
+    .select()
+    .single();
+  return data;
+}
+
+/** Lädt den eigenen Stundenplan-Eintrag und prüft das Datum gegen seinen Wochentag. */
+async function eintragZumDatum(eintragId: unknown, datum: unknown) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  if (typeof eintragId !== "string" || !UUID.test(eintragId) || typeof datum !== "string") {
+    return { supabase, user, eintrag: null };
+  }
+  const { data: eintrag } = await supabase
+    .from("stundenplan_eintrag")
+    .select("id, fach_id, tag, end_zeit, ort, besonderheit")
+    .eq("id", eintragId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!eintrag || !passtZumWochentag(datum, eintrag.tag)) return { supabase, user, eintrag: null };
+  return { supabase, user, eintrag };
+}
+
+/** „Da“ oder „nicht da“ für einen vergangenen Termin. Ausfälle werden nicht erfasst. */
+export async function anwesenheitSetzen(eintragId: string, datum: string, da: boolean): Promise<AnwesenheitErgebnis> {
+  const { supabase, user, eintrag } = await eintragZumDatum(eintragId, datum);
+  if (!eintrag) return { ok: false, fehler: "Termin nicht gefunden." };
+  if (typeof da !== "boolean") return { ok: false, fehler: "Ungültige Angabe." };
+  if (!terminVorbei(datum, eintrag.end_zeit, new Date())) {
+    return { ok: false, fehler: "Der Termin ist noch nicht vorbei." };
+  }
+
+  const { data: ausnahmen } = await supabase
+    .from("stundenplan_ausnahme")
+    .select("eintrag_id, datum, ort, besonderheit")
+    .eq("eintrag_id", eintrag.id)
+    .eq("datum", datum);
+  if (wirksamerStatus(eintrag, ausnahmen ?? [], datum).besonderheit === "AUSFALL") {
+    return { ok: false, fehler: "Der Termin ist ausgefallen." };
+  }
+
+  const { error } = await supabase
+    .from("anwesenheit")
+    .upsert({ user_id: user.id, eintrag_id: eintrag.id, datum, da }, { onConflict: "eintrag_id,datum" });
+  if (error) return { ok: false, fehler: SPEICHERN_FEHLER };
+
+  const fach = await fehltageNeuBerechnen(supabase, user.id, eintrag.fach_id);
+  if (!fach) return { ok: false, fehler: SPEICHERN_FEHLER };
+  revalidatePath("/");
+  return { ok: true, fehltage: fach.fehltage_genutzt };
+}
+
+/** Entfernt die Erfassung eines Termins, er gilt danach wieder als offen. */
+export async function anwesenheitEntfernen(eintragId: string, datum: string): Promise<AnwesenheitErgebnis> {
+  const { supabase, user, eintrag } = await eintragZumDatum(eintragId, datum);
+  if (!eintrag) return { ok: false, fehler: "Termin nicht gefunden." };
+
+  const { error } = await supabase
+    .from("anwesenheit")
+    .delete()
+    .eq("eintrag_id", eintrag.id)
+    .eq("datum", datum)
+    .eq("user_id", user.id);
+  if (error) return { ok: false, fehler: SPEICHERN_FEHLER };
+
+  const fach = await fehltageNeuBerechnen(supabase, user.id, eintrag.fach_id);
+  if (!fach) return { ok: false, fehler: SPEICHERN_FEHLER };
+  revalidatePath("/");
+  return { ok: true, fehltage: fach.fehltage_genutzt };
+}
+
+/** +/− im Fortschritt: ändert die Korrektur, die erfassten Termine bleiben unberührt. */
 export async function fehltageAendern(id: string, delta: number) {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  if (typeof id !== "string" || !UUID.test(id) || !Number.isInteger(delta) || Math.abs(delta) > 100) {
+    throw new Error("Ungültige Angabe.");
+  }
 
-  const { data: aktuell, error: leseFehler } = await supabase
+  const { data: aktuell } = await supabase
     .from("fach")
-    .select("fehltage_genutzt")
+    .select("fehltage_korrektur")
     .eq("id", id)
-    .single();
-  if (leseFehler) throw new Error(leseFehler.message);
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const fehl = await erfassteFehltermine(supabase, id);
+  if (!aktuell || !fehl) throw new Error(SPEICHERN_FEHLER);
 
-  const neuerWert = Math.max(0, aktuell.fehltage_genutzt + delta);
+  const korrektur = korrekturNachAenderung(fehltage(fehl, aktuell.fehltage_korrektur), delta, fehl.length);
 
   const { data, error } = await supabase
     .from("fach")
-    .update({ fehltage_genutzt: neuerWert })
+    .update({ fehltage_korrektur: korrektur, fehltage_genutzt: fehltage(fehl, korrektur) })
     .eq("id", id)
     .select()
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(SPEICHERN_FEHLER);
 
   revalidatePath("/");
   return data;
