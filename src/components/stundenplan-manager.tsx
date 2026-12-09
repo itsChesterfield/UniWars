@@ -514,7 +514,7 @@ export function StundenplanManager({
           {vorlesungFach && (
             <p>
               Fach{" "}
-              <button type="button" className="tz-panel-fach" aria-haspopup="dialog" onClick={() => setFachOffen({ id: vorlesungFach.id, jetzt: new Date() })}>
+              <button type="button" className="tz-panel-fach" aria-haspopup="dialog" onClick={() => setFachOffen({ id: vorlesungFach.id, jetzt })}>
                 {vorlesungFach.name}
               </button>
               {vorlesungZahlen && vorlesungZahlen.gesamt > 0 && (

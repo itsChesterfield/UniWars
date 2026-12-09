@@ -166,7 +166,7 @@ export function TermineZeitband({
               {wahlFach ? (
                 <dd>
                   Fach{" "}
-                  <button type="button" className="tz-panel-fach" aria-haspopup="dialog" onClick={() => setFachOffen({ id: wahlFach.id, jetzt: new Date() })}>
+                  <button type="button" className="tz-panel-fach" aria-haspopup="dialog" onClick={() => setFachOffen({ id: wahlFach.id, jetzt })}>
                     {wahlFach.name}
                   </button>
                   . Notizen und Mitschriften landen dort.
