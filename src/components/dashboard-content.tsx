@@ -13,7 +13,6 @@ import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
 import { NaechsterTermin } from "@/components/naechster-termin";
 import { TermineZeitband } from "@/components/termine-zeitband";
-import { FachManager } from "@/components/fach-manager";
 import { StundenplanManager } from "@/components/stundenplan-manager";
 import { DeadlineManager } from "@/components/deadline-manager";
 import { TodoManager } from "@/components/todo-manager";
@@ -28,7 +27,7 @@ import { Zustand } from "@/components/zustand";
 import { gesamtnote } from "@/lib/noten";
 import { FortschrittSeite } from "@/components/fortschritt-views";
 import { SegmentedCard } from "@/components/segmented-card";
-import { ErfassenKnopf, FachNeuKnopf, HauptErfassenKnopf } from "@/components/erfassen-knopf";
+import { ErfassenKnopf, HauptErfassenKnopf } from "@/components/erfassen-knopf";
 import type { Speiseplan } from "@/lib/mensa";
 import { DetailAnsicht } from "@/components/detail-ansicht";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
@@ -377,8 +376,6 @@ export function DashboardContent({
       <HauptErfassenKnopf>Aufgabe</HauptErfassenKnopf>
     ) : bereich === "noten" ? (
       <HauptErfassenKnopf modus="NOTE">Note</HauptErfassenKnopf>
-    ) : bereich === "faecher" && faecher.length > 0 ? (
-      <FachNeuKnopf />
     ) : undefined;
 
   return (
@@ -417,7 +414,7 @@ export function DashboardContent({
         <div key={bereich} className="hubseite bereich-ein">
           <Bereichskopf
             titel={info.name}
-            untertitel={bereich === "faecher" && faecher.length ? undefined : info.untertitel}
+            untertitel={info.untertitel}
             {...kopf}
             aktionen={
               bereich === "termine" || bereich === "aufgaben" || bereich === "noten" ? (
@@ -438,19 +435,6 @@ export function DashboardContent({
             <div className="dashboard-grid">
               <div className="span-12">
                 <FortschrittSeite lernSessions={lernSessions} faecher={faecher} settings={settings} />
-              </div>
-            </div>
-          )}
-          {bereich === "faecher" && (
-            <div className="dashboard-grid">
-              <div className="span-12">
-                <FachManager
-                  initialFaecher={faecher}
-                  stundenplan={stundenplanEintraege}
-                  ausnahmen={ausnahmen}
-                  anwesenheit={anwesenheit}
-                  anwesenheitAb={anwesenheitAb}
-                />
               </div>
             </div>
           )}

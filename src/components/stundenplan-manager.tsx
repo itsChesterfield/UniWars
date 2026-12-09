@@ -12,14 +12,14 @@ import {
 import { belegtZeitenLaden } from "@/app/kalender/actions";
 import type { BelegtBlock } from "@/lib/kalender/google";
 import type { Tables, Enums } from "@/lib/supabase/types";
-import type { FachOption } from "@/lib/fach-option";
+import { FachFenster } from "@/components/fach-fenster";
 import { materialZiel } from "@/lib/dateiablage/material";
 import { berlinDatum } from "@/lib/zeit";
 import { mitschriftAnlegen } from "@/app/(hubs)/notizen/actions";
 import { MaterialAmZiel } from "@/components/dateiablage/material-verknuepfungen";
 import { MaterialDialog } from "@/components/dateiablage/material-dialog";
 import { AnwesenheitKnoepfe, AnwesenheitOffenMarke, fragtAnwesenheit } from "@/components/anwesenheit-knoepfe";
-import { anwesenheitStand, type ErfassungMitEintrag } from "@/lib/anwesenheit";
+import { anwesenheitStand, fachAnwesenheit, type ErfassungMitEintrag } from "@/lib/anwesenheit";
 import { useRouter, useSearchParams } from "next/navigation";
 import { StundenplanFotoDialog } from "@/components/stundenplan-foto-dialog";
 import { spurenVerteilen } from "@/lib/spuren";
@@ -124,7 +124,7 @@ export function StundenplanManager({
   anwesenheitAb,
 }: {
   initialEintraege: Eintrag[];
-  faecher: FachOption[];
+  faecher: Tables<"fach">[];
   deadlines?: Deadline[];
   pruefungen?: Pruefung[];
   kalenderVerbunden?: boolean;
@@ -191,6 +191,13 @@ export function StundenplanManager({
     ]);
   }
   const vorlesungAnwesenheit = vorlesung && ausgewaehlterTermin ? anwesenheitFuer(ausgewaehlterTermin, vorlesung.datum) : null;
+  // FEA-163: Fach der Vorlesung mit Anwesenheit direkt im Dialog, Klick auf den Namen öffnet das Fach-Fenster
+  const vorlesungFach = ausgewaehlterTermin ? faecher.find((f) => f.id === ausgewaehlterTermin.fach_id) ?? null : null;
+  const zaehlAb = anwesenheitAb ?? berlinDatum(jetzt);
+  const fachEintraege = (id: string) => eintraege.filter((e) => e.fach_id === id);
+  const vorlesungZahlen = vorlesungFach ? fachAnwesenheit(fachEintraege(vorlesungFach.id), ausnahmen, erfasst, zaehlAb, jetzt) : null;
+  const [fachOffen, setFachOffen] = useState<{ id: string; jetzt: Date } | null>(null);
+  const offenesFach = fachOffen ? faecher.find((f) => f.id === fachOffen.id) ?? null : null;
 
   const belegtDieseWoche = kalenderVerbunden && belegt.woche === wochenOffset ? belegt.bloecke : [];
 
@@ -504,6 +511,20 @@ export function StundenplanManager({
           }}>
           <p><time dateTime={vorlesung.datum}>{new Date(`${vorlesung.datum}T12:00:00Z`).toLocaleDateString("de-DE")}</time>
             {ausgewaehlterTermin.raum ? `, ${ausgewaehlterTermin.raum}` : ""}</p>
+          {vorlesungFach && (
+            <p>
+              Fach{" "}
+              <button type="button" className="tz-panel-fach" aria-haspopup="dialog" onClick={() => setFachOffen({ id: vorlesungFach.id, jetzt: new Date() })}>
+                {vorlesungFach.name}
+              </button>
+              {vorlesungZahlen && vorlesungZahlen.gesamt > 0 && (
+                <>
+                  : <span className="zahl">{vorlesungZahlen.da}</span> von <span className="zahl">{vorlesungZahlen.gesamt}</span> da,{" "}
+                  <span className="zahl">{vorlesungZahlen.verpasst.length}</span> gefehlt
+                </>
+              )}
+            </p>
+          )}
           <MaterialAmZiel key={`${vorlesung.id}:${vorlesung.datum}`} ziel={{ art: "vorlesung", id: vorlesung.id, datum: vorlesung.datum }} />
           {mitschriftFehler && <p role="alert">{mitschriftFehler}</p>}
           <div className="dat-auswahl-form">
@@ -531,6 +552,17 @@ export function StundenplanManager({
             </div>
           )}
         </MaterialDialog>
+      )}
+      {fachOffen && offenesFach && (
+        <FachFenster
+          fach={offenesFach}
+          eintraege={fachEintraege(offenesFach.id)}
+          ausnahmen={ausnahmen}
+          erfasst={erfasst}
+          von={anwesenheitAb ?? berlinDatum(fachOffen.jetzt)}
+          jetzt={fachOffen.jetzt}
+          schliessen={() => setFachOffen(null)}
+        />
       )}
       {formOpen && (
         <form className="crud-form" onSubmit={handleSubmit}>

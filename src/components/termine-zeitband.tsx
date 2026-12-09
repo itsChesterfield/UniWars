@@ -1,19 +1,21 @@
 "use client";
 
 import { fachFarbe } from "@/lib/fach-farben";
-import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, useTransition, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/nav-icon";
 import { fuenfWerktage, bandOben, jetztImBand, zeitSpanne, ZEITBAND } from "@/lib/termine-zeitband";
 import type { Ereignis } from "@/lib/hub-buehne";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
-import type { FachOption } from "@/lib/fach-option";
 import type { Tables } from "@/lib/supabase/types";
 import type { StatusAusnahme } from "@/lib/termin-status";
 import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 import { terminStatusOeffnen } from "@/components/termin-status-dialog";
 import { AnwesenheitKnoepfe, AnwesenheitOffenMarke, fragtAnwesenheit } from "@/components/anwesenheit-knoepfe";
-import { anwesenheitStand, type ErfassungMitEintrag } from "@/lib/anwesenheit";
+import { anwesenheitStand, fachAnwesenheit, type ErfassungMitEintrag } from "@/lib/anwesenheit";
+import { mitschriftAnlegen } from "@/app/(hubs)/notizen/actions";
+import { FachFenster } from "@/components/fach-fenster";
+import { berlinDatum } from "@/lib/zeit";
 
 const ART: Record<Ereignis["art"], string> = { stunde: "Veranstaltung", frist: "Frist", pruefung: "Prüfung" };
 const STUNDEN = [8, 10, 12, 14, 16, 18, 20];
@@ -37,7 +39,7 @@ export function TermineZeitband({
   deadlines: Tables<"deadline">[];
   pruefungen: Tables<"pruefung">[];
   todos: Tables<"todo">[];
-  faecher: FachOption[];
+  faecher: Tables<"fach">[];
   serverJetzt: string;
   /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
   ausnahmen?: StatusAusnahme[];
@@ -72,6 +74,16 @@ export function TermineZeitband({
     return anwesenheitStand(e.id, datum, anwesenheit);
   };
   const wahlAnwesenheit = wahl ? anwesenheitFuer(wahl, wahl.datum) : null;
+  const zaehlAb = anwesenheitAb ?? berlinDatum(jetzt);
+  const wahlFach = wahl?.art === "stunde" ? fach(wahl.fachId) : null;
+  const fachEintraege = (id: string) => stundenplan.filter((s) => s.fach_id === id);
+  /** Zahlen für „5 von 7 da, 2 gefehlt“ direkt am Termin (FEA-163) */
+  const wahlZahlen = wahlFach ? fachAnwesenheit(fachEintraege(wahlFach.id), ausnahmen, anwesenheit, zaehlAb, jetzt) : null;
+  const [fachOffen, setFachOffen] = useState<{ id: string; jetzt: Date } | null>(null);
+  const offenesFach = fachOffen ? fach(fachOffen.id) : null;
+  const router = useRouter();
+  const [mitschriftWartet, mitschriftStarten] = useTransition();
+  const [mitschriftFehler, setMitschriftFehler] = useState<string | null>(null);
 
   const tagName = (datum: string) => new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${datum}T12:00:00Z`));
 
@@ -151,19 +163,64 @@ export function TermineZeitband({
             {wahl.ort && <p className="tz-panel-ort">{wahl.ort}</p>}
             <dl className="tz-panel-dazu">
               <dt>Dazu</dt>
-              <dd>{dazu(wahl, fach(wahl.fachId)?.name ?? null)}</dd>
+              {wahlFach ? (
+                <dd>
+                  Fach{" "}
+                  <button type="button" className="tz-panel-fach" aria-haspopup="dialog" onClick={() => setFachOffen({ id: wahlFach.id, jetzt: new Date() })}>
+                    {wahlFach.name}
+                  </button>
+                  . Notizen und Mitschriften landen dort.
+                </dd>
+              ) : (
+                <dd>{dazu(wahl, fach(wahl.fachId)?.name ?? null)}</dd>
+              )}
+              {wahlZahlen && wahlZahlen.gesamt > 0 && (
+                <>
+                  <dt>Anwesenheit</dt>
+                  <dd>
+                    <span className="zahl">{wahlZahlen.da}</span> von <span className="zahl">{wahlZahlen.gesamt}</span> da,{" "}
+                    <span className="zahl">{wahlZahlen.verpasst.length}</span> gefehlt
+                    {wahlZahlen.offen.length > 0 && (
+                      <>
+                        , <span className="zahl">{wahlZahlen.offen.length}</span> offen
+                      </>
+                    )}
+                  </dd>
+                </>
+              )}
             </dl>
             {wahl.art === "stunde" ? (
               <div className="tz-panel-knoepfe">
-                <Link className="knopf neben" href="/transkription">
-                  <Icon name="mikrofon" groesse={16} />
+                <button
+                  type="button"
+                  className="knopf neben"
+                  disabled={mitschriftWartet}
+                  aria-busy={mitschriftWartet}
+                  onClick={() =>
+                    mitschriftStarten(async () => {
+                      setMitschriftFehler(null);
+                      try {
+                        const notiz = await mitschriftAnlegen(wahl.id, wahl.datum);
+                        router.push(`/notizen?id=${notiz.id}`);
+                      } catch {
+                        setMitschriftFehler("Die Mitschrift konnte nicht geöffnet werden.");
+                      }
+                    })
+                  }
+                >
+                  <Icon name="notizen" groesse={16} />
                   Mitschrift starten
-                </Link>
+                </button>
                 <button type="button" className="knopf leise" onClick={() => terminStatusOeffnen({ eintragId: wahl.id, datum: wahl.datum })}>
                   Status ändern
                 </button>
               </div>
             ) : null}
+            {mitschriftFehler && wahl.art === "stunde" && (
+              <p className="formular-fehler" role="alert">
+                {mitschriftFehler}
+              </p>
+            )}
             {wahl.art === "stunde" && wahlAnwesenheit && (
               <div className="anwesenheit-abfrage">
                 <p>Warst du da?</p>
@@ -187,6 +244,18 @@ export function TermineZeitband({
           <p className="tz-panel-leer">In den nächsten fünf Werktagen steht nichts an.</p>
         )}
       </aside>
+
+      {fachOffen && offenesFach && (
+        <FachFenster
+          fach={offenesFach}
+          eintraege={fachEintraege(offenesFach.id)}
+          ausnahmen={ausnahmen}
+          erfasst={anwesenheit}
+          von={anwesenheitAb ?? berlinDatum(fachOffen.jetzt)}
+          jetzt={fachOffen.jetzt}
+          schliessen={() => setFachOffen(null)}
+        />
+      )}
     </div>
   );
 }

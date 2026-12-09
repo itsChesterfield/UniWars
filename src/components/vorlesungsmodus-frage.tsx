@@ -131,7 +131,7 @@ export function VorlesungsmodusFrage({
         return;
       }
       track("vorlesungsmodus_frage", { antwort: "nie" });
-      meldung(`Für ${name} fragen wir nicht mehr. Ändern kannst du das unter Fächer.`, "hinweis");
+      meldung(`Für ${name} fragen wir nicht mehr. Ändern kannst du das im Kalender mit Klick aufs Fach.`, "hinweis");
     });
   }
 

@@ -144,12 +144,12 @@ export function AnwesenheitUebersicht({ faecher: initialFaecher }: { faecher: Fa
           ebene={3}
           titel="Kein Fach mit Anwesenheitspflicht."
           aktion={
-            <Link href="/faecher" className="knopf leise klein">
-              <PfeilText>Fächer öffnen</PfeilText>
+            <Link href="/termine" className="knopf leise klein">
+              <PfeilText>Termine öffnen</PfeilText>
             </Link>
           }
         >
-          Hak beim Bearbeiten eines Fachs „Anwesenheitspflicht“ an. Dann zählst du hier die Fehltage.
+          Klick im Kalender auf eine Veranstaltung und dann auf das Fach. Dort hakst du „Anwesenheitspflicht“ an, dann zählst du hier die Fehltage.
         </Zustand>
       ) : (
         <ul className="entry-list">

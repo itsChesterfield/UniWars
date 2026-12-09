@@ -87,8 +87,13 @@ export async function updateFach(id: string, input: FachInput) {
 
 export async function archiveFach(id: string) {
   const supabase = await createClient();
-  const { error } = await supabase.from("fach").update({ aktiv: false }).eq("id", id);
-  if (error) throw new Error(error.message);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  if (typeof id !== "string" || !UUID.test(id)) throw new Error("Archivieren hat nicht geklappt.");
+  const { error } = await supabase.from("fach").update({ aktiv: false }).eq("id", id).eq("user_id", user.id);
+  if (error) throw new Error("Archivieren hat nicht geklappt.");
   revalidatePath("/");
   await kalenderAbgleichAnstossen(supabase);
 }
@@ -253,7 +258,7 @@ export async function vorlesungsmodusFragenSetzen(fachId: string, fragen: boolea
     .select("id");
   if (error || !data?.length) return { ok: false };
 
-  revalidatePath("/faecher");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 

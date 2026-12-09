@@ -35,7 +35,7 @@ export function HauptNotch({ aktiv }: { aktiv: Bereich }) {
   }, [aktiv]);
 
   const hrefVon = useCallback(
-    (b: (typeof BEREICHE)[number]) => (fachId && b.bereich !== "fortschritt" && b.bereich !== "faecher" ? `${b.href}?fachId=${encodeURIComponent(fachId)}` : b.href),
+    (b: (typeof BEREICHE)[number]) => (fachId && b.bereich !== "fortschritt" ? `${b.href}?fachId=${encodeURIComponent(fachId)}` : b.href),
     [fachId],
   );
 

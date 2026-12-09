@@ -34,14 +34,3 @@ export function HauptErfassenKnopf({ modus, children }: { modus?: QuickAddModus;
     </button>
   );
 }
-
-/** Öffnet im Bereich Fächer das Formular für ein neues Fach (mit Farbe und ECTS). */
-export const FACH_NEU = "universe-fach-neu";
-export function FachNeuKnopf() {
-  return (
-    <button type="button" className="knopf haupt" onClick={() => window.dispatchEvent(new CustomEvent(FACH_NEU))}>
-      <Icon name="plus" groesse={16} />
-      Fach
-    </button>
-  );
-}
