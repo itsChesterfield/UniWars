@@ -23916,10 +23916,9 @@ html[data-bewegung="reduziert"] .archiv-frage {
   color: var(--text-2);
 }
 
-.tz-termin-raum {
+/* Raum in derselben Zeile wie die Uhrzeit, damit kurze Termine nicht überlaufen */
+.tz-termin.stunde .tz-termin-zeit {
   overflow: hidden;
-  font-size: var(--text-xs);
-  color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

@@ -311,9 +311,9 @@ export function TermineZeitband({
                             ) : (
                               <Spanne von={e.von} bis={e.bis} />
                             )}
+                            {e.art === "stunde" && e.ort && <>, {e.ort}</>}
                             {e.verschoben && <span className="sr-only">, verschoben</span>}
                           </span>
-                          {e.art === "stunde" && e.ort && <span className="tz-termin-raum">{e.ort}</span>}
                           <TerminStatusMarken status={e.status} eigeneZeile />
                           {anwesenheitFuer(e, t.datum) === "offen" && <AnwesenheitOffenMarke />}
                         </>
