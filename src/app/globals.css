@@ -23070,7 +23070,15 @@ html[data-bewegung="reduziert"] .al-satz {
     0 0 0 1px var(--linie-2),
     0 24px 48px -20px var(--schatten);
   transform: translateX(-50%);
-  animation: meldung-ein var(--dur-short) var(--ease-out);
+  animation: modus-ein var(--dur-short) var(--ease-out);
+}
+
+/* Von oben herein, passend zur Lage unter der Kopfleiste */
+@keyframes modus-ein {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-1 * var(--space-2)));
+  }
 }
 
 .modus-frage p {
@@ -23096,4 +23104,8 @@ html[data-bewegung="reduziert"] .al-satz {
   .modus-frage {
     animation: none;
   }
+}
+
+html[data-bewegung="reduziert"] .modus-frage {
+  animation: none;
 }
