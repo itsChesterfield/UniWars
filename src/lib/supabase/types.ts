@@ -524,6 +524,7 @@ export type Database = {
           max_fehltage: number | null
           name: string
           semester: string | null
+          semester_kennung: string | null
           user_id: string
         }
         Insert: {
@@ -537,6 +538,7 @@ export type Database = {
           max_fehltage?: number | null
           name: string
           semester?: string | null
+          semester_kennung?: string | null
           user_id: string
         }
         Update: {
@@ -550,6 +552,7 @@ export type Database = {
           max_fehltage?: number | null
           name?: string
           semester?: string | null
+          semester_kennung?: string | null
           user_id?: string
         }
         Relationships: []
