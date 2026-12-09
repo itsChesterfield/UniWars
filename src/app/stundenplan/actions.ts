@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
-import { passtZumWochentag } from "@/lib/termin-status";
+import { passtZumWochentag, verschobeneZeit } from "@/lib/termin-status";
 import { Constants, type Enums, type Tables, type TablesInsert } from "@/lib/supabase/types";
 
 export type StundenplanInput = {
@@ -159,7 +159,7 @@ async function eigenerEintrag(eintragId: unknown) {
   if (typeof eintragId !== "string" || !UUID.test(eintragId)) return { supabase, user, eintrag: null };
   const { data: eintrag } = await supabase
     .from("stundenplan_eintrag")
-    .select("id, tag, ort, besonderheit")
+    .select("id, tag, start_zeit, end_zeit, ort, besonderheit")
     .eq("id", eintragId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -210,14 +210,19 @@ export async function terminStatusSetzen(input: TerminStatusInput): Promise<Term
     if (error) return { ok: false, fehler: "Speichern hat nicht geklappt." };
   }
 
-  // Einzeltage, die jetzt in beiden Eigenschaften der Reihe entsprechen, sind überflüssig.
+  // Einzeltage, die jetzt in beiden Eigenschaften der Reihe entsprechen und nicht verschoben sind, sind überflüssig.
   const { data: ausnahmen, error: ladeFehler } = await supabase
     .from("stundenplan_ausnahme")
-    .select("id, ort, besonderheit")
+    .select("id, ort, besonderheit, start_zeit")
     .eq("eintrag_id", eintrag.id);
   if (ladeFehler) return { ok: false, fehler: "Speichern hat nicht geklappt." };
   const ueberfluessig = (ausnahmen ?? [])
-    .filter((a) => (a.ort ?? reihe.ort) === reihe.ort && (a.besonderheit ?? reihe.besonderheit) === reihe.besonderheit)
+    .filter(
+      (a) =>
+        a.start_zeit === null &&
+        (a.ort ?? reihe.ort) === reihe.ort &&
+        (a.besonderheit ?? reihe.besonderheit) === reihe.besonderheit,
+    )
     .map((a) => a.id);
   if (ueberfluessig.length > 0) {
     const { error } = await supabase.from("stundenplan_ausnahme").delete().in("id", ueberfluessig);
@@ -241,6 +246,62 @@ export async function terminZuruecksetzen(input: { eintragId: string; daten: str
     .eq("eintrag_id", eintrag.id)
     .in("datum", daten);
   if (error) return { ok: false, fehler: "Zurücksetzen hat nicht geklappt." };
+
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/**
+ * Verschiebt einen einzelnen Termin auf eine andere Uhrzeit, die Dauer bleibt gleich.
+ * `start: null` (oder die Uhrzeit der Reihe) nimmt die Verschiebung zurück.
+ */
+export async function terminVerschieben(input: {
+  eintragId: string;
+  datum: string;
+  start: string | null;
+}): Promise<TerminErgebnis> {
+  const { supabase, user, eintrag } = await eigenerEintrag(input?.eintragId);
+  if (!eintrag) return { ok: false, fehler: "Termin nicht gefunden." };
+  const daten = datenPruefen([input.datum], eintrag.tag);
+  if (!daten) return { ok: false, fehler: "Das Datum passt nicht zum Termin." };
+  const datum = daten[0];
+
+  let zeit: { start: string; ende: string } | null = null;
+  if (input.start !== null) {
+    if (typeof input.start !== "string") return { ok: false, fehler: "Ungültige Uhrzeit." };
+    zeit = verschobeneZeit(eintrag.start_zeit, eintrag.end_zeit, input.start);
+    if (!zeit) return { ok: false, fehler: "Diese Uhrzeit geht nicht." };
+    if (zeit.start === eintrag.start_zeit.slice(0, 5)) zeit = null;
+  }
+
+  if (zeit) {
+    const { error } = await supabase
+      .from("stundenplan_ausnahme")
+      .upsert(
+        { user_id: user.id, eintrag_id: eintrag.id, datum, start_zeit: zeit.start, end_zeit: zeit.ende },
+        { onConflict: "eintrag_id,datum" },
+      );
+    if (error) return { ok: false, fehler: "Verschieben hat nicht geklappt." };
+  } else {
+    const { data: vorhanden, error: ladeFehler } = await supabase
+      .from("stundenplan_ausnahme")
+      .select("id, ort, besonderheit")
+      .eq("eintrag_id", eintrag.id)
+      .eq("datum", datum)
+      .maybeSingle();
+    if (ladeFehler) return { ok: false, fehler: "Verschieben hat nicht geklappt." };
+    if (vorhanden) {
+      // Ohne Ort und Besonderheit bliebe ein leerer Einzeltag übrig: dann ganz entfernen.
+      const { error } =
+        vorhanden.ort === null && vorhanden.besonderheit === null
+          ? await supabase.from("stundenplan_ausnahme").delete().eq("id", vorhanden.id)
+          : await supabase
+              .from("stundenplan_ausnahme")
+              .update({ start_zeit: null, end_zeit: null })
+              .eq("id", vorhanden.id);
+      if (error) return { ok: false, fehler: "Verschieben hat nicht geklappt." };
+    }
+  }
 
   revalidatePath("/");
   return { ok: true };
