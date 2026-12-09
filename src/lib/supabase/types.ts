@@ -525,6 +525,7 @@ export type Database = {
           name: string
           semester: string | null
           user_id: string
+          vorlesungsmodus_fragen: boolean
         }
         Insert: {
           aktiv?: boolean
@@ -538,6 +539,7 @@ export type Database = {
           name: string
           semester?: string | null
           user_id: string
+          vorlesungsmodus_fragen?: boolean
         }
         Update: {
           aktiv?: boolean
@@ -551,6 +553,7 @@ export type Database = {
           name?: string
           semester?: string | null
           user_id?: string
+          vorlesungsmodus_fragen?: boolean
         }
         Relationships: []
       }
