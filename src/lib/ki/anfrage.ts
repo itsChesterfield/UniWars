@@ -103,11 +103,23 @@ export function nachrichtenBauen(optionen: KiOptionen): Record<string, unknown>[
   );
 }
 
+/**
+ * Mistral Large 4 denkt vor jeder Antwort nach (Standard: hohe Stufe). Diese Denk-Token
+ * zählen zu max_tokens. Damit die eigentliche Antwort nicht abgeschnitten wird, bekommt
+ * das Modell einen festen Puffer obendrauf. Bezahlt werden nur tatsächlich erzeugte Token.
+ */
+export const DENK_PUFFER = 12_000;
+
+export function maxTokensFuer(modell: string, maxTokens: number): number {
+  return /^mistral-large-4/i.test(modell) ? maxTokens + DENK_PUFFER : maxTokens;
+}
+
 function anfrageKoerper(konfig: KiKonfig, optionen: KiOptionen, stream: boolean): string {
+  const modell = optionen.modell || konfig.modell;
   return JSON.stringify({
-    model: optionen.modell || konfig.modell,
+    model: modell,
     messages: nachrichtenBauen(optionen),
-    max_tokens: optionen.maxTokens,
+    max_tokens: maxTokensFuer(modell, optionen.maxTokens),
     temperature: optionen.temperatur,
     ...(optionen.json ? { response_format: { type: "json_object" } } : {}),
     ...(optionen.werkzeuge?.length
