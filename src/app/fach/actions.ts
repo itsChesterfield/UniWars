@@ -12,7 +12,11 @@ export type FachInput = {
   ects: number | null;
   anwesenheitspflicht: boolean;
   max_fehltage: number | null;
+  /** Vorlesungsmodus vor Vorlesungen anbieten (FEA-163). Fehlt der Wert, bleibt er unverändert bzw. an. */
+  vorlesungsmodus_fragen?: boolean;
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function createFach(input: FachInput) {
   const supabase = await createClient();
@@ -29,6 +33,7 @@ export async function createFach(input: FachInput) {
     ects: input.ects,
     anwesenheitspflicht: input.anwesenheitspflicht,
     max_fehltage: input.anwesenheitspflicht ? input.max_fehltage : null,
+    vorlesungsmodus_fragen: input.vorlesungsmodus_fragen !== false,
   };
 
   const { data, error } = await supabase
@@ -45,6 +50,10 @@ export async function createFach(input: FachInput) {
 
 export async function updateFach(id: string, input: FachInput) {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
 
   const { data, error } = await supabase
     .from("fach")
@@ -55,6 +64,7 @@ export async function updateFach(id: string, input: FachInput) {
       ects: input.ects,
       anwesenheitspflicht: input.anwesenheitspflicht,
       max_fehltage: input.anwesenheitspflicht ? input.max_fehltage : null,
+      ...(typeof input.vorlesungsmodus_fragen === "boolean" ? { vorlesungsmodus_fragen: input.vorlesungsmodus_fragen } : {}),
     })
     .eq("id", id)
     .select()
@@ -98,4 +108,25 @@ export async function fehltageAendern(id: string, delta: number) {
 
   revalidatePath("/");
   return data;
+}
+
+/** FEA-163 Paket 5: „Für dieses Fach nicht mehr fragen“ im Banner (und wieder einschalten). */
+export async function vorlesungsmodusFragenSetzen(fachId: string, fragen: boolean): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false };
+  if (typeof fachId !== "string" || !UUID.test(fachId) || typeof fragen !== "boolean") return { ok: false };
+
+  const { data, error } = await supabase
+    .from("fach")
+    .update({ vorlesungsmodus_fragen: fragen })
+    .eq("id", fachId)
+    .eq("user_id", user.id)
+    .select("id");
+  if (error || !data?.length) return { ok: false };
+
+  revalidatePath("/faecher");
+  return { ok: true };
 }

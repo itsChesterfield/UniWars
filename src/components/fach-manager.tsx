@@ -20,6 +20,7 @@ function leeresFormular(faecher: Fach[]): FachInput {
     ects: null,
     anwesenheitspflicht: false,
     max_fehltage: null,
+    vorlesungsmodus_fragen: true,
   };
 }
 
@@ -54,6 +55,7 @@ export function FachManager({ initialFaecher }: { initialFaecher: Fach[] }) {
       ects: fach.ects,
       anwesenheitspflicht: fach.anwesenheitspflicht,
       max_fehltage: fach.max_fehltage,
+      vorlesungsmodus_fragen: fach.vorlesungsmodus_fragen,
     });
     setError(null);
     setFormOpen(true);
@@ -258,6 +260,15 @@ export function FachManager({ initialFaecher }: { initialFaecher: Fach[] }) {
               />
             </>
           )}
+
+          <label className="fach-checkbox">
+            <input
+              type="checkbox"
+              checked={form.vorlesungsmodus_fragen !== false}
+              onChange={(e) => setForm((f) => ({ ...f, vorlesungsmodus_fragen: e.target.checked }))}
+            />
+            Vor Vorlesungen den Vorlesungsmodus anbieten
+          </label>
 
           <div className="crud-form-actions">
             <button type="submit" className="knopf haupt" disabled={isPending} aria-busy={isPending}>
