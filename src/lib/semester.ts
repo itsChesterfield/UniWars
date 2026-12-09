@@ -3,6 +3,7 @@
  * gelten Standardwerte nach Land und Hochschulart – als „ungefähr“ gekennzeichnet.
  * Daten sind Kalendertage im Format YYYY-MM-DD.
  */
+import { berlinDatum } from "./zeit.ts";
 
 export type Art = "uni" | "fh" | "sonstige";
 export type Land = "DE" | "AT" | "CH" | string;
@@ -116,4 +117,57 @@ export function semesterSatz(t: SemesterTermine, datum: string, land: Land, gepf
   const pruefung = t.pruefung_beginn ? `; Prüfungszeit ${datumKurz(t.pruefung_beginn)}–${datumKurz(t.pruefung_ende)}` : "";
   const rueck = t.rueckmeldung_bis ? `; Rückmeldung bis ${datumKurz(t.rueckmeldung_bis)}` : "";
   return `${name}: ${wann}${pruefung}${rueck}${gepflegt ? "" : " (Richtwerte, nicht von der Hochschule bestätigt)"}`;
+}
+
+// --- Semester archivieren (FEA-163, Paket 7) ---------------------------------------------
+
+/** Gültige Semester-Kennung wie `2026W` oder `2027S` */
+export function istKennung(wert: unknown): wert is string {
+  return typeof wert === "string" && /^\d{4}[WS]$/.test(wert);
+}
+
+/** Reihenfolge der Semester: 2026S < 2026W < 2027S */
+export function kennungWert(kennung: string): number {
+  return Number(kennung.slice(0, 4)) * 2 + (kennung.endsWith("W") ? 1 : 0);
+}
+
+export type FachSemesterQuelle = { semester_kennung?: string | null; erstellt_am: string };
+
+/** Semester eines Fachs: gespeicherte Kennung, sonst das Semester, in dem es angelegt wurde. */
+export function fachSemester(fach: FachSemesterQuelle, art: Art, land: Land): string {
+  if (istKennung(fach.semester_kennung)) return fach.semester_kennung;
+  return semesterZu(berlinDatum(new Date(fach.erstellt_am)), art, land);
+}
+
+/**
+ * Welches Semester das Banner zum Archivieren anbietet: das älteste Semester mit aktiven Fächern,
+ * das vorbei ist. Vorbei heißt: ein früheres Semester, oder das laufende nach dem letzten Vorlesungstag.
+ */
+export function archivVorschlag<F extends FachSemesterQuelle & { id: string }>(
+  aktiveFaecher: readonly F[],
+  termine: SemesterTermine,
+  heute: string,
+  art: Art,
+  land: Land,
+): { kennung: string; faecher: F[] } | null {
+  const aktuell = kennungWert(termine.semester);
+  const gruppen = new Map<string, F[]>();
+  for (const f of aktiveFaecher) {
+    const k = fachSemester(f, art, land);
+    const w = kennungWert(k);
+    const vorbei = w < aktuell || (w === aktuell && heute > termine.vorlesung_ende);
+    if (vorbei) gruppen.set(k, [...(gruppen.get(k) ?? []), f]);
+  }
+  const aeltestes = [...gruppen.keys()].sort((a, b) => kennungWert(a) - kennungWert(b))[0];
+  return aeltestes ? { kennung: aeltestes, faecher: gruppen.get(aeltestes) ?? [] } : null;
+}
+
+/** Archivierte Fächer nach Semester, das neueste zuerst; innerhalb eines Semesters in der gegebenen Reihenfolge. */
+export function archivGruppen<F extends FachSemesterQuelle>(faecher: readonly F[], art: Art, land: Land): { kennung: string; faecher: F[] }[] {
+  const gruppen = new Map<string, F[]>();
+  for (const f of faecher) {
+    const k = fachSemester(f, art, land);
+    gruppen.set(k, [...(gruppen.get(k) ?? []), f]);
+  }
+  return [...gruppen.entries()].sort(([a], [b]) => kennungWert(b) - kennungWert(a)).map(([kennung, liste]) => ({ kennung, faecher: liste }));
 }
