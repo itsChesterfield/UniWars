@@ -89,6 +89,41 @@ export type Database = {
           },
         ]
       }
+      anwesenheit: {
+        Row: {
+          da: boolean
+          datum: string
+          eintrag_id: string
+          erstellt_am: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          da: boolean
+          datum: string
+          eintrag_id: string
+          erstellt_am?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          da?: boolean
+          datum?: string
+          eintrag_id?: string
+          erstellt_am?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anwesenheit_eintrag_id_fkey"
+            columns: ["eintrag_id"]
+            isOneToOne: false
+            referencedRelation: "stundenplan_eintrag"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       benachrichtigung: {
         Row: {
           erstellt_am: string
@@ -520,6 +555,7 @@ export type Database = {
           erstellt_am: string
           farbe: string | null
           fehltage_genutzt: number
+          fehltage_korrektur: number
           id: string
           max_fehltage: number | null
           name: string
@@ -533,6 +569,7 @@ export type Database = {
           erstellt_am?: string
           farbe?: string | null
           fehltage_genutzt?: number
+          fehltage_korrektur?: number
           id?: string
           max_fehltage?: number | null
           name: string
@@ -546,6 +583,7 @@ export type Database = {
           erstellt_am?: string
           farbe?: string | null
           fehltage_genutzt?: number
+          fehltage_korrektur?: number
           id?: string
           max_fehltage?: number | null
           name?: string
