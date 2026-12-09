@@ -2064,6 +2064,7 @@ export type Database = {
         Row: {
           besonderheit: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum: string
+          datum_neu: string | null
           eintrag_id: string
           end_zeit: string | null
           erstellt_am: string
@@ -2075,6 +2076,7 @@ export type Database = {
         Insert: {
           besonderheit?: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum: string
+          datum_neu?: string | null
           eintrag_id: string
           end_zeit?: string | null
           erstellt_am?: string
@@ -2086,6 +2088,7 @@ export type Database = {
         Update: {
           besonderheit?: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum?: string
+          datum_neu?: string | null
           eintrag_id?: string
           end_zeit?: string | null
           erstellt_am?: string

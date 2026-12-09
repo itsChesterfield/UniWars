@@ -4,7 +4,7 @@
  */
 import { berlinDatum, berlinTageZwischen, berlinUhrzeit } from "./zeit.ts";
 import { wochenTage } from "./hub-texte.ts";
-import { wirksameZeit, wirksamerStatus, type StatusAusnahme, type StatusReihe, type TerminStatus } from "./termin-status.ts";
+import { termineAmTag, wirksameZeit, wirksamerStatus, type StatusAusnahme, type StatusReihe, type TerminStatus } from "./termin-status.ts";
 
 export const SZENEN = [
   { id: "heute", name: "Heute" },
@@ -196,12 +196,13 @@ export type Ereignis = {
   art: "stunde" | "frist" | "pruefung";
   uhr?: string;
   status?: TerminStatus;
-  /** Stunde liegt an diesem Tag zu einer anderen Uhrzeit als die Reihe (FEA-163) */
+  /** Stunde liegt an diesem Tag zu einer anderen Uhrzeit oder an einem anderen Tag als die Reihe (FEA-163) */
   verschoben?: boolean;
+  /** Datum des Termins in der Reihe, wenn er auf einen anderen Tag verschoben ist (FEA-163) */
+  ursprung?: string;
 };
 export type Wochentag = { datum: string; kurz: string; zahl: number; heute: boolean; ereignisse: Ereignis[] };
 
-const TAG_KUERZEL = ["MO", "DI", "MI", "DO", "FR", "SA", "SO"];
 const TAG_NAME = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const stundeVon = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -224,22 +225,21 @@ export function woche(
   const heute = berlinDatum(jetzt);
   return wochenTage(jetzt).map((datum, i) => {
     const ereignisse: Ereignis[] = [
-      ...d.stundenplan
-        .filter((s) => s.tag === TAG_KUERZEL[i])
-        .map((s) => {
-          const zeit = wirksameZeit(s, d.ausnahmen ?? [], datum);
-          return {
-            id: s.id,
-            von: stundeVon(zeit.start),
-            bis: stundeVon(zeit.ende),
-            verschoben: zeit.verschoben,
-            titel: d.fachName(s.fach_id) ?? "Veranstaltung",
-            ort: s.raum ?? "",
-            fachId: s.fach_id,
-            art: "stunde" as const,
-            status: wirksamerStatus(s, d.ausnahmen ?? [], datum),
-          };
-        }),
+      ...termineAmTag(d.stundenplan, d.ausnahmen ?? [], datum).map(({ eintrag: s, ursprung }) => {
+        const zeit = wirksameZeit(s, d.ausnahmen ?? [], ursprung);
+        return {
+          id: s.id,
+          von: stundeVon(zeit.start),
+          bis: stundeVon(zeit.ende),
+          verschoben: zeit.verschoben,
+          ...(ursprung !== datum ? { ursprung } : {}),
+          titel: d.fachName(s.fach_id) ?? "Veranstaltung",
+          ort: s.raum ?? "",
+          fachId: s.fach_id,
+          art: "stunde" as const,
+          status: wirksamerStatus(s, d.ausnahmen ?? [], ursprung),
+        };
+      }),
       ...d.pruefungen
         .filter((p) => berlinDatum(new Date(p.datum)) === datum)
         .map((p) => {

@@ -25,6 +25,8 @@ export type StatusAusnahme = {
   besonderheit: Besonderheit | null;
   start_zeit?: string | null;
   end_zeit?: string | null;
+  /** Findet an diesem Tag statt statt an `datum` (FEA-163) */
+  datum_neu?: string | null;
 };
 
 const TAGE: Enums<"wochentag">[] = ["SO", "MO", "DI", "MI", "DO", "FR", "SA"];
@@ -38,6 +40,27 @@ export function wirksamerStatus(eintrag: StatusReihe, ausnahmen: readonly Status
     besonderheit: ausnahme?.besonderheit ?? reiheBesonderheit,
     abweichend: Boolean(ausnahme),
   };
+}
+
+/**
+ * Welche Termine an einem Tag stattfinden (FEA-163): die Reihe dieses Wochentags ohne die, die auf
+ * einen anderen Tag verschoben sind, plus die, die von einem anderen Tag hierher verschoben sind.
+ * `ursprung` ist das Datum des Termins in der Reihe (für Status, Anwesenheit und Verschieben).
+ */
+export function termineAmTag<T extends { id: string; tag: string }>(
+  eintraege: readonly T[],
+  ausnahmen: readonly StatusAusnahme[],
+  datum: string,
+): { eintrag: T; ursprung: string }[] {
+  const wegVerschoben = (e: T) => ausnahmen.some((a) => a.eintrag_id === e.id && a.datum === datum && a.datum_neu && a.datum_neu !== datum);
+  const regulaer = eintraege.filter((e) => passtZumWochentag(datum, e.tag as Enums<"wochentag">) && !wegVerschoben(e)).map((eintrag) => ({ eintrag, ursprung: datum }));
+  const hergeholt = ausnahmen
+    .filter((a) => a.datum_neu === datum && a.datum !== datum)
+    .flatMap((a) => {
+      const eintrag = eintraege.find((e) => e.id === a.eintrag_id && passtZumWochentag(a.datum, e.tag as Enums<"wochentag">));
+      return eintrag ? [{ eintrag, ursprung: a.datum }] : [];
+    });
+  return [...regulaer, ...hergeholt];
 }
 
 /** Uhrzeit an einem Datum: verschobener Einzeltag vor Reihe (FEA-163). Zeiten als „HH:MM“ oder „HH:MM:SS“. */

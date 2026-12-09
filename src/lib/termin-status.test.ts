@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kommendeDaten, passtZumWochentag, statusMarken, verschobeneZeit, wirksameZeit, wirksamerStatus, type StatusAusnahme } from "./termin-status.ts";
+import { kommendeDaten, passtZumWochentag, statusMarken, termineAmTag, verschobeneZeit, wirksameZeit, wirksamerStatus, type StatusAusnahme } from "./termin-status.ts";
 
 const keine: StatusAusnahme[] = [];
 
@@ -74,4 +74,13 @@ test("verschobeneZeit: gleiche Dauer, nicht über Mitternacht, ungültige Eingab
   assert.equal(verschobeneZeit("10:00", "11:00", "25:00"), null);
   assert.equal(verschobeneZeit("10:00", "11:00", "abc"), null);
   assert.equal(verschobeneZeit("11:00", "10:00", "12:00"), null);
+});
+
+test("termineAmTag: Termin auf einen anderen Tag verschoben", () => {
+  const reihe = [{ id: "a", tag: "MO" }, { id: "b", tag: "MI" }];
+  const aus = [{ eintrag_id: "a", datum: "2026-12-07", ort: null, besonderheit: null, start_zeit: "14:00", end_zeit: "15:30", datum_neu: "2026-12-10" }];
+  assert.deepEqual(termineAmTag(reihe, aus, "2026-12-07").map((t) => t.eintrag.id), []);
+  assert.deepEqual(termineAmTag(reihe, aus, "2026-12-10"), [{ eintrag: reihe[0], ursprung: "2026-12-07" }]);
+  assert.deepEqual(termineAmTag(reihe, aus, "2026-12-09"), [{ eintrag: reihe[1], ursprung: "2026-12-09" }]);
+  assert.deepEqual(termineAmTag(reihe, aus, "2026-12-14"), [{ eintrag: reihe[0], ursprung: "2026-12-14" }]);
 });

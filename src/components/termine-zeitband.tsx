@@ -18,7 +18,7 @@ import { FachFenster } from "@/components/fach-fenster";
 import { berlinDatum } from "@/lib/zeit";
 import { meldung } from "@/components/meldung";
 import { terminVerschieben } from "@/app/stundenplan/actions";
-import { fachUnterlagen, type FachUnterlagen } from "@/app/fach/actions";
+import { neuestePdf, type NeuestePdf } from "@/app/fach/actions";
 
 const ART: Record<Ereignis["art"], string> = {
   stunde: "Veranstaltung",
@@ -120,9 +120,9 @@ export function TermineZeitband({
   /** Stand der Anwesenheit, wenn der Termin danach fragt, sonst null */
   const anwesenheitFuer = (e: Ereignis, datum: string) => {
     if (e.art !== "stunde") return null;
-    const reihe = stundenplan.find((s) => s.id === e.id);
-    if (!reihe || !fragtAnwesenheit(datum, reihe.end_zeit, istAusfall(e.status), anwesenheitAb, jetzt)) return null;
-    return anwesenheitStand(e.id, datum, anwesenheit);
+    // Verschobene Termine: gefragt wird nach dem neuen Ende, gespeichert unter dem Datum der Reihe
+    if (!fragtAnwesenheit(datum, uhrVon(e.bis), istAusfall(e.status), anwesenheitAb, jetzt)) return null;
+    return anwesenheitStand(e.id, e.ursprung ?? datum, anwesenheit);
   };
   const wahlAnwesenheit = wahl ? anwesenheitFuer(wahl, wahl.datum) : null;
   const zaehlAb = anwesenheitAb ?? berlinDatum(jetzt);
@@ -132,16 +132,18 @@ export function TermineZeitband({
   const wahlZahlen = wahlFach ? fachAnwesenheit(fachEintraege(wahlFach.id), ausnahmen, anwesenheit, zaehlAb, jetzt) : null;
   const wahlReihe = wahl?.art === "stunde" ? (stundenplan.find((s) => s.id === wahl.id) ?? null) : null;
   const warnung = wahlFach ? fehltageWarnung(wahlFach) : null;
+  /** Datum des Termins in der Reihe (bei auf einen anderen Tag verschobenen Terminen nicht der gezeigte Tag) */
+  const wahlUrsprung = wahl ? (wahl.ursprung ?? wahl.datum) : "";
 
-  // Unterlagen des Fachs: einmal je Fach laden und merken
-  const [unterlagen, setUnterlagen] = useState<Record<string, FachUnterlagen | null>>({});
+  // Neueste PDF des Fachs: einmal je Fach laden und merken
+  const [unterlagen, setUnterlagen] = useState<Record<string, NeuestePdf>>({});
   const wahlFachId = wahlFach?.id ?? null;
   const unterlagenGeladen = wahlFachId !== null && wahlFachId in unterlagen;
   useEffect(() => {
     if (wahlFachId === null || unterlagenGeladen) return;
     let aktiv = true;
-    fachUnterlagen(wahlFachId)
-      .catch(() => null)
+    neuestePdf(wahlFachId)
+      .catch(() => "fehler" as const)
       .then((u) => {
         if (aktiv) setUnterlagen((alt) => ({ ...alt, [wahlFachId]: u }));
       });
@@ -151,8 +153,11 @@ export function TermineZeitband({
   }, [wahlFachId, unterlagenGeladen]);
   const wahlUnterlagen = wahlFachId ? unterlagen[wahlFachId] : undefined;
 
-  /** Verschiebt einen Termin an diesem Tag; `start: null` nimmt die Verschiebung zurück */
-  const verschieben = (eintragId: string, datum: string, start: string | null) => {
+  /**
+   * Verschiebt einen einzelnen Termin (`datum`: Tag in der Reihe) auf `start` am Tag `ziel`.
+   * `start: null` nimmt die Verschiebung zurück.
+   */
+  const verschieben = (eintragId: string, datum: string, start: string | null, ziel?: string) => {
     const reihe = stundenplan.find((s) => s.id === eintragId);
     if (!reihe) return;
     const zeit = start === null ? null : verschobeneZeit(reihe.start_zeit, reihe.end_zeit, start);
@@ -162,47 +167,81 @@ export function TermineZeitband({
     }
     // Bis die Seite neu geladen ist, steht der Termin schon an der neuen Stelle
     verschiebenStarten(async () => {
-      vorlaeufigSetzen({ eintrag_id: eintragId, datum, ort: null, besonderheit: null, start_zeit: zeit?.start ?? null, end_zeit: zeit?.ende ?? null });
-      const ergebnis = await terminVerschieben({ eintragId, datum, start });
+      vorlaeufigSetzen({
+        eintrag_id: eintragId,
+        datum,
+        ort: null,
+        besonderheit: null,
+        start_zeit: zeit?.start ?? null,
+        end_zeit: zeit?.ende ?? null,
+        datum_neu: zeit && ziel && ziel !== datum ? ziel : null,
+      });
+      const ergebnis = await terminVerschieben({ eintragId, datum, start, ...(ziel ? { zielDatum: ziel } : {}) });
       if (!ergebnis.ok) meldung(ergebnis.fehler);
       router.refresh();
     });
   };
 
-  // Ziehen mit Maus oder Stift (auf Touch bleibt die Seite scrollbar, dort hilft das Feld im Panel)
+  // Ziehen mit Maus oder Stift, auch auf einen anderen Tag (auf Touch bleibt die Seite scrollbar)
   const zug = useRef<{
     schluessel: string;
+    x: number;
     y: number;
     hoehe: number;
+    /** linke Kante jeder Tagesspalte und die der eigenen */
+    spalten: { links: number; rechts: number }[];
+    eigene: number;
     bewegt: boolean;
   } | null>(null);
   const klickSperre = useRef(false);
   const [ziehen, setZiehen] = useState<{
     schluessel: string;
+    dx: number;
     dy: number;
     hoehe: number;
+    tag: number;
   } | null>(null);
+  /** Index der Tagesspalte unter dem Zeiger, außerhalb die nächstgelegene */
+  const spalteUnter = (x: number, spalten: { links: number; rechts: number }[]) => {
+    let beste = 0;
+    spalten.forEach((s, i) => {
+      const mitte = (s.links + s.rechts) / 2;
+      if (Math.abs(x - mitte) < Math.abs(x - (spalten[beste].links + spalten[beste].rechts) / 2)) beste = i;
+    });
+    return beste;
+  };
   const ziehStart = (ev: ReactPointerEvent<HTMLButtonElement>, schluessel: string) => {
     if (ev.pointerType === "touch" || ev.button !== 0) return;
     const spalte = ev.currentTarget.parentElement;
-    if (!spalte) return;
+    const band = spalte?.closest(".tz-band");
+    if (!spalte || !band) return;
+    const alleSpalten = [...band.querySelectorAll(".tz-spalte")];
+    const spalten = alleSpalten.map((s) => {
+      const r = s.getBoundingClientRect();
+      return { links: r.left, rechts: r.right };
+    });
     zug.current = {
       schluessel,
+      x: ev.clientX,
       y: ev.clientY,
       hoehe: spalte.getBoundingClientRect().height,
+      spalten,
+      eigene: alleSpalten.indexOf(spalte),
       bewegt: false,
     };
   };
   const ziehBewegung = (ev: ReactPointerEvent<HTMLButtonElement>) => {
     const z = zug.current;
     if (!z) return;
+    const dx = ev.clientX - z.x;
     const dy = ev.clientY - z.y;
-    if (!z.bewegt && Math.abs(dy) < ZIEH_SCHWELLE) return;
+    if (!z.bewegt && Math.hypot(dx, dy) < ZIEH_SCHWELLE) return;
     if (!z.bewegt) {
       z.bewegt = true;
       ev.currentTarget.setPointerCapture(ev.pointerId);
     }
-    setZiehen({ schluessel: z.schluessel, dy, hoehe: z.hoehe });
+    const tag = spalteUnter(ev.clientX, z.spalten);
+    setZiehen({ schluessel: z.schluessel, dx: z.spalten[tag].links - z.spalten[z.eigene].links, dy, hoehe: z.hoehe, tag });
   };
   const ziehEnde = (ev: ReactPointerEvent<HTMLButtonElement>, e: Ereignis, datum: string) => {
     const z = zug.current;
@@ -211,7 +250,12 @@ export function TermineZeitband({
     if (!z?.bewegt) return;
     klickSperre.current = true;
     const neu = gezogenerStart(e.von, ((ev.clientY - z.y) / z.hoehe) * (ZEITBAND.bis - ZEITBAND.von));
-    if (neu !== uhrVon(e.von)) verschieben(e.id, datum, neu);
+    const zielTag = tage[spalteUnter(ev.clientX, z.spalten)]?.datum ?? datum;
+    if (neu === uhrVon(e.von) && zielTag === datum) return;
+    const ursprung = e.ursprung ?? datum;
+    // Offenes Panel folgt dem Termin auf den neuen Tag
+    if (wahlId === z.schluessel) setWahlId(`${e.art}-${e.id}-${zielTag}`);
+    verschieben(e.id, ursprung, neu, zielTag);
   };
   const ziehAbbruch = () => {
     zug.current = null;
@@ -280,7 +324,7 @@ export function TermineZeitband({
                           top: `${oben}%`,
                           height: `${hoehe}%`,
                           "--c": istAusfall(e.status) ? "var(--text-3)" : (fachFarbe(fach(e.fachId)?.farbe) ?? "var(--text-3)"),
-                          ...(gezogen ? { transform: `translateY(${gezogen.dy}px)` } : {}),
+                          ...(gezogen ? { transform: `translate(${gezogen.dx}px, ${gezogen.dy}px)` } : {}),
                         } as CSSProperties
                       }
                       onPointerDown={ziehbar ? (ev) => ziehStart(ev, schluessel) : undefined}
@@ -306,6 +350,7 @@ export function TermineZeitband({
                           <span className="tz-termin-zeit">
                             {vorschau ? (
                               <>
+                                {gezogen && gezogen.tag !== tage.indexOf(t) && `${tage[gezogen.tag]?.kurz} `}
                                 <span className="zahl">{vorschau}</span> Uhr
                               </>
                             ) : (
@@ -355,9 +400,16 @@ export function TermineZeitband({
                 )}
               </p>
               {wahl.verschoben && wahlReihe && (
-                <p className="tz-panel-verschoben">
-                  Nur an diesem Tag verschoben, sonst <span className="zahl">{wahlReihe.start_zeit.slice(0, 5)}</span> bis <span className="zahl">{wahlReihe.end_zeit.slice(0, 5)}</span>
-                </p>
+                <div className="tz-panel-verschoben">
+                  <p>
+                    {wahl.ursprung ? `Verschoben von ${tagName(wahl.ursprung)}` : "Nur an diesem Tag verschoben"}, sonst <span className="zahl">{wahlReihe.start_zeit.slice(0, 5)}</span> bis{" "}
+                    <span className="zahl">{wahlReihe.end_zeit.slice(0, 5)}</span>
+                  </p>
+                  <button type="button" className="knopf leise klein" disabled={verschiebtGerade} onClick={() => verschieben(wahl.id, wahlUrsprung, null)}>
+                    <Icon name="rueckgaengig" groesse={16} />
+                    Zurücksetzen
+                  </button>
+                </div>
               )}
               {wahl.art === "stunde" && wahl.status?.ort === "ONLINE" ? (
                 <p className="tz-panel-ort">Online{wahl.ort ? `, ${wahl.ort}` : ""}</p>
@@ -394,33 +446,19 @@ export function TermineZeitband({
                 )}
                 {wahlFach && (
                   <>
-                    <dt>Unterlagen</dt>
+                    <dt>Neueste PDF</dt>
                     <dd>
                       {wahlUnterlagen === undefined ? (
                         <span className="tz-panel-leise">Wird geladen</span>
-                      ) : wahlUnterlagen === null ? (
+                      ) : wahlUnterlagen === "fehler" ? (
                         <span className="tz-panel-leise">Konnte nicht geladen werden.</span>
-                      ) : wahlUnterlagen.pdfs.length + wahlUnterlagen.notizen.length === 0 ? (
-                        <span className="tz-panel-leise">Noch keine PDFs oder Notizen in diesem Fach.</span>
+                      ) : wahlUnterlagen === null ? (
+                        <span className="tz-panel-leise">Noch keine PDF in diesem Fach.</span>
                       ) : (
-                        <ul className="tz-unterlagen">
-                          {wahlUnterlagen.pdfs.map((d) => (
-                            <li key={d.id}>
-                              <Link href={`/pdf-reader/${d.id}`}>
-                                <Icon name="pdf" groesse={16} />
-                                <span>{d.name}</span>
-                              </Link>
-                            </li>
-                          ))}
-                          {wahlUnterlagen.notizen.map((n) => (
-                            <li key={n.id}>
-                              <Link href={`/notizen?id=${n.id}`}>
-                                <Icon name="notizen" groesse={16} />
-                                <span>{n.titel || "Ohne Titel"}</span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
+                        <Link className="tz-unterlage" href={`/pdf-reader/${wahlUnterlagen.id}`}>
+                          <Icon name="pdf" groesse={16} />
+                          <span>{wahlUnterlagen.name}</span>
+                        </Link>
                       )}
                     </dd>
                   </>
@@ -444,7 +482,7 @@ export function TermineZeitband({
                     onClick={() =>
                       terminStatusOeffnen({
                         eintragId: wahl.id,
-                        datum: wahl.datum,
+                        datum: wahlUrsprung,
                       })
                     }
                   >
@@ -457,7 +495,7 @@ export function TermineZeitband({
                   <p>Warst du da?</p>
                   <AnwesenheitKnoepfe
                     eintragId={wahl.id}
-                    datum={wahl.datum}
+                    datum={wahlUrsprung}
                     stand={wahlAnwesenheit}
                     beschriftung={`Anwesenheit am ${tagName(wahl.datum)}`}
                     quelle="kalender"
@@ -471,33 +509,6 @@ export function TermineZeitband({
                     }}
                   />
                 </div>
-              )}
-              {wahl.art === "stunde" && wahlReihe && !istAusfall(wahl.status) && (
-                <form
-                  key={`${wahlId}-${wahl.von}`}
-                  className="tz-verschieben"
-                  onSubmit={(ev) => {
-                    ev.preventDefault();
-                    const wert = new FormData(ev.currentTarget).get("start");
-                    if (typeof wert === "string" && wert && wert !== uhrVon(wahl.von)) verschieben(wahl.id, wahl.datum, wert);
-                  }}
-                >
-                  <label htmlFor="tz-verschieben-start">Nur an diesem Tag verschieben auf</label>
-                  <div className="tz-verschieben-zeile">
-                    <input id="tz-verschieben-start" name="start" type="time" step={900} required defaultValue={uhrVon(wahl.von)} className="zahl" />
-                    <button type="submit" className="knopf leise" disabled={verschiebtGerade}>
-                      <Icon name="uhr" groesse={16} />
-                      Verschieben
-                    </button>
-                  </div>
-                  {wahl.verschoben && (
-                    <button type="button" className="knopf leise klein" disabled={verschiebtGerade} onClick={() => verschieben(wahl.id, wahl.datum, null)}>
-                      <Icon name="rueckgaengig" groesse={16} />
-                      Gewohnte Zeit
-                    </button>
-                  )}
-                  <p className="tz-panel-leise">Mit der Maus kannst du den Termin auch in der Woche ziehen.</p>
-                </form>
               )}
               {wahl.art !== "stunde" && (
                 <button type="button" className="knopf neben" onClick={() => oeffne(wahl.art === "frist" ? "deadline" : "pruefung", wahl.id)}>

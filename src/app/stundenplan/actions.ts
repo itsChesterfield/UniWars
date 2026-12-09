@@ -251,14 +251,26 @@ export async function terminZuruecksetzen(input: { eintragId: string; daten: str
   return { ok: true };
 }
 
+const TAG_MS = 86_400_000;
+/** Zieltag beim Verschieben: gültiges Datum höchstens 28 Tage vom Termin entfernt, sonst null */
+function zielTagPruefen(ziel: unknown, datum: string): string | null {
+  if (typeof ziel !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(ziel)) return null;
+  const a = Date.parse(`${ziel}T12:00:00Z`);
+  const b = Date.parse(`${datum}T12:00:00Z`);
+  if (Number.isNaN(a) || new Date(a).toISOString().slice(0, 10) !== ziel) return null;
+  return Math.abs(a - b) <= 28 * TAG_MS ? ziel : null;
+}
+
 /**
- * Verschiebt einen einzelnen Termin auf eine andere Uhrzeit, die Dauer bleibt gleich.
- * `start: null` (oder die Uhrzeit der Reihe) nimmt die Verschiebung zurück.
+ * Verschiebt einen einzelnen Termin auf eine andere Uhrzeit und wahlweise einen anderen Tag, die Dauer bleibt gleich.
+ * `datum` ist der Termin in der Reihe. `start: null` nimmt die Verschiebung zurück.
  */
 export async function terminVerschieben(input: {
   eintragId: string;
   datum: string;
   start: string | null;
+  /** Tag, an dem der Termin stattfindet; nicht gesetzt oder gleich `datum`: am eigenen Tag */
+  zielDatum?: string;
 }): Promise<TerminErgebnis> {
   const { supabase, user, eintrag } = await eigenerEintrag(input?.eintragId);
   if (!eintrag) return { ok: false, fehler: "Termin nicht gefunden." };
@@ -267,18 +279,24 @@ export async function terminVerschieben(input: {
   const datum = daten[0];
 
   let zeit: { start: string; ende: string } | null = null;
+  let zielDatum: string | null = null;
   if (input.start !== null) {
     if (typeof input.start !== "string") return { ok: false, fehler: "Ungültige Uhrzeit." };
     zeit = verschobeneZeit(eintrag.start_zeit, eintrag.end_zeit, input.start);
     if (!zeit) return { ok: false, fehler: "Diese Uhrzeit geht nicht." };
-    if (zeit.start === eintrag.start_zeit.slice(0, 5)) zeit = null;
+    if (input.zielDatum !== undefined) {
+      zielDatum = zielTagPruefen(input.zielDatum, datum);
+      if (!zielDatum) return { ok: false, fehler: "Dieser Tag geht nicht." };
+      if (zielDatum === datum) zielDatum = null;
+    }
+    if (zeit.start === eintrag.start_zeit.slice(0, 5) && !zielDatum) zeit = null;
   }
 
   if (zeit) {
     const { error } = await supabase
       .from("stundenplan_ausnahme")
       .upsert(
-        { user_id: user.id, eintrag_id: eintrag.id, datum, start_zeit: zeit.start, end_zeit: zeit.ende },
+        { user_id: user.id, eintrag_id: eintrag.id, datum, start_zeit: zeit.start, end_zeit: zeit.ende, datum_neu: zielDatum },
         { onConflict: "eintrag_id,datum" },
       );
     if (error) return { ok: false, fehler: "Verschieben hat nicht geklappt." };
@@ -297,7 +315,7 @@ export async function terminVerschieben(input: {
           ? await supabase.from("stundenplan_ausnahme").delete().eq("id", vorhanden.id)
           : await supabase
               .from("stundenplan_ausnahme")
-              .update({ start_zeit: null, end_zeit: null })
+              .update({ start_zeit: null, end_zeit: null, datum_neu: null })
               .eq("id", vorhanden.id);
       if (error) return { ok: false, fehler: "Verschieben hat nicht geklappt." };
     }
