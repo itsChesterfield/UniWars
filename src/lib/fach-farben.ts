@@ -60,3 +60,8 @@ export function fachFarbe(hex: string | null | undefined): string | null {
   const ton = fachTon(hex);
   return ton ? `var(--fach-${ton})` : null;
 }
+
+/** Anzeigename eines Tons für Auswahl und Screenreader, z. B. „Himbeere“. */
+export function fachTonName(name: (typeof FACH_TOENE)[number]["name"]): string {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}

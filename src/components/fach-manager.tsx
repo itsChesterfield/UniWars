@@ -4,7 +4,8 @@ import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import posthog from "posthog-js";
 import { createFach, updateFach, archiveFach, type FachInput } from "@/app/fach/actions";
 import type { Tables } from "@/lib/supabase/types";
-import { naechsteFarbe } from "@/lib/fach-farben";
+import { naechsteFarbe, fachFarbe } from "@/lib/fach-farben";
+import { FachFarbWahl } from "@/components/fach-farb-wahl";
 import { berlinDatum } from "@/lib/zeit";
 import { Zustand } from "@/components/zustand";
 import { Icon } from "@/components/nav-icon";
@@ -159,7 +160,7 @@ export function FachManager({
           const grenze = fach.max_fehltage != null && fach.fehltage_genutzt >= fach.max_fehltage;
           return (
             <li key={fach.id} className="entry-row fach-zeile">
-              <span className="fach-farbe" style={{ "--c": fach.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+              <span className="fach-farbe" style={{ "--c": fachFarbe(fach.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />
               <div className="entry-info">
                 {/* Die Klickfläche des Namens deckt die ganze Zeile ab (CSS), das Menü liegt darüber */}
                 <button
@@ -264,16 +265,9 @@ export function FachManager({
                 }
               />
             </div>
-            <div>
-              <label htmlFor="fach-farbe">Farbe</label>
-              <input
-                id="fach-farbe"
-                type="color"
-                value={form.farbe ?? naechsteFarbe(faecher)}
-                onChange={(e) => setForm((f) => ({ ...f, farbe: e.target.value }))}
-              />
-            </div>
           </div>
+
+          <FachFarbWahl wert={form.farbe ?? naechsteFarbe(faecher)} onWahl={(farbe) => setForm((f) => ({ ...f, farbe }))} />
 
           <label className="fach-checkbox">
             <input
