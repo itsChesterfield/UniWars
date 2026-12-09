@@ -7,6 +7,7 @@ import {
   modusFrage,
   modusKandidat,
   modusSchluessel,
+  vorlesungLage,
   vorlesungsmodusPfad,
 } from "./vorlesungsmodus.ts";
 
@@ -63,4 +64,14 @@ test("Fragetext mit Berliner Uhrzeit, auch im Sommer", () => {
 
 test("Pfad zur Vorlesungsseite", () => {
   assert.equal(vorlesungsmodusPfad("e1", "2026-12-09"), "/vorlesung/e1?datum=2026-12-09");
+});
+
+test("Lage-Satz: Raum, Online, Gastvortrag, Ausfall, anderer Tag", () => {
+  const zeit = { start: "10:00", ende: "11:30" };
+  const p = { ort: "PRAESENZ" as const, besonderheit: "KEINE" as const };
+  assert.equal(vorlesungLage("2026-12-09", "2026-12-09", zeit, " A 101 ", p), "Heute, 10:00 bis 11:30 · Raum A 101");
+  assert.equal(vorlesungLage("2026-12-09", "2026-12-09", zeit, null, p), "Heute, 10:00 bis 11:30");
+  assert.equal(vorlesungLage("2026-12-09", "2026-12-09", zeit, "A 101", { ort: "ONLINE", besonderheit: "GASTVORTRAG" }), "Heute, 10:00 bis 11:30 · Online · Gastvortrag");
+  assert.equal(vorlesungLage("2026-12-09", "2026-12-09", zeit, "A 101", { ort: "PRAESENZ", besonderheit: "AUSFALL" }), "Heute, 10:00 bis 11:30 · Fällt aus");
+  assert.equal(vorlesungLage("2026-12-16", "2026-12-09", zeit, "A 101", p), "Am 16.12.2026, 10:00 bis 11:30 · Raum A 101");
 });

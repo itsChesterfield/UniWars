@@ -51,3 +51,23 @@ export function modusFrage(fachName: string, beginn: Date): string {
 export function vorlesungsmodusPfad(eintragId: string, datum: string): string {
   return `/vorlesung/${encodeURIComponent(eintragId)}?datum=${encodeURIComponent(datum)}`;
 }
+
+/** Satz unter dem Titel der Vorlesungsseite, z. B. „Heute, 10:00 bis 11:30 · Raum A 101“. */
+export function vorlesungLage(
+  datum: string,
+  heute: string,
+  zeit: { start: string; ende: string },
+  raum: string | null,
+  status: { ort: "PRAESENZ" | "ONLINE"; besonderheit: "KEINE" | "AUSFALL" | "GASTVORTRAG" },
+): string {
+  const [j, m, t] = datum.split("-");
+  const tag = datum === heute ? "Heute" : `Am ${t}.${m}.${j}`;
+  const teile = [`${tag}, ${zeit.start} bis ${zeit.ende}`];
+  if (status.besonderheit === "AUSFALL") teile.push("Fällt aus");
+  else {
+    if (status.ort === "ONLINE") teile.push("Online");
+    else if (raum?.trim()) teile.push(`Raum ${raum.trim()}`);
+    if (status.besonderheit === "GASTVORTRAG") teile.push("Gastvortrag");
+  }
+  return teile.join(" · ");
+}

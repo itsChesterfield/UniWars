@@ -23109,3 +23109,122 @@ html[data-bewegung="reduziert"] .al-satz {
 html[data-bewegung="reduziert"] .modus-frage {
   animation: none;
 }
+
+/* FEA-163 Paket 5: Vorlesungsmodus. Mitschrift breit, Unterlagen des Fachs als schmale Spalte daneben. */
+.vorlesung-raster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+  gap: var(--space-8);
+}
+
+.vorlesung-abschnitt {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.vorlesung-mitschrift {
+  min-width: 0;
+}
+
+.vorlesung-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  max-width: 52ch;
+  padding: var(--space-6) 0;
+}
+
+.vorlesung-start p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.vorlesung-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vorlesung-editor-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.vorlesung-editor-titel {
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.vorlesung-editor-titel:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vorlesung-seite {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.vorlesung-liste {
+  align-self: stretch;
+}
+
+.vorlesung-liste ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vorlesung-liste button {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vorlesung-liste button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.vorlesung-leer {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 1100px) {
+  .vorlesung-raster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vorlesung-seite {
+    position: static;
+  }
+}
