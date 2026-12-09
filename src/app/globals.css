@@ -23905,3 +23905,89 @@ html[data-bewegung="reduziert"] .archiv-frage {
   gap: var(--space-2);
   align-self: stretch;
 }
+
+/* FEA-163 Paket 9: Prüfungsphase, Raum, Fehltage-Warnung, Unterlagen, Termin verschieben */
+.tz-hinweis {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+/* Raum in derselben Zeile wie die Uhrzeit, damit kurze Termine nicht überlaufen */
+.tz-termin.stunde .tz-termin-zeit {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tz-termin.verschoben {
+  border: 1px dashed var(--c);
+}
+
+.tz-termin.zieht {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+
+.tz-panel-karte {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--akzent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tz-panel-verschoben {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.tz-panel-verschoben p,
+.tz-panel-leise {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.tz-warnung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--warn-soft);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.tz-warnung svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warnung);
+}
+
+.tz-unterlage {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text);
+}
+
+.tz-unterlage span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tz-unterlage:hover span {
+  text-decoration: underline;
+}

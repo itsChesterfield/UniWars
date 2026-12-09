@@ -134,9 +134,18 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
 
   const username = anzeigeName(settings, user);
   // Alle Bereiche bekommen dieselben Daten: Die Notch blendet nur um (OpenMensa 30 min zwischengespeichert)
-  const [mensa, sem] = await Promise.all([
+  const [mensa, sem, hochschule] = await Promise.all([
     settings.mensa_id ? speiseplan(settings.mensa_id, settings.mensa_name ?? "Mensa") : null,
     settings.hochschule_id ? semesterLage(supabase).catch(() => null) : null,
+    // FEA-163 Paket 9: Hochschule und Ort ergänzen die Kartensuche nach dem Raum
+    settings.hochschule_id
+      ? supabase
+          .from("hochschule")
+          .select("name, ort")
+          .eq("id", settings.hochschule_id)
+          .maybeSingle()
+          .then(({ data }) => data)
+      : null,
   ]);
   const semesterText = sem ? semesterKurz(sem.termine, sem.land) : null;
   const zaehlbeginn = anwesenheitAb(sem?.termine.vorlesung_beginn ?? null, (anwesenheit ?? []).map((a) => a.datum), berlinDatum(new Date()));
@@ -154,6 +163,9 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
         ausnahmen={ausnahmen ?? []}
         anwesenheit={anwesenheit ?? []}
         anwesenheitAb={zaehlbeginn}
+        vorlesungEnde={sem?.termine.vorlesung_ende ?? null}
+        pruefungEnde={sem?.termine.pruefung_ende ?? null}
+        ortZusatz={hochschule ? [hochschule.name, hochschule.ort].filter(Boolean).join(", ") : (settings.hochschule_frei ?? null)}
         ectsJeFach={Object.fromEntries((alleFaecherEcts ?? []).map((f) => [f.id, f.ects]))}
         lernSessions={lernSessions ?? []}
         settings={settings}

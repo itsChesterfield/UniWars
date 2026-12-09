@@ -2064,28 +2064,37 @@ export type Database = {
         Row: {
           besonderheit: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum: string
+          datum_neu: string | null
           eintrag_id: string
+          end_zeit: string | null
           erstellt_am: string
           id: string
           ort: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          start_zeit: string | null
           user_id: string
         }
         Insert: {
           besonderheit?: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum: string
+          datum_neu?: string | null
           eintrag_id: string
+          end_zeit?: string | null
           erstellt_am?: string
           id?: string
           ort?: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          start_zeit?: string | null
           user_id: string
         }
         Update: {
           besonderheit?: Database["public"]["Enums"]["termin_besonderheit"] | null
           datum?: string
+          datum_neu?: string | null
           eintrag_id?: string
+          end_zeit?: string | null
           erstellt_am?: string
           id?: string
           ort?: Database["public"]["Enums"]["veranstaltung_ort"] | null
+          start_zeit?: string | null
           user_id?: string
         }
         Relationships: [

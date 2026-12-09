@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
 import type { TablesInsert } from "@/lib/supabase/types";
 import { fehltage, korrekturNachAenderung, terminVorbei } from "@/lib/anwesenheit";
-import { passtZumWochentag, wirksamerStatus } from "@/lib/termin-status";
+import { passtZumWochentag, wirksameZeit, wirksamerStatus } from "@/lib/termin-status";
 import { fachSemester, istKennung, naechstesSemester, semesterFuerNeuesFach } from "@/lib/semester";
 import { hochschuleArtLand } from "@/lib/semester-server";
 import { berlinDatum } from "@/lib/zeit";
@@ -150,7 +150,7 @@ async function eintragZumDatum(eintragId: unknown, datum: unknown) {
   }
   const { data: eintrag } = await supabase
     .from("stundenplan_eintrag")
-    .select("id, fach_id, tag, end_zeit, ort, besonderheit")
+    .select("id, fach_id, tag, start_zeit, end_zeit, ort, besonderheit")
     .eq("id", eintragId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -163,15 +163,16 @@ export async function anwesenheitSetzen(eintragId: string, datum: string, da: bo
   const { supabase, user, eintrag } = await eintragZumDatum(eintragId, datum);
   if (!eintrag) return { ok: false, fehler: "Termin nicht gefunden." };
   if (typeof da !== "boolean") return { ok: false, fehler: "Ungültige Angabe." };
-  if (!terminVorbei(datum, eintrag.end_zeit, new Date())) {
-    return { ok: false, fehler: "Der Termin ist noch nicht vorbei." };
-  }
-
   const { data: ausnahmen } = await supabase
     .from("stundenplan_ausnahme")
-    .select("eintrag_id, datum, ort, besonderheit")
+    .select("eintrag_id, datum, ort, besonderheit, start_zeit, end_zeit, datum_neu")
     .eq("eintrag_id", eintrag.id)
     .eq("datum", datum);
+  // Verschobene Termine (andere Uhrzeit oder anderer Tag) sind erst nach ihrem neuen Ende vorbei
+  const stattDatum = ausnahmen?.[0]?.datum_neu ?? datum;
+  if (!terminVorbei(stattDatum, wirksameZeit(eintrag, ausnahmen ?? [], datum).ende, new Date())) {
+    return { ok: false, fehler: "Der Termin ist noch nicht vorbei." };
+  }
   if (wirksamerStatus(eintrag, ausnahmen ?? [], datum).besonderheit === "AUSFALL") {
     return { ok: false, fehler: "Der Termin ist ausgefallen." };
   }
@@ -320,4 +321,29 @@ export async function semesterZurueckholen(kennung: string): Promise<ArchivErgeb
   revalidatePath("/", "layout");
   await kalenderAbgleichAnstossen(supabase);
   return { ok: true, anzahl: ids.length };
+}
+
+/** Neueste PDF eines Fachs: null, wenn es keine gibt; "fehler", wenn das Laden scheitert. */
+export type NeuestePdf = { id: string; name: string } | null | "fehler";
+
+/** FEA-163 Paket 9: die zuletzt geänderte PDF eines Fachs, für das Termin-Panel. */
+export async function neuestePdf(fachId: string): Promise<NeuestePdf> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return "fehler";
+  if (typeof fachId !== "string" || !UUID.test(fachId)) return "fehler";
+
+  const { data, error } = await supabase
+    .from("datei")
+    .select("id, name")
+    .eq("user_id", user.id)
+    .eq("fach_id", fachId)
+    .eq("mime_typ", "application/pdf")
+    .order("geaendert_am", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return "fehler";
+  return data;
 }

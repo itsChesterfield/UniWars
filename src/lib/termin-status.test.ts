@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kommendeDaten, passtZumWochentag, statusMarken, wirksamerStatus, type StatusAusnahme } from "./termin-status.ts";
+import { kommendeDaten, passtZumWochentag, statusMarken, termineAmTag, verschobeneZeit, wirksameZeit, wirksamerStatus, type StatusAusnahme } from "./termin-status.ts";
 
 const keine: StatusAusnahme[] = [];
 
@@ -56,4 +56,31 @@ test("kommendeDaten: 16 Montage ab dem Montag dieser Woche", () => {
   assert.ok(montage.every((d) => passtZumWochentag(d, "MO")));
   assert.equal(kommendeDaten("SO", jetzt, 1)[0], "2026-12-13");
   assert.equal(kommendeDaten("FR", new Date("2026-03-29T10:00:00Z"), 2).join(), "2026-03-27,2026-04-03");
+});
+
+test("wirksameZeit: verschobener Einzeltag vor Reihe, nur am eigenen Datum", () => {
+  const reihe = { id: "e1", start_zeit: "10:00:00", end_zeit: "11:30:00" };
+  const ausnahmen: StatusAusnahme[] = [{ eintrag_id: "e1", datum: "2026-12-09", ort: null, besonderheit: null, start_zeit: "12:00:00", end_zeit: "13:30:00" }];
+  assert.deepEqual(wirksameZeit(reihe, ausnahmen, "2026-12-09"), { start: "12:00:00", ende: "13:30:00", verschoben: true });
+  assert.deepEqual(wirksameZeit(reihe, ausnahmen, "2026-12-16"), { start: "10:00:00", ende: "11:30:00", verschoben: false });
+  // Einzeltag nur mit Ort: nicht verschoben
+  assert.equal(wirksameZeit(reihe, [{ eintrag_id: "e1", datum: "2026-12-09", ort: "ONLINE", besonderheit: null }], "2026-12-09").verschoben, false);
+});
+
+test("verschobeneZeit: gleiche Dauer, nicht über Mitternacht, ungültige Eingaben null", () => {
+  assert.deepEqual(verschobeneZeit("10:00:00", "11:30:00", "14:15"), { start: "14:15", ende: "15:45" });
+  assert.deepEqual(verschobeneZeit("08:30", "10:00", "22:29"), { start: "22:29", ende: "23:59" });
+  assert.equal(verschobeneZeit("08:30", "10:00", "22:30"), null);
+  assert.equal(verschobeneZeit("10:00", "11:00", "25:00"), null);
+  assert.equal(verschobeneZeit("10:00", "11:00", "abc"), null);
+  assert.equal(verschobeneZeit("11:00", "10:00", "12:00"), null);
+});
+
+test("termineAmTag: Termin auf einen anderen Tag verschoben", () => {
+  const reihe = [{ id: "a", tag: "MO" }, { id: "b", tag: "MI" }];
+  const aus = [{ eintrag_id: "a", datum: "2026-12-07", ort: null, besonderheit: null, start_zeit: "14:00", end_zeit: "15:30", datum_neu: "2026-12-10" }];
+  assert.deepEqual(termineAmTag(reihe, aus, "2026-12-07").map((t) => t.eintrag.id), []);
+  assert.deepEqual(termineAmTag(reihe, aus, "2026-12-10"), [{ eintrag: reihe[0], ursprung: "2026-12-07" }]);
+  assert.deepEqual(termineAmTag(reihe, aus, "2026-12-09"), [{ eintrag: reihe[1], ursprung: "2026-12-09" }]);
+  assert.deepEqual(termineAmTag(reihe, aus, "2026-12-14"), [{ eintrag: reihe[0], ursprung: "2026-12-14" }]);
 });

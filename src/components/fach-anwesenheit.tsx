@@ -84,7 +84,7 @@ export function FachAnwesenheit({
             )}
           </p>
           {erlaubt !== null && (
-            <p className={`fach-anw-satz${erlaubt === 0 ? " fach-anw-grenze" : ""}`}>
+            <p className={`fach-anw-satz${erlaubt <= 1 ? " fach-anw-grenze" : ""}`}>
               {erlaubt === 0 ? (
                 "Keine Fehltermine mehr erlaubt."
               ) : (

@@ -61,6 +61,9 @@ export function DashboardContent({
   ausnahmen = [],
   anwesenheit = [],
   anwesenheitAb,
+  vorlesungEnde = null,
+  pruefungEnde = null,
+  ortZusatz = null,
   ectsJeFach,
   lernSessions,
   settings,
@@ -87,6 +90,10 @@ export function DashboardContent({
   /** FEA-163: erfasste Anwesenheit pro Termin und Zählbeginn (JJJJ-MM-TT) */
   anwesenheit?: ErfassungMitEintrag[];
   anwesenheitAb?: string;
+  /** FEA-163 Paket 9: Semestergrenzen für die Prüfungsphase und Zusatz für die Kartensuche */
+  vorlesungEnde?: string | null;
+  pruefungEnde?: string | null;
+  ortZusatz?: string | null;
   /** ECTS je Fach, auch archivierter Fächer, für die Gesamtnote */
   ectsJeFach: Record<string, number | null>;
   lernSessions: LernSession[];
@@ -178,6 +185,9 @@ export function DashboardContent({
                   ausnahmen={ausnahmen}
                   anwesenheit={anwesenheit}
                   anwesenheitAb={anwesenheitAb}
+                  vorlesungEnde={vorlesungEnde}
+                  pruefungEnde={pruefungEnde}
+                  ortZusatz={ortZusatz}
                 />
               ),
             },
