@@ -1946,6 +1946,7 @@ export type Database = {
           ki_kennenlernen: Json
           ki_profil: Json
           standard_ort: Database["public"]["Enums"]["veranstaltung_ort"]
+          vorlese_stimme: string | null
           streak_count: number
           streak_freezes: number
           streak_last_active: string | null
@@ -1970,6 +1971,7 @@ export type Database = {
           ki_kennenlernen?: Json
           ki_profil?: Json
           standard_ort?: Database["public"]["Enums"]["veranstaltung_ort"]
+          vorlese_stimme?: string | null
           streak_count?: number
           streak_freezes?: number
           streak_last_active?: string | null
@@ -1994,6 +1996,7 @@ export type Database = {
           ki_kennenlernen?: Json
           ki_profil?: Json
           standard_ort?: Database["public"]["Enums"]["veranstaltung_ort"]
+          vorlese_stimme?: string | null
           streak_count?: number
           streak_freezes?: number
           streak_last_active?: string | null
