@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   dateiLink,
@@ -27,6 +27,8 @@ import { MaterialRueckverweise } from "./material-verknuepfungen";
 import { MaterialVorschauFenster, useGedruecktHalten } from "./material-vorschau";
 import { Zustand } from "@/components/zustand";
 import { Icon } from "@/components/nav-icon";
+import { semesterZurueckholen } from "@/app/fach/actions";
+import { kennungWert, semesterName } from "@/lib/semester";
 import type { IconName } from "@/lib/icons";
 import { UploadMarke } from "@/components/bewegung/upload-marke";
 import { RollText } from "@/components/bewegung/roll-text";
@@ -55,7 +57,8 @@ import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { kopfListe } from "@/lib/bereichskopf";
 import { fachVorschlag, type FachVorschlag } from "@/lib/dateiablage/fach-vorschlag";
 
-export type Ordner = { id: string | null; name: string; farbe: string | null };
+/** `archiv`: Semester-Kennung eines archivierten Fachs (FEA-163, Paket 7), sonst leer */
+export type Ordner = { id: string | null; name: string; farbe: string | null; archiv?: string | null };
 
 type Upload = {
   schluessel: string;
@@ -94,8 +97,8 @@ function OrdnerZeichen({ ordner }: { ordner: Ordner }) {
 
 const DRAG_TYP = "application/x-uniwars-datei";
 
-export function Dateiablage({ userId, initialDateien, material, ordner, speicherBelegt, limit, zuordnungen, mehrfachVerfuegbar, themen, info, workflow, freigaben, ki, pdfStand }: {
-  userId: string; initialDateien: Datei[]; material: HubMaterial[]; ordner: Ordner[]; speicherBelegt: number | null; limit: number;
+export function Dateiablage({ userId, initialDateien, material, ordner, land = "DE", speicherBelegt, limit, zuordnungen, mehrfachVerfuegbar, themen, info, workflow, freigaben, ki, pdfStand }: {
+  userId: string; initialDateien: Datei[]; material: HubMaterial[]; ordner: Ordner[]; land?: string; speicherBelegt: number | null; limit: number;
   zuordnungen: MaterialFachZuordnung[]; mehrfachVerfuegbar: boolean;
   themen: { id: string; fach_id: string; name: string }[];
   info: { art: string; material_id: string; anzeigetitel: string | null; papierkorb_am: string | null; papierkorb_titel: string | null }[];
@@ -106,6 +109,13 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
   const searchParams = useSearchParams();
   const ordnerParam = searchParams.get("ordner");
   const aktuellerOrdner = ordner.find((o) => o.id === ordnerParam) ?? ordner[0];
+  // FEA-163 Paket 7: archivierte Fächer nur unter „Archiviert“, nach Semester gruppiert (neuestes zuerst)
+  const aktiveOrdner = ordner.filter((o) => !o.archiv);
+  const archivGruppen = [...new Set(ordner.flatMap((o) => (o.archiv ? [o.archiv] : [])))]
+    .sort((a, b) => kennungWert(b) - kennungWert(a))
+    .map((kennung) => ({ kennung, ordner: ordner.filter((o) => o.archiv === kennung) }));
+  const [archivOffen, setArchivOffen] = useState(() => Boolean(aktuellerOrdner.archiv));
+  const [holtZurueck, zurueckholenStarten] = useTransition();
 
   const aktivitaet = useMaterialAktivitaet(userId);
   const [sonderansicht, setSonderansicht] = useState<"pakete" | "papierkorb" | null>(null);
@@ -292,6 +302,53 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
     router.push(query ? `${pfad}?${query}` : pfad, { scroll: false });
   }
 
+  /** Ein Ordner in der Seitenleiste, aktive wie archivierte */
+  function ordnerEintrag(o: Ordner) {
+    return (
+      <li key={o.id ?? "allgemein"}>
+        <button
+          type="button"
+          className={`keintrag dat-ordner-knopf${ordnerZiel === o.id ? " ziel" : ""}`}
+          data-ort={o.id ?? "allgemein"}
+          aria-current={o.id === aktuellerOrdner.id ? "true" : undefined}
+          onClick={() => ordnerOeffnen(o.id)}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes(DRAG_TYP)) {
+              e.preventDefault();
+              setOrdnerZiel(o.id);
+            }
+          }}
+          onDragLeave={() => setOrdnerZiel(undefined)}
+          onDrop={(e) => {
+            const id = e.dataTransfer.getData(DRAG_TYP);
+            setOrdnerZiel(undefined);
+            const d = dateien.find((x) => x.id === id);
+            if (d) {
+              e.preventDefault();
+              void verschieben(d, o.id);
+            }
+          }}
+        >
+          <OrdnerZeichen ordner={o} />
+          <span className="n">{o.name}</span>
+          <RollText className="z" wert={String(anzahl(o.id))} />
+        </button>
+      </li>
+    );
+  }
+
+  function zurueckholen(kennung: string) {
+    zurueckholenStarten(async () => {
+      const ergebnis = await semesterZurueckholen(kennung).catch(() => null);
+      if (!ergebnis?.ok) {
+        setMeldung("Das Semester konnte nicht zurückgeholt werden.");
+        return;
+      }
+      track("semester_zurueckgeholt", { anzahl: ergebnis.anzahl, quelle: "dateiablage" });
+      router.refresh();
+    });
+  }
+
   function anzahl(id: string | null) {
     return alle.filter((e) => liegtIn(e, id)).length;
   }
@@ -310,7 +367,7 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
       ticketPfad = null;
       setDateien((liste) => [neu, ...liste.filter((d) => d.id !== neu.id)]);
       // Ohne Fach: Fach aus dem Dateinamen vorschlagen (Regeln, keine KI); dann bleibt der Eintrag stehen
-      const vorschlag = fachId ? null : fachVorschlag(neu.name, ordner.flatMap((o) => (o.id ? [{ id: o.id, name: o.name, themen: themen.filter((x) => x.fach_id === o.id).map((x) => x.name) }] : [])));
+      const vorschlag = fachId ? null : fachVorschlag(neu.name, aktiveOrdner.flatMap((o) => (o.id ? [{ id: o.id, name: o.name, themen: themen.filter((x) => x.fach_id === o.id).map((x) => x.name) }] : [])));
       // Die Lichtspur schließt sich zum Haken, danach verschwindet der Eintrag
       setzen({ anteil: 1, fertig: true, ...(vorschlag ? { vorschlag: { ...vorschlag, datei: neu } } : {}) });
       if (!vorschlag) window.setTimeout(() => setUploads((liste) => liste.filter((u) => u.schluessel !== schluessel)), 1100);
@@ -620,38 +677,34 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
         <aside className="dat-ordner" aria-label="Ordner">
           <h2 className="gt">Ordner</h2>
           <ul className="kliste">
-            {ordner.map((o) => (
-              <li key={o.id ?? "allgemein"}>
-                <button
-                  type="button"
-                  className={`keintrag dat-ordner-knopf${ordnerZiel === o.id ? " ziel" : ""}`}
-                  data-ort={o.id ?? "allgemein"}
-                  aria-current={o.id === aktuellerOrdner.id ? "true" : undefined}
-                  onClick={() => ordnerOeffnen(o.id)}
-                  onDragOver={(e) => {
-                    if (e.dataTransfer.types.includes(DRAG_TYP)) {
-                      e.preventDefault();
-                      setOrdnerZiel(o.id);
-                    }
-                  }}
-                  onDragLeave={() => setOrdnerZiel(undefined)}
-                  onDrop={(e) => {
-                    const id = e.dataTransfer.getData(DRAG_TYP);
-                    setOrdnerZiel(undefined);
-                    const d = dateien.find((x) => x.id === id);
-                    if (d) {
-                      e.preventDefault();
-                      void verschieben(d, o.id);
-                    }
-                  }}
-                >
-                  <OrdnerZeichen ordner={o} />
-                  <span className="n">{o.name}</span>
-                  <RollText className="z" wert={String(anzahl(o.id))} />
-                </button>
-              </li>
-            ))}
+            {aktiveOrdner.map(ordnerEintrag)}
           </ul>
+
+          {archivGruppen.length > 0 && (
+            <div className="dat-archiv">
+              <button
+                type="button"
+                className="keintrag dat-ordner-knopf dat-archiv-kopf"
+                aria-expanded={archivOffen}
+                aria-controls="dat-archiv-liste"
+                onClick={() => setArchivOffen(!archivOffen)}
+              >
+                <Icon name="runter" groesse={16} />
+                <span className="n">Archiviert</span>
+                <span className="z">{archivGruppen.reduce((s, g) => s + g.ordner.length, 0)}</span>
+              </button>
+              {archivOffen && (
+                <div id="dat-archiv-liste">
+                  {archivGruppen.map((g) => (
+                    <section key={g.kennung} className="dat-archiv-semester" aria-label={semesterName(g.kennung, land)}>
+                      <h3>{semesterName(g.kennung, land, true)}</h3>
+                      <ul className="kliste">{g.ordner.map(ordnerEintrag)}</ul>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Leseliste, Geteiltes und Papierkorb als Einträge wie die Ordner, nicht als drei Knöpfe (Aufgabe 4, B9) */}
           <ul className="kliste dat-sonder" aria-label="Weitere Ansichten">
@@ -725,6 +778,14 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
           }}
         >
           <h2 className="abschnitt-titel dat-titel">{sonderansicht === "papierkorb" ? "Papierkorb" : sonderansicht === "pakete" ? "Mit mir geteilt" : leselisteOffen ? "Leseliste" : aktuellerOrdner.name}</h2>
+          {aktuellerOrdner.archiv && !sonderansicht && !leselisteOffen && (
+            <p className="dat-archiv-hinweis">
+              Archiviert mit {semesterName(aktuellerOrdner.archiv, land, true)}.
+              <button type="button" className="knopf leise klein" disabled={holtZurueck} aria-busy={holtZurueck} onClick={() => aktuellerOrdner.archiv && zurueckholen(aktuellerOrdner.archiv)}>
+                Semester zurückholen
+              </button>
+            </p>
+          )}
           {sonderansicht === "pakete" && <MaterialPakete />}
           {sonderansicht === "papierkorb" && (
             <ul className="dat-workflow-liste">{info.filter((i) => i.papierkorb_am).map((i) => <li key={`${i.art}:${i.material_id}`}>
@@ -758,7 +819,7 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
             <div className="dat-auswahl-form">
               <select className="field" value={fachWahl} onChange={(e) => { setFachWahl(e.target.value); setZielThema(""); }} aria-label="Zielfach">
                 <option value="">Fach auswählen</option>
-                {ordner.filter((o) => o.id && o.id !== aktuellerOrdner.id).map((o) => <option key={o.id} value={o.id ?? ""}>{o.name}</option>)}
+                {aktiveOrdner.filter((o) => o.id && o.id !== aktuellerOrdner.id).map((o) => <option key={o.id} value={o.id ?? ""}>{o.name}</option>)}
               </select>
               {fachWahl && themen.some((t) => t.fach_id === fachWahl) && (
                 <select className="field" value={zielThema} onChange={(e) => setZielThema(e.target.value)} aria-label="Zielthema">
@@ -971,7 +1032,7 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
                         {verschiebenId === d.id && (
                           <div className="drei-punkte-menue dat-verschieben" role="menu" aria-label="Verschieben nach">
                             <span className="dat-verschieben-titel">Verschieben nach</span>
-                            {ordner
+                            {aktiveOrdner
                               .filter((o) => o.id !== (d.fach_id ?? null))
                               .map((o) => (
                                 <button key={o.id ?? "allgemein"} type="button" role="menuitem" onClick={() => void verschieben(d, o.id)}>
@@ -1008,7 +1069,7 @@ export function Dateiablage({ userId, initialDateien, material, ordner, speicher
         {aktion.art === "faecher" && <MaterialFaecherDialog material={ref(aktionsEintrag)} schliessen={() => setAktion(null)} />}
         {aktion.art === "thema" && <UnterlageEinsortieren
           material={{ ...ref(aktionsEintrag), titel: aktionsEintrag.titel }}
-          faecher={ordner.flatMap((o) => o.id ? [{ id: o.id, name: o.name }] : [])}
+          faecher={aktiveOrdner.flatMap((o) => o.id ? [{ id: o.id, name: o.name }] : [])}
           themen={themen} startFach={aktuellerOrdner.id} schliessen={() => setAktion(null)}
         />}
         {aktion.art === "teilen" && <MaterialTeilen refs={[ref(aktionsEintrag)]} titel={aktionsEintrag.titel} schliessen={() => setAktion(null)} />}
