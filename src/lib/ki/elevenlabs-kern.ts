@@ -36,7 +36,7 @@ export async function sprechenElevenLabs(
 ): Promise<{ audio: ReadableStream<Uint8Array>; mime: string; zeichen: number }> {
   const u = { ...STANDARD_UMGEBUNG, ...umgebung };
   if (!konfig.apiKey?.trim()) throw new KiKonfiguration("Umgebungsvariable ELEVENLABS_API_KEY fehlt");
-  if (!konfig.stimme?.trim()) throw new KiKonfiguration("Umgebungsvariable ELEVENLABS_STIMME fehlt");
+  if (!konfig.stimme?.trim()) throw new KiKonfiguration("Umgebungsvariable ELEVENLABS_STIMME_WEIBLICH oder ELEVENLABS_STIMME_MAENNLICH fehlt");
   const text = eingabe.text.trim();
   if (!text) throw new KiEingabe("Es gibt nichts vorzulesen.");
   if (text.length > MAX_TTS_ZEICHEN) throw new KiEingabe("Der Text ist zu lang zum Vorlesen.");

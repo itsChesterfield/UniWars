@@ -14,6 +14,8 @@ import { berlinDatum } from "@/lib/zeit";
 import { adminKonfiguriert } from "@/lib/supabase/admin";
 import { mailKonfiguriert } from "@/lib/mail";
 import { domainAusMail } from "@/lib/hochschulen";
+import { audioVerfuegbar } from "@/lib/ki/audio";
+import { stimmeLesen } from "@/lib/ki/stimme";
 
 export const metadata = { title: "Einstellungen · UniVerse" };
 
@@ -79,6 +81,7 @@ export default async function EinstellungenSeite() {
         kiVerfuegbar={kiKonfiguriert()}
         kiProfil={profilLesen(settings?.ki_profil)}
         standardOrt={settings?.standard_ort ?? "PRAESENZ"}
+        vorleseStimme={audioVerfuegbar().stimmenwahl ? stimmeLesen(settings?.vorlese_stimme) : null}
         hochschule={
           <>
             <HochschuleWahl

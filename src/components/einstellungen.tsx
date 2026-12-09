@@ -23,6 +23,8 @@ import { ProfilAvatar } from "@/components/profil-avatar";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { StandardOrtWahl } from "@/components/ort-wahl";
 import type { Ort } from "@/lib/termin-status";
+import { StimmeWahl } from "@/components/einstellungen/stimme-wahl";
+import type { VorleseStimme } from "@/lib/ki/stimme";
 
 /** Bild im Browser quadratisch zuschneiden (Mitte) und auf 512 px verkleinern. */
 async function profilbildVorbereiten(datei: File): Promise<string> {
@@ -71,6 +73,7 @@ export function Einstellungen({
   kiProfil,
   hochschule,
   standardOrt = "PRAESENZ",
+  vorleseStimme = null,
 }: {
   name: string;
   email: string;
@@ -85,6 +88,8 @@ export function Einstellungen({
   hochschule?: ReactNode;
   /** Standard-Ort für neue Stundenplan-Einträge und den Foto-Import (FEA-130) */
   standardOrt?: Ort;
+  /** Gewählte Vorlese-Stimme; null = Wahl ausblenden (nur mit ElevenLabs verfügbar) */
+  vorleseStimme?: VorleseStimme | null;
 }) {
   const router = useRouter();
   const [laeuft, startTransition] = useTransition();
@@ -205,6 +210,12 @@ export function Einstellungen({
       <Abschnitt titel="Stundenplan" untertitel="Gilt für neue Einträge und den Foto-Import.">
         <StandardOrtWahl start={standardOrt} legende="Vorlesungen finden meistens statt in" quelle="einstellungen" />
       </Abschnitt>
+
+      {vorleseStimme && (
+        <Abschnitt titel="Vorlesen" untertitel="Welche Stimme dir Texte und den Lern-Podcast vorliest.">
+          <StimmeWahl start={vorleseStimme} />
+        </Abschnitt>
+      )}
 
       <Abschnitt titel="Konto" untertitel="E-Mail-Adresse und Passwort für die Anmeldung.">
         <form

@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { Constants, type Enums, type Json } from "@/lib/supabase/types";
 import { darstellungLesen, istTheme, symbolleisteLesen } from "@/lib/personalisierung";
+import { istVorleseStimme } from "@/lib/ki/stimme";
 
 export async function setTheme(theme: Enums<"theme">): Promise<{ ok: boolean }> {
   const supabase = await createClient();
@@ -33,6 +34,21 @@ export async function standardOrtSetzen(ort: Enums<"veranstaltung_ort">): Promis
   const { error } = await supabase.from("settings").update({ standard_ort: ort }).eq("user_id", user.id);
   if (error) return { ok: false };
   revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Vorlesen: weibliche oder männliche Stimme (nur mit ElevenLabs sichtbar). */
+export async function vorleseStimmeSetzen(stimme: unknown): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  if (!istVorleseStimme(stimme)) return { ok: false };
+
+  const { error } = await supabase.from("settings").update({ vorlese_stimme: stimme }).eq("user_id", user.id);
+  if (error) return { ok: false };
+  revalidatePath("/einstellungen");
   return { ok: true };
 }
 

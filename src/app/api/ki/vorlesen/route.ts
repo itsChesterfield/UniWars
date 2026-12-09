@@ -1,4 +1,5 @@
-import { sprechen } from "@/lib/ki/audio";
+import { sprechen, ttsAnbieter } from "@/lib/ki/audio";
+import { stimmeLesen } from "@/lib/ki/stimme";
 import { MAX_TTS_ZEICHEN } from "@/lib/ki/audio-kern";
 import { KiEingabe, KiKeineEinwilligung } from "@/lib/ki/fehler";
 import { alsFehler, audioVoraussetzungen, kiNutzer, nutzungAbschliessen, ttsBuchen, ttsMonatGenutzt } from "@/lib/ki/server";
@@ -27,12 +28,18 @@ export async function POST(request: Request) {
     if (!text) throw new KiEingabe("Es gibt nichts vorzulesen.");
     if (text.length > MAX_STUECK) throw new KiEingabe("Der Abschnitt ist zu lang zum Vorlesen.");
 
+    // Stimmenwahl aus den Einstellungen gilt nur bei ElevenLabs
+    const stimme =
+      ttsAnbieter() === "elevenlabs"
+        ? stimmeLesen((await supabase.from("settings").select("vorlese_stimme").eq("user_id", nutzer.userId).maybeSingle()).data?.vorlese_stimme)
+        : undefined;
+
     buchung = await ttsBuchen(supabase, text.length);
     const nutzung = buchung;
     const db = supabase;
     const abbruch = new AbortController();
     request.signal.addEventListener("abort", () => abbruch.abort(), { once: true });
-    const { audio, mime } = await sprechen(text, { format: "mp3", signal: abbruch.signal, sprecher: body.sprecher === 2 ? 2 : 1 });
+    const { audio, mime } = await sprechen(text, { format: "mp3", signal: abbruch.signal, sprecher: body.sprecher === 2 ? 2 : 1, stimme });
     const verbleibend = Math.max(0, kiLimits().tts.limit - (await ttsMonatGenutzt(db)));
 
     // Nutzung abschließen, sobald der Audiostrom durch ist (oder abgebrochen wurde)

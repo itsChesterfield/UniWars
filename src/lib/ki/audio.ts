@@ -5,6 +5,7 @@
 import "server-only";
 import { sprechenMit, transkribierenMit, type AudioKonfig, type Transkript, type TtsFormat } from "@/lib/ki/audio-kern";
 import { ELEVENLABS_STANDARD_MODELL, sprechenElevenLabs, type ElevenLabsKonfig } from "@/lib/ki/elevenlabs-kern";
+import { STANDARD_STIMME, stimmeFuer, type VorleseStimme } from "@/lib/ki/stimme";
 
 const umgebung = (name: string) => process.env[name]?.trim() || undefined;
 
@@ -24,24 +25,37 @@ export function audioKonfig(): AudioKonfig {
   };
 }
 
-export function elevenLabsKonfig(): ElevenLabsKonfig {
+/** voice_id je Stimme aus der Umgebung (nur ElevenLabs) */
+function elevenLabsStimmen(): Record<VorleseStimme, string | undefined> {
+  return { WEIBLICH: umgebung("ELEVENLABS_STIMME_WEIBLICH"), MAENNLICH: umgebung("ELEVENLABS_STIMME_MAENNLICH") };
+}
+
+export function elevenLabsKonfig(stimme?: string): ElevenLabsKonfig {
   return {
     basisUrl: umgebung("ELEVENLABS_BASIS_URL") ?? "https://api.elevenlabs.io/v1",
     apiKey: umgebung("ELEVENLABS_API_KEY"),
     modell: umgebung("ELEVENLABS_MODELL") ?? ELEVENLABS_STANDARD_MODELL,
-    stimme: umgebung("ELEVENLABS_STIMME"),
+    stimme,
     sprache: "de",
   };
 }
 
-/** Sind Spracherkennung bzw. Sprachausgabe eingerichtet? (für Button-Zustände) */
-export function audioVerfuegbar(): { diktat: boolean; vorlesen: boolean } {
+/**
+ * Sind Spracherkennung bzw. Sprachausgabe eingerichtet? (für Button-Zustände)
+ * `stimmenwahl`: Nutzer können in den Einstellungen zwischen weiblich und männlich wählen.
+ */
+export function audioVerfuegbar(): { diktat: boolean; vorlesen: boolean; stimmenwahl: boolean } {
   const k = audioKonfig();
-  const vorlesen =
-    ttsAnbieter() === "elevenlabs"
-      ? Boolean(elevenLabsKonfig().apiKey && elevenLabsKonfig().stimme)
-      : Boolean(k.apiKey && k.ttsModell);
-  return { diktat: Boolean(k.apiKey && k.sttModell), vorlesen };
+  if (ttsAnbieter() === "elevenlabs") {
+    const ids = elevenLabsStimmen();
+    const key = Boolean(umgebung("ELEVENLABS_API_KEY"));
+    return {
+      diktat: Boolean(k.apiKey && k.sttModell),
+      vorlesen: key && Boolean(ids.WEIBLICH || ids.MAENNLICH),
+      stimmenwahl: key && Boolean(ids.WEIBLICH && ids.MAENNLICH),
+    };
+  }
+  return { diktat: Boolean(k.apiKey && k.sttModell), vorlesen: Boolean(k.apiKey && k.ttsModell), stimmenwahl: false };
 }
 
 export function transkribieren(datei: Blob, sprache: "de" | "en", optionen: { dateiname?: string; zeitstempel?: boolean; geschaetzteSekunden?: number | null } = {}): Promise<Transkript> {
@@ -49,15 +63,18 @@ export function transkribieren(datei: Blob, sprache: "de" | "en", optionen: { da
 }
 
 /**
- * Vorlesen; `sprecher: 2` nutzt die zweite Stimme (KI_AUDIO_STIMME_2 bzw. ELEVENLABS_STIMME_2),
- * für den Lern-Podcast. Leer = dieselbe Stimme wie Sprecher 1.
+ * Vorlesen. ElevenLabs: `stimme` ist die Wahl aus den Einstellungen (Standard männlich),
+ * `sprecher: 2` (Lern-Podcast) spricht mit der anderen Stimme.
+ * Mistral: eine Stimme (KI_AUDIO_STIMME), `sprecher: 2` nutzt KI_AUDIO_STIMME_2; `stimme` zählt dort nicht.
  */
-export function sprechen(text: string, optionen: { format?: TtsFormat; signal?: AbortSignal; sprecher?: 1 | 2 } = {}) {
+export function sprechen(
+  text: string,
+  optionen: { format?: TtsFormat; signal?: AbortSignal; sprecher?: 1 | 2; stimme?: VorleseStimme } = {},
+) {
   const format = optionen.format ?? "mp3";
   if (ttsAnbieter() === "elevenlabs") {
-    const konfig = elevenLabsKonfig();
-    const stimme = optionen.sprecher === 2 ? (umgebung("ELEVENLABS_STIMME_2") ?? konfig.stimme) : konfig.stimme;
-    return sprechenElevenLabs({ ...konfig, stimme }, { text, format, signal: optionen.signal });
+    const id = stimmeFuer(optionen.stimme ?? STANDARD_STIMME, optionen.sprecher ?? 1, elevenLabsStimmen());
+    return sprechenElevenLabs(elevenLabsKonfig(id), { text, format, signal: optionen.signal });
   }
   const konfig = audioKonfig();
   const stimme = optionen.sprecher === 2 ? (umgebung("KI_AUDIO_STIMME_2") ?? konfig.stimme) : konfig.stimme;
