@@ -20,7 +20,7 @@ const ART: Record<Ereignis["art"], string> = { stunde: "Veranstaltung", frist: "
 const STUNDEN = [8, 10, 12, 14, 16, 18, 20];
 
 /**
- * Termine „Woche als Zeitband“ (Aufgabe 14): fünf Werktage, 8 bis 20 Uhr, goldene Jetzt-Linie heute.
+ * Termine „Woche als Zeitband“ (Aufgabe 14): Montag bis Freitag, 8 bis 20 Uhr, goldene Jetzt-Linie heute.
  * Ein Klick auf einen Termin öffnet rechts das Seitenpanel mit Art, Zeit, Ort, „Dazu“ und genau einer Aktion.
  */
 export function TermineZeitband({
@@ -232,7 +232,7 @@ export function TermineZeitband({
               )}
             </div>
           ) : (
-            <p className="tz-panel-leer">In den nächsten fünf Werktagen steht nichts an.</p>
+            <p className="tz-panel-leer">Diese Woche steht nichts an.</p>
           )}
         </aside>
       )}

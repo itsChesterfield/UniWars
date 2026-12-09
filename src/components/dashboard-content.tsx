@@ -9,10 +9,8 @@ import { NotenNachFach } from "@/components/noten-nach-fach";
 import { NotenAnnahmen } from "@/components/noten-annahmen";
 import { useNeueIds } from "@/components/bewegung/neue-ids";
 import { KalenderButton } from "@/components/kalender-button";
-import { FaecherMenue } from "@/components/fach-fenster";
 import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
-import { NaechsterTermin } from "@/components/naechster-termin";
 import { TermineZeitband } from "@/components/termine-zeitband";
 import { StundenplanManager } from "@/components/stundenplan-manager";
 import { DeadlineManager } from "@/components/deadline-manager";
@@ -52,14 +50,6 @@ type Pruefung = Tables<"pruefung">;
 type Eintrag = Tables<"stundenplan_eintrag">;
 type LernSession = Tables<"lern_session">;
 type Settings = Tables<"settings">;
-
-function heutigesDatum(): string {
-  return new Date().toLocaleDateString("de-DE", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-}
 
 export function DashboardContent({
   faecher,
@@ -163,7 +153,6 @@ export function DashboardContent({
         <SegmentedCard
           title="Termine"
           titelVerstecken
-          subtitle={heutigesDatum()}
           className={klasse}
           aktion={
             <KalenderButton
@@ -171,9 +160,6 @@ export function DashboardContent({
               verbunden={kalender.verbunden}
               probleme={kalender.probleme}
             />
-          }
-          banner={
-            <NaechsterTermin deadlines={deadlines} pruefungen={pruefungen} faecher={faecher} />
           }
           key={searchParams.get("vorlesung") ? "direkte-vorlesung" : "termine"}
           startSegment={searchParams.get("vorlesung") ? "plan" : undefined}
@@ -421,9 +407,6 @@ export function DashboardContent({
               bereich === "termine" || bereich === "aufgaben" || bereich === "noten" ? (
                 <>
                   {hauptAktion}
-                  {bereich === "termine" && (
-                    <FaecherMenue faecher={faecher} stundenplan={stundenplanEintraege} ausnahmen={ausnahmen} erfasst={anwesenheit} anwesenheitAb={anwesenheitAb} />
-                  )}
                   <FachMenue faecher={faecher} />
                 </>
               ) : (

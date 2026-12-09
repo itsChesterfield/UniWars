@@ -8,12 +8,14 @@ export const ZEITBAND = { von: 8, bis: 20 } as const;
 
 type Quelle = Parameters<typeof woche>[0];
 
-/** Die nächsten fünf Werktage ab heute (heute zählt mit, wenn es ein Werktag ist) */
+const werktag = (t: Wochentag) => t.kurz !== "Sa" && t.kurz !== "So";
+
+/** Immer Montag bis Freitag: die laufende Woche, am Wochenende schon die nächste */
 export function fuenfWerktage(d: Quelle, jetzt: Date): Wochentag[] {
-  const naechste = new Date(jetzt.getTime() + 7 * 86_400_000);
-  const alle = [...woche(d, jetzt), ...woche(d, naechste)];
-  const heute = alle.find((t) => t.heute)?.datum ?? "";
-  return alle.filter((t) => t.datum >= heute && t.kurz !== "Sa" && t.kurz !== "So").slice(0, 5);
+  const diese = woche(d, jetzt);
+  const heute = diese.find((t) => t.heute);
+  if (heute && !werktag(heute)) return woche(d, new Date(jetzt.getTime() + 7 * 86_400_000)).filter(werktag);
+  return diese.filter(werktag);
 }
 
 /** Lage im Band in Prozent: oben und Höhe (mindestens 6 %, damit kurze Fristen lesbar bleiben) */
