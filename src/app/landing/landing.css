@@ -129,6 +129,9 @@ html:has(#uni-landing) {
 #uni-landing .uni-feature-reverse .uni-reel { grid-row: 1; grid-column: 1; }
 #uni-landing .uni-feature-copy p, #uni-landing .uni-section-head p { color: var(--text-2); margin-top: 12px; text-wrap: pretty; }
 #uni-landing .uni-feature-copy p { max-width: 45ch; }
+#uni-landing .uni-feature-copy .uni-feature-quelle { margin-top: var(--space-3); font-size: var(--text-xs); color: var(--text-3); }
+#uni-landing .uni-feature-copy sup { line-height: 0; }
+#uni-landing .uni-feature-quelle a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 #uni-landing .uni-reel-studio { width: min(100%, 680px); justify-self: end; }
 #uni-landing .uni-toolkit .uni-section-head { max-width: 47ch; }
 #uni-landing .uni-tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--column-gap); margin-top: 28px; }
