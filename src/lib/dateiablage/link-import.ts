@@ -3,10 +3,64 @@ import { dateiTyp, endung, nameOhneEndung } from "./dateien.ts";
 
 /** Erwartbarer Fehler mit deutscher Meldung für die Oberfläche */
 export class LinkFehler extends Error {
-  constructor(meldung: string) {
+  /** true, wenn der Link zu einer Webseite statt zu einer Datei führt */
+  readonly webseite: boolean;
+  constructor(meldung: string, webseite = false) {
     super(meldung);
     this.name = "LinkFehler";
+    this.webseite = webseite;
   }
+}
+
+export const WEBSEITE_MELDUNG =
+  "Der Link führt zu einer Webseite, nicht direkt zu einer Datei, oft eine Anmeldeseite (z. B. Moodle/ILIAS). Du kannst ihn als Link einfügen oder die Datei herunterladen und hierher ziehen.";
+
+const DATEI_ENDUNG = /\.(pdf|png|jpe?g|docx|pptx|xlsx|txt|mp3|wav|ogg|webm|m4a)$/i;
+
+function htmlEntschluesseln(text: string): string {
+  return text
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&#x2f;|&#0*47;/gi, "/");
+}
+
+/**
+ * In einer Webseite (z. B. einer Viewer- oder Weiterleitungsseite) den Link zur
+ * eigentlichen Datei finden. Reihenfolge: Meta-Refresh, eingebettete Datei
+ * (iframe/embed/object), Verweis mit gleichem Dateinamen wie der ursprüngliche Link,
+ * sonst der einzige Verweis auf eine Datei. Ergebnis ist schon normalisiert.
+ */
+export function dateiLinkAusHtml(html: string, basis: URL): URL | null {
+  const kandidaten: string[] = [];
+  const refresh = /<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]*content\s*=\s*["'][^"']*?url\s*=\s*['"]?([^"'>\s]+)/i.exec(html);
+  if (refresh) kandidaten.push(refresh[1]);
+  for (const m of html.matchAll(/<(?:iframe|embed|frame)\b[^>]*\ssrc\s*=\s*["']([^"']+)["']/gi)) kandidaten.push(m[1]);
+  for (const m of html.matchAll(/<object\b[^>]*\sdata\s*=\s*["']([^"']+)["']/gi)) kandidaten.push(m[1]);
+
+  const verweise = [...html.matchAll(/<a\b[^>]*\shref\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]);
+  const aufDatei = (adresse: string) => {
+    try {
+      return DATEI_ENDUNG.test(new URL(htmlEntschluesseln(adresse), basis).pathname);
+    } catch {
+      return false;
+    }
+  };
+  const ursprung = nameAusUrl(basis);
+  const gleicherName = ursprung && DATEI_ENDUNG.test(ursprung) ? verweise.find((v) => aufDatei(v) && nameAusUrl(new URL(htmlEntschluesseln(v), basis)) === ursprung) : undefined;
+  if (gleicherName) kandidaten.push(gleicherName);
+  const dateiVerweise = [...new Set(verweise.filter(aufDatei))];
+  if (dateiVerweise.length === 1) kandidaten.push(dateiVerweise[0]);
+
+  for (const k of kandidaten) {
+    try {
+      const ziel = linkNormalisieren(new URL(htmlEntschluesseln(k.trim()), basis).toString());
+      if (ziel && ziel.href !== basis.href) return ziel;
+    } catch {
+      // nächster Kandidat
+    }
+  }
+  return null;
 }
 
 const VERBOTENE_HOSTS = /(^|\.)(localhost|local|internal|intranet|home|lan|corp)$/i;
@@ -171,9 +225,7 @@ export function dateiBestimmen(eingabe: {
 }): { name: string; mime: string } {
   const inhalt = inhaltErkennen(eingabe.bytes);
   if (inhalt === "html") {
-    throw new LinkFehler(
-      "Der Link führt zu einer Webseite, nicht direkt zu einer Datei, oft eine Anmeldeseite (z. B. Moodle/ILIAS). Lade die Datei dann bitte herunter und zieh sie hierher.",
-    );
+    throw new LinkFehler(WEBSEITE_MELDUNG, true);
   }
 
   const kandidat = bereinigen(nameAusDisposition(eingabe.contentDisposition) ?? nameAusUrl(eingabe.url) ?? "");
@@ -203,7 +255,7 @@ export function dateiBestimmen(eingabe: {
 
 /** Meldung für HTTP-Status beim Abruf */
 export function statusMeldung(status: number): string {
-  if (status === 401 || status === 403) return "Auf diese Datei kann UniVerse nicht zugreifen, sie ist geschützt (Anmeldung nötig). Lade sie bitte herunter und zieh sie hierher.";
+  if (status === 401 || status === 403) return "Auf diese Datei kann UniVerse nicht zugreifen, sie ist geschützt (Anmeldung nötig). Du kannst sie als Link einfügen oder herunterladen und hierher ziehen.";
   if (status === 404 || status === 410) return "Unter diesem Link wurde keine Datei gefunden.";
   if (status === 429) return "Die Seite lässt gerade keine Downloads zu. Versuch es später noch einmal.";
   return `Die Datei konnte nicht geladen werden (Fehler ${status}).`;

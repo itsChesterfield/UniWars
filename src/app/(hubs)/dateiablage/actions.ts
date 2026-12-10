@@ -14,7 +14,7 @@ import {
   uploadPruefen,
   SPEICHER_LIMIT_BYTES,
 } from "@/lib/dateiablage/dateien";
-import { dateiBestimmen, LinkFehler, linkNormalisieren } from "@/lib/dateiablage/link-import";
+import { dateiBestimmen, dateiLinkAusHtml, LinkFehler, linkNormalisieren } from "@/lib/dateiablage/link-import";
 import { linkHerunterladen } from "@/lib/dateiablage/link-laden";
 import { webLinkUrl } from "@/lib/dateiablage/weblink";
 import type { Tables, TablesInsert } from "@/lib/supabase/types";
@@ -185,8 +185,19 @@ export async function ausLinkImportieren(eingabe: { link: string; fachId: string
     if (!url) return { ok: false, fehler: "Das ist kein gültiger Link. Kopiere die Adresse aus der Adresszeile deines Browsers (beginnt mit https://)." };
     await fachPruefen(supabase, userId, eingabe.fachId);
 
-    const geladen = await linkHerunterladen(url);
-    const { name: vorschlag, mime } = dateiBestimmen(geladen);
+    let geladen = await linkHerunterladen(url);
+    let bestimmt: { name: string; mime: string };
+    try {
+      bestimmt = dateiBestimmen(geladen);
+    } catch (err) {
+      // Viewer- oder Weiterleitungsseite: einmal dem Link zur eigentlichen Datei folgen
+      if (!(err instanceof LinkFehler && err.webseite)) throw err;
+      const ziel = dateiLinkAusHtml(geladen.bytes.toString("utf8"), geladen.url);
+      if (!ziel) throw err;
+      geladen = await linkHerunterladen(ziel);
+      bestimmt = dateiBestimmen(geladen);
+    }
+    const { name: vorschlag, mime } = bestimmt;
     const pruefung = uploadPruefen(vorschlag, geladen.bytes.length, await belegterSpeicher(supabase, userId));
     if (!pruefung.ok) return { ok: false, fehler: pruefung.fehler };
 
@@ -204,14 +215,16 @@ export async function ausLinkImportieren(eingabe: { link: string; fachId: string
   }
 }
 
-export async function webLinkSpeichern(eingabe: { link: string; fachId: string | null }): Promise<LinkImport> {
+/** `name`: optionaler Anzeigename (z. B. der Dateiname aus einem fehlgeschlagenen Link-Import) */
+export async function webLinkSpeichern(eingabe: { link: string; fachId: string | null; name?: string }): Promise<LinkImport> {
   try {
     const { supabase, userId } = await nutzer();
     const url = webLinkUrl(eingabe?.link);
     if (!url) return { ok: false, fehler: "Füge einen gültigen HTTPS- oder HTTP-Link ein." };
     await fachPruefen(supabase, userId, eingabe.fachId);
     const datei = new Blob([url.href], { type: "text/plain" });
-    const vorschlag = `${url.hostname.slice(0, 180)}.txt`;
+    const wunsch = typeof eingabe.name === "string" ? eingabe.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 180) : "";
+    const vorschlag = `${wunsch || url.hostname.slice(0, 180)}.txt`;
     const [belegt, namen] = await Promise.all([
       belegterSpeicher(supabase, userId),
       namenImOrdner(supabase, userId, eingabe.fachId),

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { dateiBestimmen, inhaltErkennen, istPrivateIp, linkNormalisieren, LinkFehler, nameAusDisposition } from "./link-import.ts";
+import { dateiBestimmen, dateiLinkAusHtml, inhaltErkennen, istPrivateIp, linkNormalisieren, LinkFehler, nameAusDisposition } from "./link-import.ts";
 import { linkHerunterladen } from "./link-laden.ts";
 
 const PDF = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF");
@@ -118,4 +118,32 @@ test("Link laden: Weiterleitung, Größenlimit, Statusmeldungen", async () => {
       res.writeHead(404).end();
     },
   );
+});
+
+test("Webseite statt Datei: Fehler ist als Webseite markiert", () => {
+  try {
+    dateiBestimmen({ bytes: HTML, url: new URL("https://moodle.uni.de/x.pdf"), contentType: "text/html", contentDisposition: null });
+    assert.fail("hätte werfen müssen");
+  } catch (err) {
+    assert.ok(err instanceof LinkFehler && err.webseite);
+  }
+});
+
+test("dateiLinkAusHtml: findet die eigentliche Datei in Viewer- und Weiterleitungsseiten", () => {
+  const basis = new URL("https://uni.de/mod/resource/view.php?id=5");
+  assert.equal(dateiLinkAusHtml('<meta http-equiv="refresh" content="0; url=/files/a.pdf">', basis)?.href, "https://uni.de/files/a.pdf");
+  assert.equal(dateiLinkAusHtml('<body><iframe src="https://uni.de/pluginfile.php/1/b.pdf"></iframe></body>', basis)?.href, "https://uni.de/pluginfile.php/1/b.pdf");
+  assert.equal(dateiLinkAusHtml('<object data="c.pdf?x=1&amp;y=2"></object>', basis)?.href, "https://uni.de/mod/resource/c.pdf?x=1&y=2");
+  assert.equal(dateiLinkAusHtml('<a href="/impressum">I</a><a href="/skript.pdf">Skript</a>', basis)?.href, "https://uni.de/skript.pdf");
+});
+
+test("dateiLinkAusHtml: mehrere Dateien nur bei gleichem Namen, sonst nichts", () => {
+  const html = '<a href="/a/09_Agile.pdf">x</a><a href="/a/10_Scrum.pdf">y</a>';
+  assert.equal(dateiLinkAusHtml(html, new URL("https://uni.de/viewer/09_Agile.pdf"))?.href, "https://uni.de/a/09_Agile.pdf");
+  assert.equal(dateiLinkAusHtml(html, new URL("https://uni.de/viewer")), null);
+  assert.equal(dateiLinkAusHtml("<html><body>Bitte anmelden</body></html>", new URL("https://uni.de/x.pdf")), null);
+});
+
+test("dateiLinkAusHtml: keine internen Adressen", () => {
+  assert.equal(dateiLinkAusHtml('<iframe src="http://127.0.0.1/a.pdf"></iframe>', new URL("https://uni.de/x")), null);
 });

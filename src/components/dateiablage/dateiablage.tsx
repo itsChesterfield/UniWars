@@ -67,6 +67,8 @@ type Upload = {
   anteil: number;
   fehler: string | null;
   vonLink?: boolean;
+  /** ursprünglicher Link, damit er bei einem Fehler trotzdem als Link eingefügt werden kann */
+  link?: string;
   fertig?: boolean;
   wiederholbar?: boolean;
   datei?: File;
@@ -428,7 +430,7 @@ export function Dateiablage({ userId, initialDateien, material, ordner, land = "
     } catch {
       // Anzeige bleibt der Link
     }
-    setUploads((u) => [...u, { schluessel, name: anzeige, anteil: 0, fehler: null, vonLink: true }]);
+    setUploads((u) => [...u, { schluessel, name: anzeige, anteil: 0, fehler: null, vonLink: true, link, fachId }]);
     const a = await ausLinkImportieren({ link, fachId }).catch(() => null);
     if (!a?.ok) {
       const fehler = a && !a.ok ? a.fehler : "Keine Verbindung. Bitte versuch es noch einmal.";
@@ -439,6 +441,23 @@ export function Dateiablage({ userId, initialDateien, material, ordner, land = "
     setDateien((liste) => [a.datei, ...liste]);
     setUploads((liste) => liste.filter((u) => u.schluessel !== schluessel));
     track("datei_hochgeladen", { art: dateiTyp(a.datei.name)?.art ?? "unbekannt", kb: Math.round(Number(a.datei.groesse) / 1024), mit_fach: Boolean(fachId), quelle: "link" });
+  }
+
+  /** Link-Import fehlgeschlagen (z. B. Anmeldeseite): den Link trotzdem in die Ablage legen */
+  async function fehlerAlsLinkEinfuegen(u: Upload) {
+    if (!u.link) return;
+    const url = webLinkUrl(u.link.trim()) ?? linkNormalisieren(u.link);
+    if (!url) return;
+    setUploads((l) => l.map((x) => (x.schluessel === u.schluessel ? { ...x, fehler: null } : x)));
+    const antwort = await webLinkSpeichern({ link: url.href, fachId: u.fachId ?? null, name: nameOhneEndung(u.name) }).catch(() => null);
+    if (!antwort?.ok) {
+      const fehler = antwort && !antwort.ok ? antwort.fehler : "Der Link konnte nicht gespeichert werden.";
+      setUploads((l) => l.map((x) => (x.schluessel === u.schluessel ? { ...x, fehler } : x)));
+      return;
+    }
+    setDateien((liste) => [antwort.datei, ...liste.filter((d) => d.id !== antwort.datei.id)]);
+    setUploads((l) => l.filter((x) => x.schluessel !== u.schluessel));
+    track("datei_link_als_weblink", {});
   }
 
   function linkAbschicken() {
@@ -853,6 +872,11 @@ export function Dateiablage({ userId, initialDateien, material, ordner, land = "
                       {u.wiederholbar && (
                         <button type="button" className="knopf neben klein" onClick={() => erneutHochladen(u)}>
                           Erneut versuchen
+                        </button>
+                      )}
+                      {u.vonLink && u.link && (
+                        <button type="button" className="knopf neben klein" onClick={() => void fehlerAlsLinkEinfuegen(u)}>
+                          Als Link einfügen
                         </button>
                       )}
                       <button
