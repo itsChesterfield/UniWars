@@ -1,6 +1,6 @@
 /**
  * Erinnerungen in der App (Paket 6, Konzept 7.3 und 7.4). Reine Funktion mit allen Regeln, getestet in erinnerungen.test.ts.
- * Die Cron-Funktion `public.erinnerungen_erzeugen` (Migration 20261211120300) rechnet dieselben Regeln in SQL;
+ * Die Cron-Funktion `public.erinnerungen_erzeugen` (Migration 20261211093946) rechnet dieselben Regeln in SQL;
  * Anlass und Text müssen hier und dort gleich sein, der pgTAP-Test prüft dieselben Fälle.
  *
  * Alle Tage zählen als Kalendertage in Europe/Berlin.

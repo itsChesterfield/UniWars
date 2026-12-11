@@ -1,4 +1,4 @@
--- Rollback zu 20261211120000_aufgabe_felder
+-- Rollback zu 20261211093805_aufgabe_felder
 drop trigger if exists todo_erledigt_am on public.todo;
 drop trigger if exists deadline_erledigt_am on public.deadline;
 drop function if exists public.erledigt_am_setzen();

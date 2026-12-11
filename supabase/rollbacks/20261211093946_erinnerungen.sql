@@ -1,4 +1,4 @@
--- Rollback zu 20261211120300_erinnerungen
+-- Rollback zu 20261211093946_erinnerungen
 select cron.unschedule('aufgaben-erinnerungen');
 drop function if exists public.erinnerungen_erzeugen(timestamptz);
 
