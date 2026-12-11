@@ -104,3 +104,13 @@ test("Palette: wann Erkannt erscheint, Name der Art, was fehlt", () => {
   assert.match(fehlt(lies("Abgabe Protokoll Bodenkunde"))!, /Datum fehlt/);
   assert.equal(fehlt(lies("Aufgabe Folien lesen")), null, "Aufgabe geht auch ohne Datum");
 });
+
+test("Paket 4: „Übungsblatt 4 abgeben Freitag 14 Uhr Mathe“ ist eine Abgabe mit Fach und Datum", () => {
+  const e = eingabeLesen("Übungsblatt 4 abgeben Freitag 14 Uhr Mathe", { faecher: [...faecher, { id: "ma", name: "Mathe" }], jetzt });
+  assert.equal(e.art, "ABGABE");
+  assert.deepEqual(e.fach, { id: "ma", name: "Mathe" });
+  assert.equal(e.datum, "2026-12-04", "Freitag ist heute");
+  assert.equal(e.start, "2026-12-04T13:00:00.000Z");
+  assert.equal(lies("Hausarbeit abgeben nächsten Freitag").datum, "2026-12-11");
+  assert.equal(lies("Treffen so gegen Abend").datum, null, "kleines „so“ bleibt Text");
+});

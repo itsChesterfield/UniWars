@@ -40,10 +40,13 @@ export async function aufgabeSpeichern(quelle: AufgabeQuelle, id: string, eingab
   };
 
   if (quelle === "todo") {
-    const { error } = await supabase.from("todo").update({ ...gemeinsam, faellig_am: e.fertigBis }).eq("id", id);
+    const { error } = await supabase.from("todo").update({ ...gemeinsam, faellig_am: e.fertigBis, wiederhol_regel: e.wiederholRegel ?? null }).eq("id", id);
     if (error) throw new Error("Speichern hat nicht geklappt.");
   } else if (quelle === "deadline") {
-    const { error } = await supabase.from("deadline").update({ ...gemeinsam, faellig_am: e.fertigBis as string }).eq("id", id);
+    const { error } = await supabase
+      .from("deadline")
+      .update({ ...gemeinsam, faellig_am: e.fertigBis as string, wiederhol_regel: e.wiederholRegel ?? null })
+      .eq("id", id);
     if (error) throw new Error("Speichern hat nicht geklappt.");
   } else {
     const { data, error } = await supabase

@@ -22,6 +22,9 @@ import { Zustand } from "@/components/zustand";
 import { ErfassenKnopf } from "@/components/erfassen-knopf";
 import { rueckfrage } from "@/components/rueckfrage";
 import { AufgabeBearbeiten, NeuPlanen } from "@/components/aufgaben/aufgabe-dialoge";
+import { AusVorlage, VorlageSpeichern, VorlagenVerwalten } from "@/components/aufgaben/vorlagen";
+import { Icon } from "@/components/nav-icon";
+import { vorlageAusAufgabe } from "@/lib/vorlage";
 
 const WICHTIGKEIT_TEXT = { HOCH: "wichtig", MITTEL: null, NIEDRIG: "unwichtig" } as const;
 
@@ -58,6 +61,9 @@ export function AufgabenAnsichten({
   const [bearbeiten, setBearbeiten] = useState<Aufgabe | null>(null);
   const [neuPlanen, setNeuPlanen] = useState<Aufgabe | null>(null);
   const [teilenId, setTeilenId] = useState<string | null>(null);
+  const [alsVorlage, setAlsVorlage] = useState<Aufgabe | null>(null);
+  const [vorlagenOffen, setVorlagenOffen] = useState<"verwalten" | "anlegen" | null>(null);
+  const [hinweis, setHinweis] = useState<string | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const ablage = useAblegenNachHaken(true);
@@ -130,6 +136,7 @@ export function AufgabenAnsichten({
       onAbhaken={abhaken}
       onBearbeiten={setBearbeiten}
       onNeuPlanen={setNeuPlanen}
+      onAlsVorlage={setAlsVorlage}
       onLoeschen={(x) => void loeschen(x)}
     />
   );
@@ -142,6 +149,9 @@ export function AufgabenAnsichten({
           {fehler}
         </p>
       )}
+      <p className="sr-only" role="status">
+        {hinweis}
+      </p>
 
       <section className="aufgaben-block" aria-labelledby="aufgaben-block-titel">
         <h2 id="aufgaben-block-titel" className="abschnitt-titel">
@@ -173,6 +183,14 @@ export function AufgabenAnsichten({
                 {(x.ansicht === "inbox" || x.ansicht === "ueberfaellig") && zahlen[x.ansicht] > 0 && <span className="zahl"> {zahlen[x.ansicht]}</span>}
               </button>
             ))}
+          </div>
+          <div className="aufgaben-werkzeuge">
+            <button type="button" className="knopf leise klein" onClick={() => setVorlagenOffen("anlegen")}>
+              Aus Vorlage
+            </button>
+            <button type="button" className="icon-knopf" aria-label="Vorlagen verwalten" title="Vorlagen verwalten" onClick={() => setVorlagenOffen("verwalten")}>
+              <Icon name="einstellungen" />
+            </button>
           </div>
         </div>
 
@@ -212,6 +230,28 @@ export function AufgabenAnsichten({
           }}
         />
       )}
+      {alsVorlage && (
+        <VorlageSpeichern
+          start={vorlageAusAufgabe(alsVorlage, unteraufgabenTitel(alsVorlage, todos, deadlines))}
+          onSchliessen={() => setAlsVorlage(null)}
+          onGespeichert={() => {
+            setHinweis(`„${alsVorlage.titel}“ ist als Vorlage gespeichert.`);
+            setAlsVorlage(null);
+          }}
+        />
+      )}
+      {vorlagenOffen === "verwalten" && <VorlagenVerwalten onSchliessen={() => setVorlagenOffen(null)} />}
+      {vorlagenOffen === "anlegen" && (
+        <AusVorlage
+          faecher={faecher}
+          onSchliessen={() => setVorlagenOffen(null)}
+          onAngelegt={() => {
+            setVorlagenOffen(null);
+            setHinweis("Aufgabe aus Vorlage angelegt.");
+            router.refresh();
+          }}
+        />
+      )}
       {neuPlanen && (
         <NeuPlanen
           aufgabe={neuPlanen}
@@ -224,6 +264,13 @@ export function AufgabenAnsichten({
       )}
     </div>
   );
+}
+
+/** Titel der direkten Unteraufgaben, damit „Als Vorlage speichern“ sie mitnimmt. */
+function unteraufgabenTitel(a: Aufgabe, todos: Tables<"todo">[], deadlines: Tables<"deadline">[]): string[] {
+  if (a.quelle === "todo") return [...todos.filter((t) => t.parent_id === a.id).map((t) => t.titel), ...deadlines.filter((d) => d.todo_id === a.id).map((d) => d.titel)];
+  if (a.quelle === "deadline") return deadlines.filter((d) => d.parent_deadline_id === a.id).map((d) => d.titel);
+  return deadlines.filter((d) => d.pruefung_id === a.id).map((d) => d.titel);
 }
 
 function AufgabeZeile({
@@ -239,6 +286,7 @@ function AufgabeZeile({
   onAbhaken,
   onBearbeiten,
   onNeuPlanen,
+  onAlsVorlage,
   onLoeschen,
 }: {
   aufgabe: Aufgabe;
@@ -253,6 +301,7 @@ function AufgabeZeile({
   onAbhaken: (a: Aufgabe, zeile: Element | null) => void;
   onBearbeiten: (a: Aufgabe) => void;
   onNeuPlanen: (a: Aufgabe) => void;
+  onAlsVorlage: (a: Aufgabe) => void;
   onLoeschen: (a: Aufgabe) => void;
 }) {
   const { oeffne } = useAufgabenDetail();
@@ -272,6 +321,7 @@ function AufgabeZeile({
     { label: "Bearbeiten", icon: "stift", onClick: () => onBearbeiten(a) },
     ...(a.quelle === "todo" ? [{ label: "Unterpunkt hinzufügen", icon: "aufzaehlung", onClick: () => unteraufgabeAnlegen("punkt", a.id) } satisfies MenuePunkt] : []),
     { label: a.art === "PRUEFUNG" ? "Thema hinzufügen" : "Unteraufgabe mit Frist", icon: "termine", onClick: () => unteraufgabeAnlegen("frist", a.id) },
+    { label: "Als Vorlage speichern", icon: "kopieren", onClick: () => onAlsVorlage(a) },
     { label: "Löschen", icon: "loeschen", gefahr: true, onClick: () => onLoeschen(a) },
   ];
 

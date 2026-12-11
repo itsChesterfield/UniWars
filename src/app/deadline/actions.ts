@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
 import type { Enums, TablesInsert } from "@/lib/supabase/types";
+import { naechsteTermine, regelLesen } from "@/lib/wiederholung";
 
 export type DeadlineInput = {
   titel: string;
@@ -100,8 +101,36 @@ export async function updateDeadline(id: string, input: DeadlineInput) {
 
 export async function toggleDeadlineErledigt(id: string, erledigt: boolean) {
   const supabase = await createClient();
-  const { error } = await supabase.from("deadline").update({ erledigt }).eq("id", id);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  const { data, error } = await supabase.from("deadline").update({ erledigt }).eq("id", id).select().single();
   if (error) throw new Error(error.message);
+  // Wiederkehrend (Paket 4): beim Erledigen die nächste anlegen; die Regel wandert mit, damit erneutes Abhaken nichts verdoppelt
+  const regel = erledigt ? regelLesen(data.wiederhol_regel) : null;
+  if (regel) {
+    const t = naechsteTermine(data, regel);
+    const { error: fehlerNeu } = await supabase
+      .from("deadline")
+      .insert({
+        user_id: user.id,
+        titel: data.titel,
+        fach_id: data.fach_id,
+        typ: data.typ,
+        kategorie: data.kategorie,
+        prioritaet: data.prioritaet,
+        zeitschaetzung_min: data.zeitschaetzung_min,
+        dauer_minuten: data.dauer_minuten,
+        todo_id: data.todo_id,
+        pruefung_id: data.pruefung_id,
+        parent_deadline_id: data.parent_deadline_id,
+        wiederhol_regel: data.wiederhol_regel,
+        ...t,
+        faellig_am: t.faellig_am ?? data.faellig_am,
+      });
+    if (!fehlerNeu) await supabase.from("deadline").update({ wiederhol_regel: null }).eq("id", id);
+  }
   revalidatePath("/");
   await kalenderAbgleichAnstossen(supabase);
 }

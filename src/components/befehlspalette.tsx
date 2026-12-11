@@ -25,7 +25,9 @@ import { studioOeffnen } from "@/lib/ki/studio-kontext";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { DESIGN_NAMEN, THEMES, type Theme } from "@/lib/personalisierung";
 import { designWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
-import { eingabeLesen, erkanntZeigen, fehlt } from "@/lib/eingabe";
+import { eingabeLesen, erkanntZeigen, fehlt, uhr } from "@/lib/eingabe";
+import { vorlageKuerzel, vorlagenFinden, type Vorlage } from "@/lib/vorlage";
+import { ausVorlageAnlegen, vorlagenLaden } from "@/app/aufgabe/vorlage-actions";
 import { angelegtSatz, erkanntAnlegen, PaletteAngelegt, PaletteErkannt, type Angelegt, type PaletteFach } from "@/components/palette-erkannt";
 
 /** Ereignis: Befehlspalette öffnen (z. B. Knopf in der Seitenleiste) */
@@ -118,6 +120,7 @@ export function Befehlspalette({
   const [jetzt, setJetzt] = useState(() => new Date(0));
   const [perKuerzel, setPerKuerzel] = useState(false);
   const [angelegt, setAngelegt] = useState<{ a: Angelegt; von: DOMRect | null } | null>(null);
+  const [vorlagen, setVorlagen] = useState<Vorlage[] | null>(null);
   const anlegenKnopf = useRef<HTMLButtonElement>(null);
   const eingabe = useRef<HTMLInputElement>(null);
   const liste = useRef<HTMLDivElement>(null);
@@ -128,6 +131,7 @@ export function Befehlspalette({
     setQ("");
     setFehler(null);
     setBeschaeftigt(null);
+    setVorlagen(null);
   }, []);
 
   const oeffnen = useCallback((kuerzel = false) => {
@@ -190,6 +194,18 @@ export function Befehlspalette({
     }, 160);
     return () => window.clearTimeout(id);
   }, [q, offen]);
+
+  // „/name“: Vorlagen erst laden, wenn jemand sie aufruft; beim nächsten Öffnen frisch
+  const mitKuerzel = q.trimStart().startsWith("/");
+  useEffect(() => {
+    if (!offen || !mitKuerzel || vorlagen) return;
+    vorlagenLaden()
+      .then(setVorlagen)
+      .catch((err) => {
+        fehlerMelden(err, { ort: "befehle_vorlagen" });
+        setVorlagen([]);
+      });
+  }, [offen, mitKuerzel, vorlagen]);
 
   const gehe = useCallback(
     (href: string, daneben: boolean) => {
@@ -282,7 +298,7 @@ export function Befehlspalette({
   );
 
   const erkannt = useMemo(() => {
-    const e = q.trim().length >= 3 ? eingabeLesen(q, { faecher, jetzt }) : null;
+    const e = q.trim().length >= 3 && !q.trimStart().startsWith("/") ? eingabeLesen(q, { faecher, jetzt }) : null;
     return e && erkanntZeigen(e) ? e : null;
   }, [q, faecher, jetzt]);
 
@@ -378,6 +394,46 @@ export function Befehlspalette({
       },
     });
 
+    // Vorlage per Kürzel: „/hausarbeit Freitag 14 Uhr Mathe“; der Rest liefert Fach und Datum
+    const kuerzel = vorlageKuerzel(suche);
+    if (kuerzel) {
+      const rest = kuerzel.rest ? eingabeLesen(kuerzel.rest, { faecher, jetzt }) : null;
+      const fach = rest?.fach ?? null;
+      const faelligAm = rest?.start ?? null;
+      const wann = rest?.datumText ? `${rest.datumText}${rest.von !== null ? ` ${uhr(rest.von)}` : ""}` : null;
+      for (const v of vorlagenFinden(vorlagen ?? [], kuerzel.kuerzel).slice(0, 6)) {
+        liste.push({
+          schluessel: `vorlage-${v.id}`,
+          gruppe: "Erstellen",
+          icon: "kopieren",
+          titel: `Aus Vorlage: ${v.name}`,
+          info: [fach?.name, wann].filter(Boolean).join(", ") || "Vorlage",
+          ausfuehren: async () => {
+            if (v.art !== "AUFGABE" && !faelligAm) {
+              setFehler(`Schreib ein Datum dazu, z. B. „/${kuerzel.kuerzel || v.name.toLowerCase()} Freitag 14 Uhr“.`);
+              return;
+            }
+            if (v.art === "PRUEFUNG" && !fach) {
+              setFehler("Schreib das Fach dazu, eine Prüfung braucht eins.");
+              return;
+            }
+            setBeschaeftigt(`vorlage-${v.id}`);
+            setFehler(null);
+            try {
+              await ausVorlageAnlegen(v.id, { fachId: fach?.id ?? null, faelligAm });
+              track("befehle_erstellt", { art: "vorlage" });
+              router.refresh();
+              schliessen();
+            } catch (err) {
+              setFehler(err instanceof Error ? err.message : "Das hat nicht geklappt.");
+              setBeschaeftigt(null);
+            }
+          },
+        });
+      }
+      return liste;
+    }
+
     if (!suche) {
       for (const t of zuletzt) liste.push(trefferEintrag(t, "Zuletzt"));
       for (const a of SCHNELL) liste.push(erstellEintrag(a, ""));
@@ -446,7 +502,7 @@ export function Befehlspalette({
       });
     }
     return liste;
-  }, [q, gefunden, zuletzt, kiVerfuegbar, erstellen, gehe, merken, schliessen, design, erkannt, faecher, faecherMitVorlesung]);
+  }, [q, gefunden, zuletzt, kiVerfuegbar, erstellen, gehe, merken, schliessen, design, erkannt, faecher, faecherMitVorlesung, vorlagen, jetzt, router]);
 
   // Mit „Erkannt“ ist der Knopf zum Anlegen die erste Wahl (Index 0), die Liste rückt um eins
   const versatz = erkannt ? 1 : 0;

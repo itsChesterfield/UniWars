@@ -24012,13 +24012,63 @@ html[data-bewegung="reduziert"] .archiv-frage {
 
 .aufgaben-liste-kopf {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2);
   margin-bottom: var(--space-3);
-  overflow-x: auto;
 }
 
 .aufgaben-umschalter {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.aufgaben-umschalter button {
   flex: none;
+  white-space: nowrap;
+}
+
+.aufgaben-werkzeuge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+/* Vorlagen (Paket 4) */
+.aufgabe-dialog > h3 {
+  margin: 0 0 var(--space-4);
+}
+
+.vorlagen-liste {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.vorlagen-liste li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--linie);
+}
+
+.vorlage-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vorlage-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vorlage-meta {
+  font-size: var(--text-meta);
+  color: var(--text-2);
 }
 
 .aufgaben-gruppe + .aufgaben-gruppe {

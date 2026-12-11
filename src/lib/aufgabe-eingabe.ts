@@ -3,6 +3,7 @@
  * Reine Funktion, getestet in aufgabe-eingabe.test.ts.
  */
 import type { AufgabeQuelle, Wichtigkeit } from "./aufgabe.ts";
+import { istAlteRegel, regelGueltig } from "./wiederholung.ts";
 
 export type AufgabeEingabe = {
   titel: string;
@@ -14,6 +15,8 @@ export type AufgabeEingabe = {
   bearbeitungBis: string | null;
   zeitschaetzungMin: number | null;
   wichtigkeit: Wichtigkeit;
+  /** "jede:1:woche" usw., leer = keine Wiederholung; das alte Format bleibt erhalten, wenn es unverändert zurückkommt */
+  wiederholRegel?: string | null;
 };
 
 export type Geprueft = { ok: true; wert: AufgabeEingabe } | { ok: false; fehler: string };
@@ -62,9 +65,16 @@ export function aufgabeEingabePruefen(quelle: AufgabeQuelle, roh: AufgabeEingabe
 
   if (!WICHTIGKEITEN.includes(roh.wichtigkeit)) return { ok: false, fehler: "Bitte wähle eine Wichtigkeit." };
 
+  const regelRoh = roh.wiederholRegel || null;
+  if (regelRoh !== null && quelle === "pruefung") return { ok: false, fehler: "Prüfungen wiederholen sich nicht." };
+  if (regelRoh !== null && !istAlteRegel(regelRoh) && !regelGueltig(regelRoh)) return { ok: false, fehler: "Diese Wiederholung gibt es nicht." };
+  if (regelRoh !== null && !istAlteRegel(regelRoh) && !fertigBis && !bearbeitungVon && !bearbeitungBis) {
+    return { ok: false, fehler: "Eine Wiederholung braucht ein Datum oder einen Zeitraum." };
+  }
+
   return {
     ok: true,
-    wert: { titel, fachId, fertigBis, selbstBis, bearbeitungVon, bearbeitungBis, zeitschaetzungMin: minuten, wichtigkeit: roh.wichtigkeit },
+    wert: { titel, fachId, fertigBis, selbstBis, bearbeitungVon, bearbeitungBis, zeitschaetzungMin: minuten, wichtigkeit: roh.wichtigkeit, wiederholRegel: regelRoh },
   };
 }
 

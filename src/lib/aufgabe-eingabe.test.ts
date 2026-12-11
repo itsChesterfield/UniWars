@@ -40,3 +40,11 @@ test("zeitraumPruefen", () => {
   assert.equal(zeitraumPruefen("2027-01-06", "2027-01-05").ok, false);
   assert.equal(zeitraumPruefen("", "2027-01-05").ok, false);
 });
+
+test("Wiederholung: neue Regel, altes Format bleibt, Prüfung nie, ohne Datum nie", () => {
+  assert.equal(aufgabeEingabePruefen("todo", { ...gut, wiederholRegel: "jede:1:woche" }).ok, true);
+  assert.equal(aufgabeEingabePruefen("deadline", { ...gut, wiederholRegel: "woechentlich_bis_2027-02-01" }).ok, true);
+  assert.equal(aufgabeEingabePruefen("todo", { ...gut, wiederholRegel: "jeden Montag" }).ok, false);
+  assert.equal(aufgabeEingabePruefen("pruefung", { ...gut, wiederholRegel: "jede:1:woche" }).ok, false);
+  assert.equal(aufgabeEingabePruefen("todo", { ...gut, fertigBis: null, bearbeitungVon: null, bearbeitungBis: null, wiederholRegel: "jede:1:tag" }).ok, false);
+});

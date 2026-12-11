@@ -5,6 +5,7 @@ import { aufgabeSpeichern, zeitraumSetzen } from "@/app/aufgabe/actions";
 import { ART_NAMEN, type Aufgabe, type Wichtigkeit } from "@/lib/aufgabe";
 import type { FachOption } from "@/lib/fach-option";
 import { berlinDatum } from "@/lib/zeit";
+import { istAlteRegel, regelText, WIEDERHOLUNG_OPTIONEN } from "@/lib/wiederholung";
 
 /** ISO-Zeitpunkt als Wert für ein Feld vom Typ datetime-local (Ortszeit des Browsers). */
 function alsLokal(iso: string | null): string {
@@ -52,6 +53,7 @@ export function AufgabeBearbeiten({
   const [bis, setBis] = useState(aufgabe.bearbeitungBis ?? "");
   const [stunden, setStunden] = useState(aufgabe.zeitschaetzungMin ? String(Math.round((aufgabe.zeitschaetzungMin / 60) * 100) / 100).replace(".", ",") : "");
   const [wichtigkeit, setWichtigkeit] = useState<Wichtigkeit>(aufgabe.wichtigkeit);
+  const [regel, setRegel] = useState(aufgabe.wiederholRegel ?? "");
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const { ref, onCancel } = useModal(onSchliessen, laeuft);
@@ -78,6 +80,7 @@ export function AufgabeBearbeiten({
         bearbeitungBis: bis || null,
         zeitschaetzungMin: zahl === null ? null : Math.max(1, Math.round(zahl * 60)),
         wichtigkeit,
+        wiederholRegel: istPruefung ? null : regel || null,
       });
       onGespeichert();
     } catch (err) {
@@ -141,6 +144,21 @@ export function AufgabeBearbeiten({
               </select>
             </div>
           </div>
+
+          {!istPruefung && (
+            <>
+              <label htmlFor="aufgabe-wiederholung">Wiederholung</label>
+              <select id="aufgabe-wiederholung" value={regel} onChange={(e) => setRegel(e.target.value)}>
+                {istAlteRegel(aufgabe.wiederholRegel) && <option value={aufgabe.wiederholRegel ?? ""}>{regelText(aufgabe.wiederholRegel)}, schon angelegt</option>}
+                {WIEDERHOLUNG_OPTIONEN.map((o) => (
+                  <option key={o.wert} value={o.wert}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+              {regel && !istAlteRegel(regel) && <p className="aufgabe-dialog-hinweis">Ist sie erledigt, kommt die nächste mit allen Daten um denselben Abstand verschoben.</p>}
+            </>
+          )}
         </fieldset>
         {fehler && (
           <p className="formular-fehler" role="alert">
