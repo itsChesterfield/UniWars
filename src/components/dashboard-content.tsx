@@ -260,6 +260,7 @@ export function DashboardContent({
             key={`aufgaben-${fachId ?? "alle"}-${searchParams.get("ansicht") ?? ""}`}
             startAnsicht={searchParams.get("ansicht")}
             inboxErinnerung={inboxErinnerungen.length > 0}
+            fokusSitzungen={lernSessions}
             deadlines={gefilterteDeadlines}
             todos={gefilterteTodos}
             pruefungen={gefiltertePruefungen}

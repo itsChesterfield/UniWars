@@ -10,7 +10,7 @@ import { track } from "@/lib/analytics";
  * Aufgaben-Detail: Fokuszeit an dieser Aufgabe (inkl. Unteraufgaben), bei Gruppenarbeit je Person,
  * dazu „Fokus starten“ mit dieser Aufgabe in der Work Station.
  */
-export function FokusZeit({ typ, id }: { typ: AufgabeTyp; id: string }) {
+export function FokusZeit({ typ, id, geschaetztMin = null }: { typ: AufgabeTyp; id: string; /** Paket 8: Zeitschätzung, nur Anzeige */ geschaetztMin?: number | null }) {
   const router = useRouter();
   const [zeiten, setZeiten] = useState<{ fuer: string; liste: Arbeitszeit[] | "fehler" } | null>(null);
   const schluessel = `${typ}:${id}`;
@@ -51,11 +51,26 @@ export function FokusZeit({ typ, id }: { typ: AufgabeTyp; id: string }) {
       ) : liste === null ? (
         <p className="detail-leer">Wird geladen …</p>
       ) : gesamt === 0 ? (
-        <p className="detail-leer">Noch keine Fokuszeit. Starte eine Runde in der Work Station und wähle diese Aufgabe.</p>
+        <p className="detail-leer">
+          {geschaetztMin ? (
+            <>
+              Geschätzt <b className="zahl">{dauerText(geschaetztMin)}</b>, noch keine Fokuszeit.{" "}
+            </>
+          ) : (
+            "Noch keine Fokuszeit. "
+          )}
+          Starte eine Runde mit „Fokus starten“.
+        </p>
       ) : (
         <>
           <p className="fokuszeit-gesamt">
             Insgesamt <b className="zahl">{dauerText(gesamt)}</b>
+            {geschaetztMin ? (
+              <>
+                {" "}
+                von <span className="zahl">{dauerText(geschaetztMin)}</span> geschätzt
+              </>
+            ) : null}
           </p>
           {liste.length > 1 && (
             <ul className="fokuszeit-personen">

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toggleTodoErledigt, deleteTodo } from "@/app/todo/actions";
 import { toggleDeadlineErledigt, deleteDeadline } from "@/app/deadline/actions";
 import { deletePruefung } from "@/app/pruefung/actions";
+import { fokusMinutenJeAufgabe, zeitVergleichText, type FokusSitzung } from "@/lib/fokus-zeit";
 import { ART_NAMEN, aufgabeSchluessel, fortschrittProzent, type Aufgabe } from "@/lib/aufgabe";
 import { zeitraumAbgelaufen } from "@/lib/aufgabe-regeln";
 import { ANSICHTEN, BLOCK_HOECHSTENS, aufgabenAusZeilen, ansichtInhalt, ansichtZahlen, blockAbgabenPruefungen, type Ansicht } from "@/lib/aufgaben-liste";
@@ -48,6 +49,7 @@ export function AufgabenAnsichten({
   serverJetzt,
   startAnsicht = null,
   inboxErinnerung = false,
+  fokusSitzungen = [],
 }: {
   deadlines: Tables<"deadline">[];
   todos: Tables<"todo">[];
@@ -60,6 +62,8 @@ export function AufgabenAnsichten({
   startAnsicht?: string | null;
   /** Ungelesene Inbox-Erinnerung: wird gelesen, sobald die Inbox offen ist */
   inboxErinnerung?: boolean;
+  /** Paket 8: eigene Fokus-Sitzungen, für „geschätzt gegen echt“ an der Zeile */
+  fokusSitzungen?: FokusSitzung[];
 }) {
   const router = useRouter();
   const jetzt = useMemo(() => new Date(serverJetzt), [serverJetzt]);
@@ -85,6 +89,7 @@ export function AufgabenAnsichten({
       }),
     [todos, deadlines, pruefungen, noten, lokal],
   );
+  const fokusMinuten = useMemo(() => fokusMinutenJeAufgabe(fokusSitzungen, todos, deadlines), [fokusSitzungen, todos, deadlines]);
   const fachReihenfolge = useMemo(() => faecher.map((f) => f.id), [faecher]);
   const block = blockAbgabenPruefungen(aufgaben, jetzt);
   const gruppen = ansichtInhalt(ansicht, aufgaben, jetzt, fachReihenfolge);
@@ -135,6 +140,7 @@ export function AufgabenAnsichten({
       key={aufgabeSchluessel(a)}
       aufgabe={a}
       fach={fachVon(a.fachId)}
+      fokusMin={fokusMinuten.get(`${a.quelle}:${a.id}`) ?? 0}
       jetzt={jetzt}
       userId={userId}
       eigeneDeadline={a.quelle === "deadline" && deadlines.find((d) => d.id === a.id)?.user_id === userId}
@@ -308,6 +314,7 @@ function unteraufgabenTitel(a: Aufgabe, todos: Tables<"todo">[], deadlines: Tabl
 function AufgabeZeile({
   aufgabe: a,
   fach,
+  fokusMin,
   jetzt,
   userId,
   eigeneDeadline,
@@ -323,6 +330,7 @@ function AufgabeZeile({
 }: {
   aufgabe: Aufgabe;
   fach: FachOption | undefined;
+  fokusMin: number;
   jetzt: Date;
   userId: string;
   eigeneDeadline: boolean;
@@ -337,6 +345,7 @@ function AufgabeZeile({
   onLoeschen: (a: Aufgabe) => void;
 }) {
   const { oeffne } = useAufgabenDetail();
+  const router = useRouter();
   const fortschritt = fortschrittProzent(a.unteraufgaben);
   const abgelaufen = zeitraumAbgelaufen(a, jetzt);
   const wichtigkeit = WICHTIGKEIT_TEXT[a.wichtigkeit];
@@ -346,10 +355,12 @@ function AufgabeZeile({
     a.fertigBis ? absolutesDatum(a.fertigBis) : null,
     a.selbstBis && !a.erledigt ? `selbst bis ${absolutesDatum(a.selbstBis)}` : null,
     a.raum,
+    zeitVergleichText(a.zeitschaetzungMin, fokusMin),
   ].filter(Boolean);
 
   const punkte: MenuePunkt[] = [
     ...(a.quelle === "deadline" && eigeneDeadline ? [{ label: "Teilen", icon: "gruppe", onClick: () => onTeilen(true) } satisfies MenuePunkt] : []),
+    ...(a.erledigt ? [] : [{ label: "Fokus starten", icon: "fokus", onClick: () => router.push(`/work-station?aufgabe=${a.quelle}:${a.id}`) } satisfies MenuePunkt]),
     { label: "Bearbeiten", icon: "stift", onClick: () => onBearbeiten(a) },
     ...(a.quelle === "todo" ? [{ label: "Unterpunkt hinzufügen", icon: "aufzaehlung", onClick: () => unteraufgabeAnlegen("punkt", a.id) } satisfies MenuePunkt] : []),
     { label: a.art === "PRUEFUNG" ? "Thema hinzufügen" : "Unteraufgabe mit Frist", icon: "termine", onClick: () => unteraufgabeAnlegen("frist", a.id) },
