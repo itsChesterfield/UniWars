@@ -48,7 +48,7 @@ test("Fester Block: nur Abgaben und Prüfungen der nächsten 14 Tage", () => {
 test("Ansichten: Dringlichkeit ohne Block und ohne Überfälliges, Inbox, Überfällig, Erledigt", () => {
   const liste = aufgabenAusZeilen({
     todos: [
-      todo({ id: "normal" }),
+      todo({ id: "normal", faellig_am: "2026-12-19T12:00:00Z" }),
       todo({ id: "inbox", fach_id: null }),
       todo({ id: "alt", faellig_am: "2026-12-10T12:00:00Z" }),
       todo({ id: "fertig", erledigt: true, erledigt_am: "2026-12-15T10:00:00Z" }),
@@ -61,10 +61,10 @@ test("Ansichten: Dringlichkeit ohne Block und ohne Überfälliges, Inbox, Überf
   const ids = (ansicht: Parameters<typeof ansichtInhalt>[0]) => ansichtInhalt(ansicht, liste, jetzt, ["f1"]).flatMap((g) => g.aufgaben.map((a) => a.id)).sort();
   assert.deepEqual(ids("dringlichkeit"), ["inbox", "normal"]);
   assert.deepEqual(ids("fach"), ["abgabe", "inbox", "normal"]);
-  assert.deepEqual(ids("inbox"), ["abgabe", "inbox"], "Abgabe ohne Bearbeitungszeitraum liegt auch in der Inbox");
+  assert.deepEqual(ids("inbox"), ["inbox"], "nur Aufgaben ohne Fach oder Endpunkt, keine Abgaben");
   assert.deepEqual(ids("ueberfaellig"), ["alt"]);
   assert.deepEqual(ids("erledigt"), ["fertig"]);
-  assert.deepEqual(ansichtZahlen(liste, jetzt), { dringlichkeit: 3, fach: 3, inbox: 2, ueberfaellig: 1, erledigt: 1 });
+  assert.deepEqual(ansichtZahlen(liste, jetzt), { dringlichkeit: 3, fach: 3, inbox: 1, ueberfaellig: 1, erledigt: 1 });
 });
 
 test("nachFachGruppieren: Reihenfolge der Fächer, ohne Fach zuletzt, leere Gruppen fallen weg", () => {
@@ -79,8 +79,9 @@ test("nachFachGruppieren: Reihenfolge der Fächer, ohne Fach zuletzt, leere Grup
 test("Ordner: jede Aufgabe genau einmal, Abgaben und Prüfungen nie in der Inbox", () => {
   const alle = aufgabenAusZeilen({
     todos: [
-      todo({ id: "t1" }),
+      todo({ id: "t1", faellig_am: "2026-12-19T12:00:00Z" }),
       todo({ id: "t2", fach_id: null }),
+      todo({ id: "t5" }),
       todo({ id: "t3", erledigt: true, erledigt_am: "2026-12-15T10:00:00Z" }),
       todo({ id: "t4", bearbeitung_von: "2026-12-01", bearbeitung_bis: "2026-12-05" }),
     ],
@@ -93,7 +94,7 @@ test("Ordner: jede Aufgabe genau einmal, Abgaben und Prüfungen nie in der Inbox
   assert.deepEqual(ids("abgaben"), ["d1"]);
   assert.deepEqual(ids("pruefungen"), ["p1"]);
   assert.deepEqual(ids("aufgaben"), ["t1"]);
-  assert.deepEqual(ids("inbox"), ["d2", "t2"]);
+  assert.deepEqual(ids("inbox"), ["d2", "t2", "t5"], "ohne Fach oder ohne Endpunkt");
   assert.deepEqual(ids("ueberfaellig"), ["t4"]);
   assert.deepEqual(ids("erledigt"), ["t3"]);
   assert.equal(ORDNER.length, 6);

@@ -154,7 +154,7 @@ export const ORDNER: { art: OrdnerArt; name: string }[] = [
 
 /**
  * Ordner statt Umschalter (Rückmeldung Max, 11.12.): jede Aufgabe liegt in genau einem Ordner.
- * Abgaben und Prüfungen haben eigene Ordner (nie in der Inbox); offene Aufgaben ohne Fach oder Zeitraum liegen in der Inbox;
+ * Abgaben und Prüfungen haben eigene Ordner (nie in der Inbox); offene Aufgaben ohne Fach oder ohne Endpunkt liegen in der Inbox;
  * Überfälliges und Erledigtes (diese Woche, nach Fach) in eigenen Ordnern. Innerhalb nach Dringlichkeit.
  */
 export function ordnerInhalt(aufgaben: readonly Aufgabe[], jetzt: Date, fachReihenfolge: readonly string[]): Record<OrdnerArt, Gruppe[]> {

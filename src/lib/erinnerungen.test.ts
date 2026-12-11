@@ -77,7 +77,7 @@ test("Note fehlt: 14 Tage nach dem Termin, dann alle 7 Tage, bis sie eingetragen
 });
 
 test("Inbox: alle 2 Tage, solange etwas drinliegt", () => {
-  const inbox = [aufgabe({ art: "AUFGABE", quelle: "todo", fachId: null }), aufgabe({ id: "b", art: "AUFGABE", quelle: "todo", bearbeitungVon: null })];
+  const inbox = [aufgabe({ art: "AUFGABE", quelle: "todo", fachId: null }), aufgabe({ id: "b", art: "AUFGABE", quelle: "todo", fertigBis: null })];
   const jetzt = "2026-12-11T09:00:00Z";
   assert.deepEqual(erinnerungenFaellig(inbox, new Date(jetzt)).map((e) => [e.anlass, e.text, e.refId]), [["inbox-2026-12-11", "2 Aufgaben warten in der Inbox", null]]);
   assert.deepEqual(anlaesse(inbox, jetzt, "2026-12-10T20:00:00Z"), [], "gestern");

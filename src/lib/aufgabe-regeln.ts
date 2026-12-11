@@ -13,9 +13,12 @@ export function istOffen(a: Aufgabe): boolean {
   return !a.erledigt && !a.istUnteraufgabe;
 }
 
-/** Inbox: offen, aber Fach oder Bearbeitungszeitraum fehlt. Eine Deadline ist dafür nicht nötig. */
+/**
+ * Inbox: offene Aufgabe (Art AUFGABE), der ein Fach oder ein Endpunkt („Fertig bis“) fehlt.
+ * Der Bearbeitungszeitraum spielt keine Rolle. Abgaben und Prüfungen haben eigene Ordner.
+ */
 export function istInInbox(a: Aufgabe): boolean {
-  return istOffen(a) && (a.fachId === null || a.bearbeitungVon === null || a.bearbeitungBis === null);
+  return istOffen(a) && a.art === "AUFGABE" && (a.fachId === null || a.fertigBis === null);
 }
 
 /**

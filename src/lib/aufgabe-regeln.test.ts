@@ -15,14 +15,16 @@ function aufgabe(teil: Partial<Aufgabe>): Aufgabe {
   };
 }
 
-test("Inbox: Fach oder Bearbeitungszeitraum fehlt, Deadline ist egal", () => {
-  assert.equal(istInInbox(aufgabe({})), false);
-  assert.equal(istInInbox(aufgabe({ fachId: null })), true);
-  assert.equal(istInInbox(aufgabe({ bearbeitungVon: null })), true);
-  assert.equal(istInInbox(aufgabe({ bearbeitungBis: null })), true);
-  assert.equal(istInInbox(aufgabe({ fertigBis: null })), false);
+test("Inbox: Fach oder Endpunkt fehlt, Bearbeitungszeitraum ist egal", () => {
+  const ende = "2026-12-20T12:00:00Z";
+  assert.equal(istInInbox(aufgabe({ fertigBis: ende })), false);
+  assert.equal(istInInbox(aufgabe({ fertigBis: ende, fachId: null })), true, "ohne Fach");
+  assert.equal(istInInbox(aufgabe({ fertigBis: null })), true, "ohne Endpunkt");
+  assert.equal(istInInbox(aufgabe({ fertigBis: ende, bearbeitungVon: null, bearbeitungBis: null })), false, "ohne Zeitraum");
   assert.equal(istInInbox(aufgabe({ fachId: null, erledigt: true })), false, "erledigte nie");
   assert.equal(istInInbox(aufgabe({ fachId: null, istUnteraufgabe: true })), false, "Unteraufgaben nie");
+  assert.equal(istInInbox(aufgabe({ art: "ABGABE", quelle: "deadline", fertigBis: null })), false, "Abgaben nie");
+  assert.equal(istInInbox(aufgabe({ art: "PRUEFUNG", quelle: "pruefung", fachId: null })), false, "Prüfungen nie");
 });
 
 test("Überfällig: mehr als 2 Tage nach der Deadline", () => {

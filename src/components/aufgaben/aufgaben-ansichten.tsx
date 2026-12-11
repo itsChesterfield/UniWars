@@ -37,7 +37,7 @@ const LEER: Record<OrdnerArt, string> = {
   abgaben: "Keine offene Abgabe.",
   pruefungen: "Keine anstehende Prüfung.",
   aufgaben: "Nichts Offenes. Neue Aufgaben erfasst du mit Strg+O.",
-  inbox: "Die Inbox ist leer. Aufgaben ohne Fach oder Bearbeitungszeitraum landen hier, bis du sie einplanst.",
+  inbox: "Die Inbox ist leer. Aufgaben ohne Fach oder ohne „Fertig bis“ landen hier, bis du sie einplanst.",
   ueberfaellig: "Nichts überfällig. Was mehr als zwei Tage über der Deadline liegt, sammelt sich hier.",
   erledigt: "Diese Woche noch nichts erledigt. Abgehaktes erscheint hier bis Sonntag.",
 };
@@ -230,7 +230,7 @@ export function AufgabenAnsichten({
                   <p className="aufgaben-leer">{LEER[art]}</p>
                 ) : (
                   <>
-                    {art === "inbox" && <p className="aufgaben-hinweis">{inboxText(zahl)}. Mit Fach und Bearbeitungszeitraum verlassen sie die Inbox.</p>}
+                    {art === "inbox" && <p className="aufgaben-hinweis">{inboxText(zahl)}. Mit Fach und „Fertig bis“ verlassen sie die Inbox.</p>}
                     {ordner[art].map((g) => {
                       const liste = g.aufgaben.filter(sichtbar);
                       if (liste.length === 0) return null;

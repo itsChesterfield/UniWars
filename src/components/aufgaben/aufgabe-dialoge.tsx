@@ -126,6 +126,7 @@ export function AufgabeBearbeiten({
               <input id="aufgabe-selbst" type="datetime-local" value={selbstBis} onChange={(e) => setSelbstBis(e.target.value)} />
             </div>
           </div>
+          {aufgabe.art === "AUFGABE" && !aufgabe.istUnteraufgabe && <p className="aufgabe-dialog-hinweis">Mit Fach und „Fertig bis“ verlässt die Aufgabe die Inbox.</p>}
 
           <div className="aufgabe-dialog-paar">
             <div>
@@ -137,7 +138,6 @@ export function AufgabeBearbeiten({
               <input id="aufgabe-bis" type="date" value={bis} min={von || undefined} onChange={(e) => setBis(e.target.value)} />
             </div>
           </div>
-          <p className="aufgabe-dialog-hinweis">Mit Fach und Zeitraum verlässt die Aufgabe die Inbox.</p>
 
           <div className="aufgabe-dialog-paar">
             <div>
