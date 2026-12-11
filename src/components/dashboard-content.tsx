@@ -13,11 +13,8 @@ import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
 import { TermineZeitband } from "@/components/termine-zeitband";
 import { StundenplanManager } from "@/components/stundenplan-manager";
-import { DeadlineManager } from "@/components/deadline-manager";
-import { TodoManager } from "@/components/todo-manager";
 import { AufgabenWoche, HeuteGeschafft } from "@/components/aufgaben-ablage";
-import { RollText } from "@/components/bewegung/roll-text";
-import { PruefungManager } from "@/components/pruefung-manager";
+import { AufgabenAnsichten } from "@/components/aufgaben/aufgaben-ansichten";
 import {
   NotenKopf,
   NotenRechner,
@@ -239,46 +236,17 @@ export function DashboardContent({
               ...gefiltertePruefungen.filter((x) => x.status === "ANSTEHEND").map((x) => ({ id: x.id, typ: "pruefung" as const, titel: x.titel, wann: x.datum })),
             ]}
           />
-          <section aria-labelledby="abschnitt-deadlines">
-            <DeadlineManager
-              kopf={(offen) => <AbschnittKopf id="abschnitt-deadlines" titel="Deadlines" offen={offen} />}
-              key={`deadline-${filterKey}`}
-              initialDeadlines={gefilterteDeadlines}
-              faecher={faecher}
-              embedded
-              versteckeErstellen
-              userId={userId}
-              ablegenNachHaken
-            />
-
-          </section>
-          <section aria-labelledby="abschnitt-todos">
-            <TodoManager
-              kopf={(offen) => <AbschnittKopf id="abschnitt-todos" titel="To-Dos" offen={offen} />}
-              key={`todo-${filterKey}`}
-              initialTodos={gefilterteTodos}
-              faecher={faecher}
-              deadlines={gefilterteDeadlines}
-              embedded
-              versteckeErstellen
-              userId={userId}
-              ablegenNachHaken
-            />
-
-          </section>
+          <AufgabenAnsichten
+            key={`aufgaben-${fachId ?? "alle"}`}
+            deadlines={gefilterteDeadlines}
+            todos={gefilterteTodos}
+            pruefungen={gefiltertePruefungen}
+            noten={notes}
+            faecher={faecher}
+            userId={userId}
+            serverJetzt={serverJetzt}
+          />
           <HeuteGeschafft />
-          <section aria-labelledby="abschnitt-pruefungen">
-            <h2 id="abschnitt-pruefungen" className="abschnitt-titel">Prüfungen</h2>
-            <PruefungManager
-              key={`pruefung-${filterKey}`}
-              initialPruefungen={gefiltertePruefungen}
-              faecher={faecher}
-              deadlines={gefilterteDeadlines}
-              embedded
-              versteckeErstellen
-              userId={userId}
-            />
-          </section>
         </div>
   );
 
@@ -442,15 +410,5 @@ export function DashboardContent({
         <DetailAnsicht zielTyp={detailZielTyp} zielId={detailZielId} onClose={schliesseDetail} />
       )}
     </>
-  );
-}
-
-/** Abschnittskopf mit der Zahl offener Einträge; die Zahl rollt beim Abhaken (Bewegung) */
-function AbschnittKopf({ id, titel, offen }: { id: string; titel: string; offen: number | null }) {
-  return (
-    <h2 id={id} className="abschnitt-titel">
-      {titel}
-      {offen != null && <RollText wert={`${offen} offen`} className="abschnitt-zahl" />}
-    </h2>
   );
 }

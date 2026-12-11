@@ -23991,3 +23991,150 @@ html[data-bewegung="reduziert"] .archiv-frage {
 .tz-unterlage:hover span {
   text-decoration: underline;
 }
+
+/* --- Aufgaben-Ansichten (FEA-148 Paket 3): fester Block, Umschalter, gemeinsame Zeile --- */
+.aufgaben-ansichten {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 0;
+}
+
+.aufgaben-ansichten > section {
+  min-width: 0;
+}
+
+.aufgaben-leer {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.aufgaben-liste-kopf {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-3);
+  overflow-x: auto;
+}
+
+.aufgaben-umschalter {
+  flex: none;
+}
+
+.aufgaben-gruppe + .aufgaben-gruppe {
+  margin-top: var(--space-6);
+}
+
+.aufgaben-gruppe-titel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-standard);
+  font-weight: 600;
+}
+
+.aufgabe-titelzeile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.aufgabe-titelzeile .entry-title {
+  min-width: 0;
+}
+
+.aufgabe-art {
+  flex: none;
+  padding: var(--space-half) var(--space-1);
+  border-radius: var(--radius-s);
+  background: var(--neben);
+  font-size: var(--text-klein);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.aufgabe-ohne-haken {
+  flex: none;
+  width: 18px;
+}
+
+.aufgabe-fortschritt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.aufgabe-fortschritt-spur {
+  position: relative;
+  width: 96px;
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--neben-hover);
+}
+
+.aufgabe-fortschritt-spur i {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--wert));
+  transform-origin: left;
+  background: var(--text-2);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
+.aufgabe-fortschritt-text {
+  font-size: var(--text-klein);
+  color: var(--text-2);
+}
+
+.aufgabe-dialog .aufgabe-dialog-felder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.aufgabe-dialog-paar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+
+.aufgabe-dialog-paar > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.aufgabe-dialog-hinweis {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+@media (max-width: 760px) {
+  .entry-row-main:has(> .aufgabe-ohne-haken) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .aufgabe-zeile .entry-row-main > .knopf {
+    grid-row: 3;
+    grid-column: -3 / -2;
+    justify-self: start;
+  }
+
+  .aufgabe-dialog-paar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
+  transition: none;
+}
