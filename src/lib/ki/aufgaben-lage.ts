@@ -5,7 +5,7 @@
 import type { Aufgabe } from "../aufgabe.ts";
 import { ART_NAMEN } from "../aufgabe.ts";
 import { istInInbox, istOffen, istUeberfaellig } from "../aufgabe-regeln.ts";
-import { dringlichkeit, ueberlast } from "../dringlichkeit.ts";
+import { dringlichkeit, nachDringlichkeit } from "../dringlichkeit.ts";
 
 export type KiAufgabe = {
   id: string;
@@ -31,13 +31,11 @@ export function kiAufgaben(
   fachName: (id: string | null) => string | null,
   filter: { fachId?: string | null; art?: Aufgabe["art"] | null; max?: number } = {},
 ): KiAufgabe[] {
-  const offen = aufgaben.filter((a) => istOffen(a) && !a.istUnteraufgabe);
-  const ue = ueberlast(offen, jetzt);
-  return offen
-    .filter((a) => (!filter.fachId || a.fachId === filter.fachId) && (!filter.art || a.art === filter.art))
-    .map((a) => ({ a, d: dringlichkeit(a, jetzt, ue) }))
-    .sort((x, y) => y.d - x.d || x.a.titel.localeCompare(y.a.titel, "de"))
+  // Dieselbe Reihenfolge wie Aufgabenliste und Hub: Stufe zuerst, dann Punkte
+  const offen = aufgaben.filter((a) => istOffen(a) && !a.istUnteraufgabe && (!filter.fachId || a.fachId === filter.fachId) && (!filter.art || a.art === filter.art));
+  return nachDringlichkeit(offen, jetzt, aufgaben)
     .slice(0, filter.max ?? 30)
+    .map((a) => ({ a, d: dringlichkeit(a, jetzt) }))
     .map(({ a, d }) => ({
       id: a.id,
       quelle: a.quelle,

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Aufgabe } from "./aufgabe.ts";
-import { dringlichkeit, dringlichkeitGrund, dringlichkeitTeile, nachDringlichkeit, restarbeitStunden, tageUebrig, ueberlast } from "./dringlichkeit.ts";
+import { dringlichkeit, dringlichkeitGrund, dringlichkeitTeile, elternHeuteDran, nachDringlichkeit, restarbeitStunden, stufe, tageUebrig } from "./dringlichkeit.ts";
 
 // Montag, 14.12.2026, 10:00 Uhr in Berlin
 const montag = new Date("2026-12-14T09:00:00Z");
@@ -59,19 +59,16 @@ test("Konzept 5.4: Skript zusammenfassen 27 Punkte", () => {
   assert.equal(Math.round(dringlichkeit(skript, montag)), 27);
 });
 
-test("Konzept 5.4: Mit Überlast 5 h pro Tag steigt der Zeitdruck des Übungsblatts auf 28", () => {
-  assert.equal(Math.round(dringlichkeitTeile(uebungsblatt, montag, 5 / 3).zeitdruck), 28);
-});
-
-test("ueberlast: Summe der Tagesbedarfe der laufenden und baldigen Aufgaben", () => {
-  // Hausarbeit 6 h ÷ 1 Tag + Übungsblatt 3 h ÷ 3 Tage = 7 h; Klausur (in 20 Tagen, Zeitraum noch nicht) zählt nicht.
-  assert.equal(ueberlast([hausarbeit, uebungsblatt, klausur, skript], montag), 7 / 3);
-  assert.equal(ueberlast([uebungsblatt], montag), 1, "mindestens 1");
-  assert.equal(ueberlast([{ ...hausarbeit, erledigt: true }], montag), 1, "erledigte zählen nicht");
-});
-
 test("nachDringlichkeit: Reihenfolge der Beispiele", () => {
   assert.deepEqual(nachDringlichkeit([skript, klausur, uebungsblatt, hausarbeit], montag).map((a) => a.id), ["h", "u", "k", "s"]);
+});
+
+test("Restarbeit: Standard-Aufwand für Prüfung 20 h und Abgabe 5 h, mal offener Anteil der Themen", () => {
+  assert.equal(restarbeitStunden(aufgabe({ art: "PRUEFUNG", quelle: "pruefung" })), 20);
+  assert.equal(restarbeitStunden(aufgabe({ art: "ABGABE", quelle: "deadline" })), 5);
+  assert.equal(restarbeitStunden(aufgabe({ art: "PRUEFUNG", quelle: "pruefung", unteraufgaben: { gesamt: 4, erledigt: 2 } })), 10);
+  assert.equal(restarbeitStunden(aufgabe({ art: "PRUEFUNG", quelle: "pruefung", zeitschaetzungMin: 300 })), 5, "eigene Schätzung geht vor");
+  assert.equal(restarbeitStunden(aufgabe({ art: "ABGABE", quelle: "deadline", istUnteraufgabe: true })), 0, "Unteraufgaben ohne Standard");
 });
 
 test("Restarbeit: Zeitschätzung mal offener Anteil, sonst 30 Minuten pro offene Unteraufgabe, sonst 0", () => {
@@ -132,12 +129,60 @@ test("Alter: höchstens 20 und nur ohne jedes Datum", () => {
 });
 
 test("Grund: die zwei größten Teile in Worten", () => {
-  // Hausarbeit: 6 h bis morgen (eigene Deadline), Note 40 %
-  assert.deepEqual(dringlichkeitGrund(hausarbeit, montag), ["6 h Arbeit bis morgen", "40 % der Note"]);
+  // Hausarbeit: Abgabe in 6 Tagen (Stufe 2), 6 h bis morgen (eigene Deadline)
+  assert.deepEqual(dringlichkeitGrund(hausarbeit, montag), ["Abgabe in 6 Tagen", "6 h Arbeit bis morgen"]);
   // Klausur: als wichtig markiert (30) vor Note 60 % (24), Lernzeitraum beginnt erst
   assert.deepEqual(dringlichkeitGrund(klausur, montag), ["als wichtig markiert", "60 % der Note"]);
   // Skript ohne Datum: liegt seit 12 Tagen
   assert.deepEqual(dringlichkeitGrund(skript, montag), ["liegt seit 12 Tagen"]);
   // Nichts Besonderes: kein Grund
   assert.deepEqual(dringlichkeitGrund(aufgabe({}), montag), []);
+});
+
+// Freitag, 11.12.2026, 13:00 Uhr in Berlin: die Lage aus Max' Rückmeldung
+const freitag = new Date("2026-12-11T12:00:00Z");
+const wad = aufgabe({ id: "wad", titel: "Abschluss Prüfung", art: "PRUEFUNG", quelle: "pruefung", gewichtung: 30, fertigBis: "2026-12-18T10:55:00+01:00", erstelltAm: "2026-12-11T10:56:00+01:00" });
+const vortrag = aufgabe({ id: "vs", titel: "Verteilte Systeme Vortrag", wichtigkeit: "HOCH", fertigBis: "2026-12-12T19:00:00+01:00", bearbeitungVon: "2026-12-11" });
+const wiederholen = aufgabe({ id: "wh", titel: "WAD Wiederholen", wichtigkeit: "HOCH", fertigBis: "2026-12-13T19:00:00+01:00" });
+
+test("Stufen: heute dran, dann Prüfung in 14 und Abgabe in 7 Tagen, dann alles andere", () => {
+  assert.equal(stufe(aufgabe({ fertigBis: "2026-12-11T18:00:00+01:00" }), freitag), 1, "heute fällig");
+  assert.equal(stufe(aufgabe({ fertigBis: "2026-12-09T18:00:00+01:00" }), freitag), 1, "vor 2 Tagen fällig, noch nicht überfällig");
+  assert.equal(stufe(aufgabe({ fertigBis: "2026-12-08T18:00:00+01:00" }), freitag), 3, "vor 3 Tagen: liegt in Überfällig");
+  assert.equal(stufe(aufgabe({ selbstBis: "2026-12-11T20:00:00+01:00", fertigBis: "2026-12-20T12:00:00+01:00" }), freitag), 1, "eigene Deadline heute");
+  assert.equal(stufe(wad, freitag), 2);
+  assert.equal(stufe({ ...wad, fertigBis: "2026-12-25T10:00:00+01:00" }, freitag), 2, "Prüfung in 14 Tagen");
+  assert.equal(stufe({ ...wad, fertigBis: "2026-12-26T10:00:00+01:00" }, freitag), 3, "Prüfung in 15 Tagen");
+  assert.equal(stufe(aufgabe({ art: "ABGABE", quelle: "deadline", fertigBis: "2026-12-18T12:00:00+01:00" }), freitag), 2, "Abgabe in 7 Tagen");
+  assert.equal(stufe(aufgabe({ art: "ABGABE", quelle: "deadline", fertigBis: "2026-12-19T12:00:00+01:00" }), freitag), 3, "Abgabe in 8 Tagen");
+  assert.equal(stufe(vortrag, freitag), 3, "normale Aufgabe morgen");
+});
+
+test("Rückmeldung 11.12.: Prüfung in 7 Tagen vor der wichtigen Aufgabe morgen, heute Fälliges ganz oben", () => {
+  assert.deepEqual(nachDringlichkeit([vortrag, wiederholen, wad], freitag).map((a) => a.id), ["wad", "vs", "wh"]);
+  const heute = aufgabe({ id: "heute", titel: "Mail", wichtigkeit: "NIEDRIG", fertigBis: "2026-12-11T18:00:00+01:00" });
+  assert.deepEqual(nachDringlichkeit([vortrag, wad, heute], freitag).map((a) => a.id), ["heute", "wad", "vs"]);
+});
+
+test("Unteraufgabe heute fällig hebt die Eltern in Stufe 1", () => {
+  const abgabe = aufgabe({ id: "a", titel: "Hausarbeit", art: "ABGABE", quelle: "deadline", fertigBis: "2027-01-20T12:00:00+01:00" });
+  const teil = aufgabe({ id: "t", titel: "Literatur", quelle: "deadline", fertigBis: "2026-12-11T12:00:00+01:00", istUnteraufgabe: true, eltern: "deadline:a" });
+  assert.deepEqual([...elternHeuteDran([abgabe, teil], freitag)], ["deadline:a"]);
+  assert.deepEqual(nachDringlichkeit([wad, abgabe], freitag, [wad, abgabe, teil]).map((a) => a.id), ["a", "wad"]);
+  assert.deepEqual(dringlichkeitGrund(abgabe, freitag, elternHeuteDran([teil], freitag)), ["Unteraufgabe heute fällig"]);
+  assert.equal(elternHeuteDran([{ ...teil, erledigt: true }], freitag).size, 0, "erledigt hebt nichts");
+});
+
+test("Ohne Überlast: jede Prüfung zählt mit ihrem eigenen Bedarf", () => {
+  const sieben = { ...wad, id: "7" };
+  const vierzehn = { ...wad, id: "14", fertigBis: "2026-12-25T10:55:00+01:00" };
+  assert.equal(Math.round(dringlichkeitTeile(sieben, freitag).zeitdruck), 48);
+  assert.equal(Math.round(dringlichkeitTeile(vierzehn, freitag).zeitdruck), 24);
+});
+
+test("Grund: Stufe zuerst, Standard-Aufwand als solcher erkennbar", () => {
+  assert.deepEqual(dringlichkeitGrund(wad, freitag), ["Prüfung in 7 Tagen", "ca. 20 h Lernen (Standard)"]);
+  assert.deepEqual(dringlichkeitGrund(aufgabe({ fertigBis: "2026-12-11T18:00:00+01:00", wichtigkeit: "HOCH" }), freitag), ["heute fällig", "als wichtig markiert"]);
+  assert.deepEqual(dringlichkeitGrund(aufgabe({ fertigBis: "2026-12-10T18:00:00+01:00" }), freitag), ["fällig seit gestern"]);
+  assert.deepEqual(dringlichkeitGrund(vortrag, freitag), ["als wichtig markiert", "fällig morgen"]);
 });

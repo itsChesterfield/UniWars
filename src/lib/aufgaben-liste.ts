@@ -63,7 +63,8 @@ export function aufgabenAusZeilen(daten: {
 
   const todos = daten.todos.map((t) => {
     const a = ausTodo(t, { unteraufgaben: unter.get(`todo:${t.id}`) });
-    return { ...a, istUnteraufgabe: t.parent_id !== null && todoIds.has(t.parent_id) };
+    const istUnteraufgabe = t.parent_id !== null && todoIds.has(t.parent_id);
+    return { ...a, istUnteraufgabe, eltern: istUnteraufgabe ? `todo:${t.parent_id}` : null };
   });
   const deadlines = daten.deadlines.map((d) => {
     const a = ausDeadline(d, { unteraufgaben: unter.get(`deadline:${d.id}`), note: noteDeadline.get(d.id) });
@@ -71,7 +72,8 @@ export function aufgabenAusZeilen(daten: {
       (d.todo_id !== null && todoIds.has(d.todo_id)) ||
       (d.pruefung_id !== null && pruefungIds.has(d.pruefung_id)) ||
       (d.parent_deadline_id !== null && deadlineIds.has(d.parent_deadline_id));
-    return { ...a, istUnteraufgabe: elternSichtbar };
+    const eltern = !elternSichtbar ? null : d.todo_id ? `todo:${d.todo_id}` : d.pruefung_id ? `pruefung:${d.pruefung_id}` : `deadline:${d.parent_deadline_id}`;
+    return { ...a, istUnteraufgabe: elternSichtbar, eltern };
   });
   const pruefungen = daten.pruefungen.map((p) => ausPruefung(p, { unteraufgaben: unter.get(`pruefung:${p.id}`), note: notePruefung.get(p.id) }));
   return [...deadlines, ...pruefungen, ...todos];

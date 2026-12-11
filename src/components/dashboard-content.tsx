@@ -378,6 +378,7 @@ export function DashboardContent({
           <HubTisch
             d={{
               name: username,
+              noten: notes,
               faecher,
               deadlines,
               todos,
