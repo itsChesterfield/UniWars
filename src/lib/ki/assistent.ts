@@ -349,7 +349,7 @@ export function stundenplanTermine<T extends StundenplanEintrag>(eintraege: T[],
 export type KartenStatus = "offen" | "uebernommen" | "verworfen";
 export type FachRef = { id: string; name: string };
 export type StapelRef = { id: string; name: string; fach_id: string | null; faellig?: number };
-export const DEADLINE_TYPEN = ["ABGABE", "FRIST", "TERMIN", "GRUPPENARBEIT", "SONSTIGE"] as const;
+export const DEADLINE_TYPEN = ["ABGABE", "TERMIN", "GRUPPENARBEIT", "SONSTIGE"] as const;
 export const PRIORITAETEN = ["HOCH", "MITTEL", "NIEDRIG"] as const;
 
 type KartenBasis = { id: string; status: KartenStatus; ergebnisId?: string | null };
@@ -401,8 +401,8 @@ export function karteBauen(
       const datum = typeof args.faellig_am === "string" ? datumAufloesen(args.faellig_am, jetzt) : null;
       if (!datum) throw new KiEingabe("Datum nicht erkannt. Frag den Nutzer nach dem Datum.");
       const fach = fachPruefen(faecher, args.fach);
-      // Paket 5/9: Eine Abgabe braucht ein Fach. Ohne Angabe wird es mit Fach eine Abgabe, ohne Fach eine Frist.
-      const dt = DEADLINE_TYPEN.find((x) => x === String(args.typ ?? "").toUpperCase()) ?? (fach ? "ABGABE" : "FRIST");
+      // Paket 5/9: Eine Abgabe braucht ein Fach. Ohne Angabe wird es mit Fach eine Abgabe, ohne Fach ein sonstiger Eintrag (Frist gibt es nicht mehr).
+      const dt = DEADLINE_TYPEN.find((x) => x === String(args.typ ?? "").toUpperCase()) ?? (fach ? "ABGABE" : "SONSTIGE");
       if (dt === "ABGABE" && !fach) throw new KiEingabe(`Eine Abgabe braucht ein Fach. Frag den Nutzer danach. Vorhanden: ${faecher.map((f) => f.name).join(", ") || "keine"}.`);
       return { typ, titel, faellig_am: datum.iso, fach_id: fach?.id ?? null, fach_name: fach?.name ?? null, deadline_typ: dt };
     }

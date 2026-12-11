@@ -40,9 +40,8 @@ const CHIP_LABEL: Record<QuickAddModus, string> = {
   PRUEFUNG: "Prüfung",
   ABGABE: "Abgabe",
   TERMIN: "Termin",
-  FRIST: "Frist",
   GRUPPENARBEIT: "Gruppenarbeit",
-  SONSTIGE: "To-do",
+  SONSTIGE: "Aufgabe",
   FACH: "Fach",
   NOTE: "Note",
 };
@@ -50,7 +49,6 @@ const CHIP_LABEL: Record<QuickAddModus, string> = {
 const ALLE_MODI: QuickAddModus[] = [
   "PRUEFUNG",
   "ABGABE",
-  "FRIST",
   "TERMIN",
   "GRUPPENARBEIT",
   "SONSTIGE",
@@ -62,7 +60,6 @@ const KI_ZU_MODUS: Record<ErfassenArt, QuickAddModus> = {
   PRUEFUNG: "PRUEFUNG",
   GRUPPENARBEIT: "GRUPPENARBEIT",
   ABGABE: "ABGABE",
-  FRIST: "FRIST",
   TERMIN: "TERMIN",
   TODO: "SONSTIGE",
 };
@@ -478,10 +475,10 @@ export function QuickAdd({
   const brauchtFach = modus === "NOTE" || modus === "PRUEFUNG" || (modus === "ABGABE" && !unterAuswahl);
   const zeigeDatumZeit = modus !== "FACH" && modus !== "NOTE";
   const istUnterstuetzterDeadlineTyp =
-    modus === "ABGABE" || modus === "FRIST" || modus === "TERMIN" || modus === "GRUPPENARBEIT" || modus === "SONSTIGE";
+    modus === "ABGABE" || modus === "TERMIN" || modus === "GRUPPENARBEIT" || modus === "SONSTIGE";
   const hatDauer = modus === "PRUEFUNG" || modus === "TERMIN" || modus === "GRUPPENARBEIT";
   const standardDauer =
-    modus === "PRUEFUNG" || modus === "TERMIN" || modus === "GRUPPENARBEIT" || modus === "ABGABE" || modus === "SONSTIGE" || modus === "FRIST"
+    modus === "PRUEFUNG" || modus === "TERMIN" || modus === "GRUPPENARBEIT" || modus === "ABGABE" || modus === "SONSTIGE"
       ? STANDARD_DAUER[modus]
       : 15;
   const effektiveDauer = hatDauer && dauer ? Number(dauer) : standardDauer;

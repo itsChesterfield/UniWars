@@ -7,7 +7,7 @@
 import { berlinDatum, berlinMitternacht } from "./zeit.ts";
 import { fachKuerzel } from "./hub-tisch.ts";
 
-export type EingabeArt = "PRUEFUNG" | "ABGABE" | "FRIST" | "TERMIN" | "AUFGABE";
+export type EingabeArt = "PRUEFUNG" | "ABGABE" | "TERMIN" | "AUFGABE";
 
 export type Erkannt = {
   art: EingabeArt;
@@ -33,7 +33,6 @@ export type Erkannt = {
 const ARTEN: { woerter: string[]; art: EingabeArt; dauer: number | null }[] = [
   { woerter: ["klausur", "prüfung", "pruefung", "examen", "testat", "nachklausur"], art: "PRUEFUNG", dauer: 90 },
   { woerter: ["abgabe", "abgeben", "hausarbeit", "protokoll", "bericht", "essay", "einreichen"], art: "ABGABE", dauer: null },
-  { woerter: ["frist", "rückmeldung", "anmeldung"], art: "FRIST", dauer: null },
   { woerter: ["sprechstunde"], art: "TERMIN", dauer: 30 },
   { woerter: ["vorlesung", "tutorium", "übung", "seminar", "treffen", "termin", "referat", "vl"], art: "TERMIN", dauer: 90 },
 ];
@@ -214,7 +213,7 @@ export function eingabeLesen(text: string, k: { faecher: { id: string; name: str
     if (von !== null && bis === null) hinweise.push(`Dauer ${artDauer} Min. angenommen.`);
   }
   if (von !== null && bis !== null) dauer = { minuten: Math.max(0, bis - von), angenommen: false };
-  if (von !== null && bis === null && dauer && art !== "ABGABE" && art !== "FRIST") bis = von + dauer.minuten;
+  if (von !== null && bis === null && dauer && art !== "ABGABE" && art !== "AUFGABE") bis = von + dauer.minuten;
 
   const titel =
     rest
@@ -224,7 +223,7 @@ export function eingabeLesen(text: string, k: { faecher: { id: string; name: str
       .trim() || [artWort ? artWort[0].toUpperCase() + artWort.slice(1) : "", fach?.name ?? ""].join(" ").trim();
 
   const d: string | null = datum;
-  const start = d ? new Date(berlinMitternacht(d).getTime() + (von ?? (art === "ABGABE" || art === "FRIST" || art === "AUFGABE" ? 23 * 60 + 59 : 0)) * 60_000).toISOString() : null;
+  const start = d ? new Date(berlinMitternacht(d).getTime() + (von ?? (art === "ABGABE" || art === "AUFGABE" ? 23 * 60 + 59 : 0)) * 60_000).toISOString() : null;
 
   return { art, artWort, fach, datum: d, datumText: d ? datumText(d) : null, von, bis, ct, raum, dauer, start, titel, hinweise };
 }
@@ -235,7 +234,7 @@ export const anlegenText = (e: Erkannt) => `${e.titel} anlegen`;
 /** Die Palette zeigt „Erkannt“ erst bei erkannter Art oder erkanntem Datum, sonst bleibt sie Suche */
 export const erkanntZeigen = (e: Erkannt) => Boolean(e.artWort || e.datum);
 
-const ART_NAME: Record<EingabeArt, string> = { PRUEFUNG: "Prüfung", ABGABE: "Abgabe", FRIST: "Frist", TERMIN: "Termin", AUFGABE: "Aufgabe" };
+const ART_NAME: Record<EingabeArt, string> = { PRUEFUNG: "Prüfung", ABGABE: "Abgabe", TERMIN: "Termin", AUFGABE: "Aufgabe" };
 
 /** Name im Chip „Art“: das getippte Wort bei Prüfung und Termin („Klausur“, „Tutorium“), sonst die Art */
 export const artName = (e: Erkannt) =>

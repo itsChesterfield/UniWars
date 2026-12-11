@@ -95,7 +95,7 @@ test("Ordner: jede Aufgabe genau einmal, Abgaben und Prüfungen nie in der Inbox
   assert.deepEqual(ids("abgaben"), ["d1"]);
   assert.deepEqual(ids("pruefungen"), ["p1"]);
   assert.deepEqual(ids("aufgaben"), ["t1", "t6"]);
-  assert.deepEqual(o.aufgaben.map((g) => g.fachId), ["f1", "f2"], "Aufgaben liegen in Fach-Ordnern, Reihenfolge der Fächer");
+  assert.deepEqual(o.aufgaben.map((g) => g.fachId), ["f2", "f1"], "Fach-Ordner nach Dringlichkeit: f2 ist früher fällig");
   assert.deepEqual(ids("inbox"), ["d2", "t2", "t5"], "ohne Fach oder ohne Endpunkt");
   assert.deepEqual(ids("ueberfaellig"), ["t4"]);
   assert.deepEqual(ids("erledigt"), ["t3"]);

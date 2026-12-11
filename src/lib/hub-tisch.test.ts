@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { abstandText, datumZeile, fachKuerzel, mitDosis, vierzehnTage, mensaZeile, naechsterTermin, planFenster, restZeit, dauerLang, dazuOffen, hubSatz, jetztDran, jetztMeta, jetztStunde, kalenderwoche, kartenMinuten, minutenWort, pruefungsLeiste, sitztJeFach, tagesplan, uhrText, wochenRueckblick } from "./hub-tisch.ts";
 import type { Ereignis } from "./hub-buehne.ts";
+import { aufgabenAusZeilen } from "./aufgaben-liste.ts";
 
 // Freitag, 4. Dezember 2026, 12:20 Uhr in Berlin (UTC+1)
 const FR = new Date("2026-12-04T11:20:00Z");
@@ -18,37 +19,57 @@ test("Kalenderwoche und Datumszeile", () => {
   assert.equal(datumZeile(FR), "Freitag, 4. Dezember, KW 49");
 });
 
-test("Jetzt dran: Frist heute zuerst, mit Teilen", () => {
+const zeile = (id: string, faellig: string, extra: Record<string, unknown> = {}) => ({
+  ...frist(id, faellig), wiederhol_regel: null, todo_id: null, pruefung_id: null, parent_deadline_id: null, erstellt_am: "2026-12-01T10:00:00Z", erledigt_am: null, ...extra,
+});
+const todoZeile = (id: string, extra: Record<string, unknown> = {}) => ({
+  id, titel: `Aufgabe ${id}`, fach_id: "boden", prioritaet: "MITTEL" as const, erledigt: false, erstellt_am: "2026-12-01T10:00:00Z",
+  parent_id: null, faellig_am: null, erledigt_am: null, ...extra,
+});
+const aufgaben = (deadlines: ReturnType<typeof zeile>[], todos: ReturnType<typeof todoZeile>[] = [], pruefungen: ReturnType<typeof pruef>[] = []) =>
+  aufgabenAusZeilen({ deadlines, todos, pruefungen, noten: [] });
+
+test("Jetzt dran: die dringendste Aufgabe, mit Teilen", () => {
   const deadlines = [
-    frist("p2", "2026-12-04T13:00:00Z"),
-    frist("t1", "2026-12-03T10:00:00Z", { parent_deadline_id: "p2", erledigt: true }),
-    frist("t2", "2026-12-04T10:00:00Z", { parent_deadline_id: "p2" }),
-    frist("spaeter", "2026-12-10T10:00:00Z"),
+    zeile("p2", "2026-12-04T13:00:00Z"),
+    zeile("t1", "2026-12-03T10:00:00Z", { parent_deadline_id: "p2", erledigt: true }),
+    zeile("t2", "2026-12-04T10:00:00Z", { parent_deadline_id: "p2" }),
+    zeile("spaeter", "2026-12-10T10:00:00Z"),
   ];
-  const j = jetztDran({ deadlines, pruefungen: [pruef("k", "2026-12-16T09:00:00Z", "boden")], karten: [{ fachId: "boden", anzahl: 36 }] }, FR);
-  assert.equal(j?.art, "frist");
+  const pruefungen = [pruef("k", "2026-12-16T09:00:00Z", "boden")];
+  const j = jetztDran({ aufgaben: aufgaben(deadlines, [], pruefungen), pruefungen, karten: [{ fachId: "boden", anzahl: 36 }] }, FR);
+  assert.equal(j?.art, "aufgabe");
   assert.equal(j?.id, "p2");
-  assert.deepEqual(j?.art === "frist" && j.teile, { erledigt: 1, gesamt: 2 });
+  assert.deepEqual(j?.art === "aufgabe" && j.teile, { erledigt: 1, gesamt: 2 });
   assert.equal(jetztMeta(j!, FR), "1 von 2 Teilen, Abgabe 14:00, noch 1 Stunde 40");
 });
 
-test("Jetzt dran: ohne Frist heute die nächste Prüfung mit fälligen Karten", () => {
-  const j = jetztDran(
-    { deadlines: [frist("spaeter", "2026-12-10T10:00:00Z")], pruefungen: [pruef("ohne", "2026-12-08T09:00:00Z", "stat"), pruef("k", "2026-12-16T09:00:00Z", "boden")], karten: [{ fachId: "boden", anzahl: 36 }] },
-    FR,
-  );
+test("Jetzt dran: Art egal, eine wichtige Aufgabe morgen schlägt eine Frist übermorgen (Max 11.12.)", () => {
+  const deadlines = [zeile("frist", "2026-12-06T11:17:00Z", { typ: "SONSTIGE" })];
+  const todos = [todoZeile("vortrag", { faellig_am: "2026-12-05T18:00:00Z", prioritaet: "HOCH" })];
+  const j = jetztDran({ aufgaben: aufgaben(deadlines, todos), pruefungen: [], karten: [] }, FR);
+  assert.equal(j?.art === "aufgabe" && j.quelle, "todo");
+  assert.equal(j?.id, "vortrag");
+  assert.equal(jetztMeta(j!, FR), "fällig morgen");
+});
+
+test("Jetzt dran: Termine zählen nicht, ohne offene Aufgabe die Prüfung mit fälligen Karten", () => {
+  const pruefungen = [pruef("ohne", "2026-12-08T09:00:00Z", "stat"), pruef("k", "2026-12-16T09:00:00Z", "boden")];
+  const alle = aufgaben([zeile("termin", "2026-12-04T13:00:00Z", { typ: "TERMIN" })], [], pruefungen).map((a) => (a.quelle === "pruefung" ? { ...a, erledigt: true } : a));
+  const j = jetztDran({ aufgaben: alle, pruefungen, karten: [{ fachId: "boden", anzahl: 36 }] }, FR);
   assert.equal(j?.art, "karten");
   assert.equal(j?.id, "k");
   assert.equal(j?.art === "karten" && j.minuten, 14);
   assert.equal(jetztMeta(j!, FR), "36 Karten fällig, Prüfung in 12 Tagen");
 });
 
-test("Jetzt dran: sonst die nächste Frist, ohne alles null; Unteraufgaben zählen nicht", () => {
-  assert.equal(jetztDran({ deadlines: [frist("spaeter", "2026-12-10T10:00:00Z")], pruefungen: [], karten: [] }, FR)?.id, "spaeter");
-  assert.equal(jetztDran({ deadlines: [frist("teil", "2026-12-04T10:00:00Z", { todo_id: "x" })], pruefungen: [], karten: [] }, FR), null);
-  assert.equal(jetztMeta(jetztDran({ deadlines: [frist("alt", "2026-12-01T10:00:00Z")], pruefungen: [], karten: [] }, FR)!, FR), "überfällig");
-  assert.equal(jetztMeta(jetztDran({ deadlines: [frist("f", "2026-12-04T13:00:00Z", { typ: "FRIST" })], pruefungen: [], karten: [] }, FR)!, FR), "fällig 14:00, noch 1 Stunde 40");
-  assert.equal(jetztMeta(jetztDran({ deadlines: [frist("w", "2026-12-10T10:00:00Z")], pruefungen: [], karten: [] }, FR)!, FR), "Abgabe in 6 Tagen");
+test("Jetzt dran: Unteraufgaben zählen nicht, ohne alles null; Meta-Zeilen", () => {
+  assert.equal(jetztDran({ aufgaben: aufgaben([zeile("teil", "2026-12-04T10:00:00Z", { parent_deadline_id: "eltern" }), zeile("eltern", "2026-12-20T10:00:00Z", { erledigt: true })]), pruefungen: [], karten: [] }, FR), null);
+  assert.equal(jetztDran({ aufgaben: aufgaben([zeile("alt", "2026-12-01T10:00:00Z"), zeile("bald", "2026-12-08T10:00:00Z")]), pruefungen: [], karten: [] }, FR)?.id, "bald", "Überfälliges verdrängt nichts");
+  assert.equal(jetztMeta(jetztDran({ aufgaben: aufgaben([zeile("gestern", "2026-12-03T10:00:00Z")]), pruefungen: [], karten: [] }, FR)!, FR), "überfällig", "bis 2 Tage danach noch dran");
+  assert.equal(jetztMeta(jetztDran({ aufgaben: aufgaben([zeile("f", "2026-12-04T13:00:00Z", { typ: "SONSTIGE" })]), pruefungen: [], karten: [] }, FR)!, FR), "fällig 14:00, noch 1 Stunde 40");
+  assert.equal(jetztMeta(jetztDran({ aufgaben: aufgaben([zeile("w", "2026-12-10T10:00:00Z")]), pruefungen: [], karten: [] }, FR)!, FR), "Abgabe in 6 Tagen");
+  assert.equal(jetztMeta(jetztDran({ aufgaben: aufgaben([], [todoZeile("ohne")]), pruefungen: [], karten: [] }, FR)!, FR), "", "ohne Datum keine Zeitangabe");
 });
 
 test("Satz aus den Daten", () => {

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { toggleDeadlineErledigt } from "@/app/deadline/actions";
 import { pruefungErgebnis } from "@/app/pruefung/actions";
-import { todoEinplanen } from "@/app/todo/actions";
+import { todoEinplanen, toggleTodoErledigt } from "@/app/todo/actions";
 import { AbhakListe } from "@/components/hub/freude";
 import { AnpassenLeiste, Rahmen, useUmordnen } from "@/components/hub/hub-anpassen";
 import { meldung } from "@/components/meldung";
@@ -18,7 +18,7 @@ import { ABEND_SCHLUESSEL, ABGABE_HALT, ERLEDIGT, abendFrei, abendZeigen, abgabe
 import { alsNaechstes, dateiTyp, kuerzen, wannKurz, woche, zuletztText } from "@/lib/hub-buehne";
 import { fachFarbe } from "@/lib/fach-farben";
 import {
-  fachKuerzel, hubSatz, jetztDran, jetztStunde, kartenMinuten, mensaZeile, minutenWort, mitDosis, naechsterTermin, planFenster, pruefungsLeiste, restZeit, sitztJeFach, tagesplan, uhrText, vierzehnTage, wochenRueckblick,
+  fachKuerzel, hubSatz, jetztDran, jetztStunde, jetztWort, kartenMinuten, mensaZeile, minutenWort, mitDosis, naechsterTermin, planFenster, pruefungsLeiste, restZeit, sitztJeFach, tagesplan, uhrText, vierzehnTage, wochenRueckblick,
 } from "@/lib/hub-tisch";
 import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
 import { bewegungReduziert, darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
@@ -111,7 +111,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const heute = tage.find((t) => t.heute);
   const tag = heute ?? tage[0];
 
-  const jLive = jetztDran({ deadlines: d.deadlines, pruefungen: d.pruefungen, karten: kartenJeFach }, jetzt);
+  // Alle Aufgaben wie in der Aufgabenliste: „Jetzt dran“ ist die dringendste, die Art ist egal (Max 11.12.)
+  const alleAufgaben = useMemo(() => aufgabenAusZeilen({ todos: d.todos, deadlines: d.deadlines, pruefungen: d.pruefungen, noten: [] }), [d.todos, d.deadlines, d.pruefungen]);
+  const jLive = jetztDran({ aufgaben: alleAufgaben, pruefungen: d.pruefungen, karten: kartenJeFach }, jetzt);
   // Abgabe raus: Jetzt dran bleibt mit dem Satz stehen, bis Rückgängig abgelaufen ist
   const [abgabe, setAbgabe] = useState<{ j: NonNullable<typeof jLive>; satz: string | null } | null>(null);
   const abgabeUhren = useRef<number[]>([]);
@@ -124,7 +126,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
 
   // Voller Tag: weitere Fristen heute stehen statt „Dazu offen“ unter Jetzt dran
   // Teile von „Jetzt dran“ stehen schon in dessen Fortschritt, darum hier nicht noch einmal
-  const teileVonJetzt = new Set(j ? d.deadlines.filter((x) => x.parent_deadline_id === j.id).map((x) => x.id) : []);
+  const teileVonJetzt = new Set(
+    j ? [...d.deadlines.filter((x) => x.parent_deadline_id === j.id || x.todo_id === j.id || x.pruefung_id === j.id).map((x) => x.id), ...d.todos.filter((x) => x.parent_id === j.id).map((x) => x.id)] : [],
+  );
   const danach = alsNaechstes({ ...d, todos }, jetzt).filter(
     (e) => e.id !== j?.id && !teileVonJetzt.has(e.id) && e.quelle !== "pruefung" && e.wann && berlinTageZwischen(jetzt, new Date(e.wann)) <= 0,
   );
@@ -169,10 +173,10 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const naechsteGrosse = useMemo(
     () =>
       naechsteAbgabeOderPruefung(
-        aufgabenAusZeilen({ todos: d.todos, deadlines: d.deadlines, pruefungen: d.pruefungen, noten: [] }).filter((a) => !(j?.art === "frist" && a.quelle === "deadline" && a.id === j.id)),
+        alleAufgaben.filter((a) => !(j?.art === "aufgabe" && a.quelle === j.quelle && a.id === j.id)),
         jetzt,
       ),
-    [d.todos, d.deadlines, d.pruefungen, j, jetzt],
+    [alleAufgaben, j, jetzt],
   );
   const grosseRest = naechsteGrosse?.fertigBis ? restzeitGross(naechsteGrosse.fertigBis, jetzt.getTime()) : null;
 
@@ -194,13 +198,27 @@ export function HubTisch({ d }: { d: TischDaten }) {
     }
   };
 
+  // „Jetzt dran“ abhaken: Fristen und Abgaben über die Deadline, Aufgaben über das To-do
+  const jetztSpeichern = async (jf: Extract<NonNullable<typeof jLive>, { art: "aufgabe" }>, erledigt: boolean) => {
+    if (jf.quelle === "deadline") return speichern(jf.id, erledigt);
+    try {
+      await toggleTodoErledigt(jf.id, erledigt);
+      router.refresh();
+      return true;
+    } catch (e) {
+      fehlerMelden(e, { ort: "hub_abhaken" });
+      meldung(erledigt ? "Die Aufgabe ließ sich nicht abhaken." : "Die Aufgabe ließ sich nicht wieder öffnen.", "fehler");
+      return false;
+    }
+  };
+
   const abgeben = (jf: NonNullable<typeof jLive>) => {
-    if (jf.art !== "frist") return;
+    if (jf.art !== "aufgabe" || jf.quelle === "pruefung") return;
     setAbgabe({ j: jf, satz: null });
     abgabeUhren.current = [
       window.setTimeout(async () => {
-        setAbgabe({ j: jf, satz: abgabeSatz(jf.faellig, new Date(), jf.abgabe) });
-        if (!(await speichern(jf.id, true))) {
+        setAbgabe({ j: jf, satz: jf.faellig ? abgabeSatz(jf.faellig, new Date(), jf.abgabe) : jf.abgabe ? "Als abgegeben markiert." : "Erledigt." });
+        if (!(await jetztSpeichern(jf, true))) {
           setAbgabe(null);
           return;
         }
@@ -211,7 +229,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const abgabeZurueck = async () => {
     if (!abgabe) return;
     abgabeUhren.current.forEach((t) => window.clearTimeout(t));
-    if (abgabe.satz && !(await speichern(abgabe.j.id, false))) return;
+    if (abgabe.satz && abgabe.j.art === "aufgabe" && !(await jetztSpeichern(abgabe.j, false))) return;
     setAbgabe(null);
   };
 
@@ -321,9 +339,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
                 {jFach && <span className="fach-quadrat" style={{ "--c": fachFarbe(jFach.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden="true" />}
                 {j.art === "karten"
                   ? `Vorschlag für ${j.titel}, ${j.karten === 1 ? "1 Karte" : `${j.karten} Karten`} fällig`
-                  : `Jetzt dran${jFach ? `, ${jFach.name}` : ""}, ${j.abgabe ? "Abgabe" : "fällig"} ${wannKurz(j.faellig, jetzt)}`}
+                  : `Jetzt dran${jFach ? `, ${jFach.name}` : ""}${j.faellig ? `, ${jetztWort(j)} ${wannKurz(j.faellig, jetzt)}` : ""}`}
               </p>
-              {j.art === "frist" ? (
+              {j.art === "aufgabe" ? (
                 <div className="tisch-fortschritt">
                   {j.teile.gesamt ? (
                     <>
@@ -342,7 +360,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
                       {abgabe.satz}
                     </p>
                   ) : (
-                    <Rest faellig={j.faellig} serverJetzt={jetzt} haelt={Boolean(abgabe)} />
+                    j.faellig && <Rest faellig={j.faellig} serverJetzt={jetzt} haelt={Boolean(abgabe)} />
                   )}
                 </div>
               ) : null}
@@ -362,12 +380,14 @@ export function HubTisch({ d }: { d: TischDaten }) {
                   </button>
                 ) : (
                   <>
-                    <button type="button" className="knopf haupt" onClick={() => oeffne("deadline", j.id)}>
+                    <button type="button" className="knopf haupt" onClick={() => oeffne(j.quelle, j.id)}>
                       Öffnen
                     </button>
-                    <button type="button" className="knopf neben" disabled={Boolean(abgabe)} onClick={() => abgeben(j)}>
-                      {j.abgabe ? "Als abgegeben markieren" : "Erledigt"}
-                    </button>
+                    {j.quelle !== "pruefung" && (
+                      <button type="button" className="knopf neben" disabled={Boolean(abgabe)} onClick={() => abgeben(j)}>
+                        {j.abgabe ? "Als abgegeben markieren" : "Erledigt"}
+                      </button>
+                    )}
                   </>
                 )}
               </div>
