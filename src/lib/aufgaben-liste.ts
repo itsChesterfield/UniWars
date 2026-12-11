@@ -157,6 +157,16 @@ export const ORDNER: { art: OrdnerArt; name: string }[] = [
  * Abgaben und Prüfungen haben eigene Ordner (nie in der Inbox); offene Aufgaben ohne Fach oder ohne Endpunkt liegen in der Inbox, die übrigen in Fach-Ordnern;
  * Überfälliges und Erledigtes (diese Woche, nach Fach) in eigenen Ordnern. Innerhalb nach Dringlichkeit.
  */
+/**
+ * Fach-Ordner nach Dringlichkeit (Max 11.12.): Die Liste kommt schon sortiert; ein Fach steht dort,
+ * wo seine dringendste Aufgabe steht. Innerhalb eines Fachs bleibt die Reihenfolge.
+ */
+export function fachOrdnerNachDringlichkeit(sortiert: readonly Aufgabe[]): Gruppe[] {
+  const gruppen = new Map<string | null, Aufgabe[]>();
+  for (const a of sortiert) gruppen.set(a.fachId, [...(gruppen.get(a.fachId) ?? []), a]);
+  return [...gruppen].map(([fachId, liste]) => ({ fachId, aufgaben: liste }));
+}
+
 export function ordnerInhalt(aufgaben: readonly Aufgabe[], jetzt: Date, fachReihenfolge: readonly string[]): Record<OrdnerArt, Gruppe[]> {
   const offen = aufgaben.filter((a) => istOffen(a) && !istUeberfaellig(a, jetzt));
   const sortiert = (liste: Aufgabe[]) => [{ fachId: null, aufgaben: nachDringlichkeit(liste, jetzt, aufgaben) }];
@@ -164,7 +174,7 @@ export function ordnerInhalt(aufgaben: readonly Aufgabe[], jetzt: Date, fachReih
   return {
     abgaben: sortiert(offen.filter((a) => a.art === "ABGABE")),
     pruefungen: sortiert(offen.filter((a) => a.art === "PRUEFUNG")),
-    aufgaben: nachFachGruppieren(nachDringlichkeit(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a)), jetzt, aufgaben), fachReihenfolge),
+    aufgaben: fachOrdnerNachDringlichkeit(nachDringlichkeit(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a)), jetzt, aufgaben)),
     inbox: sortiert(offen.filter((a) => a.art === "AUFGABE" && istInInbox(a))),
     ueberfaellig,
     erledigt: ansichtInhalt("erledigt", aufgaben, jetzt, fachReihenfolge),

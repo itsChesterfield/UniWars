@@ -6,7 +6,8 @@ import type { Enums } from "@/lib/supabase/types";
  * Eingabe eine eigene pruefung-Entität ist statt einer deadline (siehe Spec
  * Abschnitt 1.7: "Prüfung -> eigene Entität").
  */
-export type ErkannterTyp = Enums<"deadline_typ"> | "PRUEFUNG";
+/** „Frist“ gibt es beim Erfassen nicht mehr (Max, 11.12.): Verwaltungskram ist eine normale Aufgabe. */
+export type ErkannterTyp = Exclude<Enums<"deadline_typ">, "FRIST"> | "PRUEFUNG";
 
 // Kein \b-Wortgrenzen-Matching: deutsche Komposita kleben Wörter ohne
 // Leerzeichen aneinander ("Statistikklausur", "Abgabetermin"), da würde ein

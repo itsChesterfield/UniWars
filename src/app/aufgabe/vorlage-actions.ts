@@ -76,7 +76,7 @@ export type VorlageAnwenden = {
 
 /**
  * Legt aus einer Vorlage eine Aufgabe an. Unteraufgaben bekommen das Datum der Hauptaufgabe;
- * bei Abgabe und Prüfung werden sie als Fristen angelegt, bei Aufgaben als Unterpunkte.
+ * bei Abgabe und Prüfung werden sie als Unteraufgaben mit Datum angelegt, bei Aufgaben als Unterpunkte.
  */
 export async function ausVorlageAnlegen(vorlageId: string, eingabe: VorlageAnwenden) {
   const { supabase, user } = await angemeldet();
@@ -109,7 +109,7 @@ export async function ausVorlageAnlegen(vorlageId: string, eingabe: VorlageAnwen
     if (error) throw new Error("Anlegen hat nicht geklappt.");
     if (v.unteraufgaben.length) {
       await supabase.from("deadline").insert(
-        v.unteraufgaben.map((t) => ({ user_id: user.id, titel: t, fach_id: eingabe.fachId, faellig_am: faellig, typ: "FRIST" as const, kategorie: "NORMAL" as const, parent_deadline_id: data.id })),
+        v.unteraufgaben.map((t) => ({ user_id: user.id, titel: t, fach_id: eingabe.fachId, faellig_am: faellig, typ: "SONSTIGE" as const, kategorie: "NORMAL" as const, parent_deadline_id: data.id })),
       );
     }
   } else {
@@ -123,7 +123,7 @@ export async function ausVorlageAnlegen(vorlageId: string, eingabe: VorlageAnwen
     await supabase.from("note").insert({ user_id: user.id, fach_id: eingabe.fachId, titel, datum: berlinDatum(new Date(faellig)), gewicht: 1, wert: null, pruefung_id: data.id });
     if (v.unteraufgaben.length) {
       await supabase.from("deadline").insert(
-        v.unteraufgaben.map((t) => ({ user_id: user.id, titel: t, fach_id: eingabe.fachId, faellig_am: faellig, typ: "FRIST" as const, kategorie: "NORMAL" as const, pruefung_id: data.id })),
+        v.unteraufgaben.map((t) => ({ user_id: user.id, titel: t, fach_id: eingabe.fachId, faellig_am: faellig, typ: "SONSTIGE" as const, kategorie: "NORMAL" as const, pruefung_id: data.id })),
       );
     }
   }

@@ -384,7 +384,7 @@ function AufgabeZeile({
     ...(a.erledigt ? [] : [{ label: "Fokus starten", icon: "fokus", onClick: () => router.push(`/work-station?aufgabe=${a.quelle}:${a.id}`) } satisfies MenuePunkt]),
     { label: "Bearbeiten", icon: "stift", onClick: () => onBearbeiten(a) },
     ...(a.quelle === "todo" ? [{ label: "Unterpunkt hinzufügen", icon: "aufzaehlung", onClick: () => unteraufgabeAnlegen("punkt", a.id) } satisfies MenuePunkt] : []),
-    { label: a.art === "PRUEFUNG" ? "Thema hinzufügen" : "Unteraufgabe mit Frist", icon: "termine", onClick: () => unteraufgabeAnlegen("frist", a.id) },
+    { label: a.art === "PRUEFUNG" ? "Thema hinzufügen" : "Unteraufgabe mit Datum", icon: "termine", onClick: () => unteraufgabeAnlegen("frist", a.id) },
     { label: "Als Vorlage speichern", icon: "kopieren", onClick: () => onAlsVorlage(a) },
     { label: "Löschen", icon: "loeschen", gefahr: true, onClick: () => onLoeschen(a) },
   ];

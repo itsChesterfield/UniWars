@@ -4,7 +4,7 @@
  */
 import { alsObjekt, jsonLesen, text } from "./json.ts";
 
-export type ErfassenArt = "PRUEFUNG" | "GRUPPENARBEIT" | "ABGABE" | "FRIST" | "TERMIN" | "TODO";
+export type ErfassenArt = "PRUEFUNG" | "GRUPPENARBEIT" | "ABGABE" | "TERMIN" | "TODO";
 
 export type ErfassenErkannt = {
   art: ErfassenArt;
@@ -21,9 +21,8 @@ export const ART_NAMEN: Record<ErfassenArt, string> = {
   PRUEFUNG: "Prüfung",
   GRUPPENARBEIT: "Gruppenarbeit",
   ABGABE: "Abgabe",
-  FRIST: "Frist",
   TERMIN: "Termin",
-  TODO: "To-do",
+  TODO: "Aufgabe",
 };
 
 const ARTEN = Object.keys(ART_NAMEN) as ErfassenArt[];
@@ -32,8 +31,8 @@ export function erfassenPrompt(eingabe: string, faecher: string[], heute: { datu
   return {
     system: [
       "Du ordnest Einträge von Studierenden ein. Gib NUR JSON zurück:",
-      '{"art": "PRUEFUNG"|"GRUPPENARBEIT"|"ABGABE"|"FRIST"|"TERMIN"|"TODO", "titel": string, "fach": string|null, "wann": "YYYY-MM-DD"|"YYYY-MM-DDTHH:MM"|null, "raum": string|null}',
-      "Arten: PRUEFUNG = Klausur, Prüfung, Test, mündliche Prüfung, Testat. GRUPPENARBEIT = Projekt/Arbeit mit anderen (Gruppe, Team, „mit X“). ABGABE = etwas einreichen (Hausarbeit, Übungsblatt, Protokoll, Bericht). FRIST = Verwaltung/Anmeldung/Bezahlung bis zu einem Datum (Rückmeldung, Prüfungsanmeldung, BAföG, Semesterbeitrag). TERMIN = Treffen zu fester Zeit (Sprechstunde, Meeting, Arzt). TODO = alles ohne Termin oder Kleinkram.",
+      '{"art": "PRUEFUNG"|"GRUPPENARBEIT"|"ABGABE"|"TERMIN"|"TODO", "titel": string, "fach": string|null, "wann": "YYYY-MM-DD"|"YYYY-MM-DDTHH:MM"|null, "raum": string|null}',
+      "Arten: PRUEFUNG = Klausur, Prüfung, Test, mündliche Prüfung, Testat. GRUPPENARBEIT = Projekt/Arbeit mit anderen (Gruppe, Team, „mit X“). ABGABE = etwas einreichen (Hausarbeit, Übungsblatt, Protokoll, Bericht). TERMIN = Treffen zu fester Zeit (Sprechstunde, Meeting, Arzt). TODO = alles andere, auch Verwaltung mit Datum (Rückmeldung, Prüfungsanmeldung, BAföG, Semesterbeitrag) und Kleinkram.",
       "titel: kurz, ohne Datum, Uhrzeit und Raum, aber mit dem Wesentlichen (z. B. „Klausur Statistik“).",
       "fach: genau ein Name aus der Liste der Fächer, wenn es offensichtlich passt (auch bei Abkürzungen), sonst null.",
       "wann: relative Angaben (morgen, Freitag, nächste Woche) vom heutigen Datum aus auflösen; ohne Uhrzeit nur das Datum; ohne Zeitangabe null.",

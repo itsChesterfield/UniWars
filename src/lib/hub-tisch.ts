@@ -6,6 +6,9 @@ import { berlinDatum, berlinTageZwischen, berlinUhrzeit } from "./zeit.ts";
 import { minutenDieseWoche } from "./bereichskopf.ts";
 import { SITZT_AB_TAGEN } from "./karteikarten/wiederholung.ts";
 import { spuren, type Ereignis } from "./hub-buehne.ts";
+import type { Aufgabe } from "./aufgabe.ts";
+import { istOffen, istUeberfaellig } from "./aufgabe-regeln.ts";
+import { nachDringlichkeit } from "./dringlichkeit.ts";
 
 type Frist = {
   id: string;
@@ -59,27 +62,68 @@ export const kartenMinuten = (n: number) => Math.max(1, Math.round(n * 0.4));
 export const minutenWort = (n: number) => (n === 1 ? "1 Minute" : `${n} Minuten`);
 
 export type JetztDran =
-  | { art: "frist"; id: string; titel: string; fachId: string | null; faellig: string; abgabe: boolean; teile: { erledigt: number; gesamt: number } }
+  | {
+      art: "aufgabe";
+      quelle: Aufgabe["quelle"];
+      id: string;
+      titel: string;
+      fachId: string | null;
+      faellig: string | null;
+      abgabe: boolean;
+      pruefung: boolean;
+      teile: { erledigt: number; gesamt: number };
+    }
   | { art: "karten"; id: string; titel: string; fachId: string | null; karten: number; minuten: number; pruefung: string }
   | null;
 
 /**
- * Regel (Didi 4.12.): die nächste Frist zuerst, wenn sie heute fällig oder überfällig ist. Sonst die nächste Prüfung,
- * zu deren Fach Karten fällig sind, als Vorschlag. Sonst die nächste Frist überhaupt.
+ * Regel (Max 11.12.): Die Art ist egal, oben steht, was die Dringlichkeit am höchsten einstuft (dieselbe Rechnung
+ * wie die Aufgabenliste: Aufgaben, Abgaben und Prüfungen). Termine sind keine Aufgaben und zählen nicht;
+ * Überfälliges liegt wie in der Liste im eigenen Ordner und verdrängt nicht, was jetzt ansteht.
+ * Ist nichts offen: die nächste Prüfung, zu deren Fach Karten fällig sind, als Vorschlag.
  */
-export function jetztDran(d: { deadlines: Frist[]; pruefungen: Pruefung[]; karten: KartenJeFach }, jetzt: Date): JetztDran {
-  const fristen = hauptfristen(d.deadlines).sort((a, b) => a.faellig_am.localeCompare(b.faellig_am));
-  const alsFrist = (f: Frist): JetztDran => {
-    const teile = d.deadlines.filter((x) => x.parent_deadline_id === f.id);
-    return { art: "frist", id: f.id, titel: f.titel, fachId: f.fach_id, faellig: f.faellig_am, abgabe: f.typ === "ABGABE", teile: { erledigt: teile.filter((x) => x.erledigt).length, gesamt: teile.length } };
-  };
-  const heute = fristen.find((f) => berlinTageZwischen(jetzt, new Date(f.faellig_am)) <= 0);
-  if (heute) return alsFrist(heute);
+export function jetztDran(d: { aufgaben: readonly Aufgabe[]; pruefungen: Pruefung[]; karten: KartenJeFach }, jetzt: Date): JetztDran {
+  const kandidaten = d.aufgaben.filter((a) => istOffen(a) && !istUeberfaellig(a, jetzt) && a.deadlineTyp !== "TERMIN");
+  const oben = nachDringlichkeit(kandidaten, jetzt, d.aufgaben)[0];
+  if (oben) {
+    return {
+      art: "aufgabe",
+      quelle: oben.quelle,
+      id: oben.id,
+      titel: oben.titel,
+      fachId: oben.fachId,
+      faellig: oben.fertigBis,
+      abgabe: oben.art === "ABGABE",
+      pruefung: oben.art === "PRUEFUNG",
+      teile: oben.unteraufgaben,
+    };
+  }
   for (const p of anstehend(d.pruefungen, jetzt)) {
     const karten = d.karten.filter((k) => k.fachId && k.fachId === p.fach_id).reduce((n, k) => n + k.anzahl, 0);
     if (karten > 0) return { art: "karten", id: p.id, titel: p.titel, fachId: p.fach_id, karten, minuten: kartenMinuten(karten), pruefung: p.datum };
   }
-  return fristen[0] ? alsFrist(fristen[0]) : null;
+  return null;
+}
+
+/** „Abgabe“, „Prüfung“ oder „fällig“ vor dem Zeitpunkt in „Jetzt dran“ */
+export function jetztWort(j: Extract<JetztDran, { art: "aufgabe" }>): string {
+  return j.abgabe ? "Abgabe" : j.pruefung ? "Prüfung" : "fällig";
+}
+
+/** Meta-Zeile unter dem Fortschritt von „Jetzt dran“ */
+export function jetztMeta(j: Exclude<JetztDran, null>, jetzt: Date): string {
+  if (j.art === "karten") return `${j.karten === 1 ? "1 Karte" : `${j.karten} Karten`} fällig, Prüfung ${abstandText(j.pruefung, jetzt)}`;
+  const teile: string[] = [];
+  if (j.teile.gesamt) teile.push(`${j.teile.erledigt} von ${j.teile.gesamt} Teilen`);
+  if (!j.faellig) return teile.join(", ");
+  const wann = new Date(j.faellig);
+  const tage = berlinTageZwischen(jetzt, wann);
+  const uhr = berlinUhrzeit(wann);
+  const was = jetztWort(j);
+  if (wann.getTime() < jetzt.getTime()) teile.push(tage === 0 ? `${was} war ${uhr}` : "überfällig");
+  else if (tage === 0) teile.push(`${was} ${uhr}`, `noch ${dauerLang((wann.getTime() - jetzt.getTime()) / 60_000)}`);
+  else teile.push(`${was} ${abstandText(j.faellig, jetzt)}`);
+  return teile.join(", ");
 }
 
 /** „1 Stunde 40“, „45 Minuten“, „2 Stunden“ */
@@ -91,21 +135,6 @@ export function dauerLang(minuten: number, mitMinutenWort = false): string {
   if (h === 0) return min;
   const std = `${h} ${h === 1 ? "Stunde" : "Stunden"}`;
   return r === 0 ? std : `${std} ${mitMinutenWort ? min : r}`;
-}
-
-/** Meta-Zeile unter dem Fortschritt von „Jetzt dran“ */
-export function jetztMeta(j: Exclude<JetztDran, null>, jetzt: Date): string {
-  if (j.art === "karten") return `${j.karten === 1 ? "1 Karte" : `${j.karten} Karten`} fällig, Prüfung ${abstandText(j.pruefung, jetzt)}`;
-  const teile: string[] = [];
-  if (j.teile.gesamt) teile.push(`${j.teile.erledigt} von ${j.teile.gesamt} Teilen`);
-  const wann = new Date(j.faellig);
-  const tage = berlinTageZwischen(jetzt, wann);
-  const uhr = berlinUhrzeit(wann);
-  const was = j.abgabe ? "Abgabe" : "fällig";
-  if (wann.getTime() < jetzt.getTime()) teile.push(tage === 0 ? `${j.abgabe ? "Abgabe war" : "fällig war"} ${uhr}` : "überfällig");
-  else if (tage === 0) teile.push(`${was} ${uhr}`, `noch ${dauerLang((wann.getTime() - jetzt.getTime()) / 60_000)}`);
-  else teile.push(`${was} ${abstandText(j.faellig, jetzt)}`);
-  return teile.join(", ");
 }
 
 /** „morgen“, „in 12 Tagen“, „in 7 Wochen“, „in 2 Monaten“ */
