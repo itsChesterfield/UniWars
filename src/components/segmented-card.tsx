@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { track } from "@/lib/analytics";
 
 export type Segment = {
@@ -8,6 +8,8 @@ export type Segment = {
   label: string;
   content: ReactNode;
 };
+
+const SCHMAL = "(max-width: 600px)";
 
 /**
  * Design B3: Abschnitt mit Umschalter (Segment) statt Karte. Titel als h2; `titelVerstecken`, wenn
@@ -22,6 +24,7 @@ export function SegmentedCard({
   banner,
   aktion,
   startSegment,
+  startSchmal,
 }: {
   title: string;
   titelVerstecken?: boolean;
@@ -31,8 +34,20 @@ export function SegmentedCard({
   banner?: ReactNode;
   aktion?: ReactNode;
   startSegment?: string;
+  /** Ansicht für schmale Bildschirme (Handy), solange nichts gewählt ist; z. B. „Heute“ statt einer engen Woche */
+  startSchmal?: string;
 }) {
-  const [active, setActive] = useState(startSegment ?? segments[0]?.key);
+  const [gewaehlt, setActive] = useState<string | undefined>(undefined);
+  const schmal = useSyncExternalStore(
+    (f) => {
+      const m = window.matchMedia(SCHMAL);
+      m.addEventListener("change", f);
+      return () => m.removeEventListener("change", f);
+    },
+    () => window.matchMedia(SCHMAL).matches,
+    () => false,
+  );
+  const active = gewaehlt ?? (schmal && startSchmal ? startSchmal : (startSegment ?? segments[0]?.key));
   const aktiv = segments.find((s) => s.key === active) ?? segments[0];
 
   return (

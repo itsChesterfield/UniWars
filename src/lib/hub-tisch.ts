@@ -351,9 +351,12 @@ export function fachKuerzel(name: string | null | undefined): string {
 }
 
 /** Fenster von „Dein Tag“ (Entwurf 6.12.): heute ab eine Stunde vor jetzt, nur volle Stunden, mindestens bis 20 Uhr */
-export function planFenster(jetzt: Date | null): { von: number; bis: number } {
+export function planFenster(jetzt: Date | null, ereignisse: { von: number; bis: number }[] = []): { von: number; bis: number } {
   if (!jetzt) return TAGESPLAN;
-  const von = Math.min(20, Math.max(6, Math.floor(stundeVon(jetzt)) - 1));
+  let von = Math.min(20, Math.max(6, Math.floor(stundeVon(jetzt)) - 1));
+  // Ein Termin, der vor dem Fenster beginnt und hineinreicht, wird nicht abgeschnitten: das Fenster beginnt mit ihm (Didi 11.12.)
+  const angeschnitten = ereignisse.filter((e) => e.von < von && e.bis > von).map((e) => Math.floor(e.von));
+  if (angeschnitten.length) von = Math.max(6, Math.min(von, ...angeschnitten));
   return { von, bis: Math.min(24, Math.max(20, von + 5)) };
 }
 
