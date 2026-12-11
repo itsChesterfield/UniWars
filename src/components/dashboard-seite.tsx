@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { speiseplan } from "@/lib/mensa-server";
 import { semesterLage } from "@/lib/semester-server";
-import { semesterName, semesterStand, datumKurz } from "@/lib/semester";
+import { semesterName, semesterStand, datumKurz, semesterZu, standardTermine } from "@/lib/semester";
 import { berlinDatum } from "@/lib/zeit";
 import { anwesenheitAb } from "@/lib/anwesenheit";
 import { googleEinrichtungsProbleme } from "@/lib/kalender/google";
@@ -168,6 +168,8 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
         anwesenheitAb={zaehlbeginn}
         vorlesungEnde={sem?.termine.vorlesung_ende ?? null}
         pruefungEnde={sem?.termine.pruefung_ende ?? null}
+        // Paket 7: Semester-Linie; ohne Hochschule mit den üblichen Zeiten einer Uni in Deutschland
+        semesterTermine={sem?.termine ?? standardTermine(semesterZu(berlinDatum(new Date()), "sonstige", "DE"), "sonstige", "DE")}
         ortZusatz={hochschule ? [hochschule.name, hochschule.ort].filter(Boolean).join(", ") : (settings.hochschule_frei ?? null)}
         ectsJeFach={Object.fromEntries((alleFaecherEcts ?? []).map((f) => [f.id, f.ects]))}
         lernSessions={lernSessions ?? []}

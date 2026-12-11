@@ -13,7 +13,8 @@ import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
 import { TermineZeitband } from "@/components/termine-zeitband";
 import { StundenplanManager } from "@/components/stundenplan-manager";
-import { AufgabenWoche, HeuteGeschafft } from "@/components/aufgaben-ablage";
+import { AufgabenSemester, HeuteGeschafft } from "@/components/aufgaben-ablage";
+import type { SemesterTermine } from "@/lib/semester";
 import { AufgabenAnsichten } from "@/components/aufgaben/aufgaben-ansichten";
 import { FachUebersicht } from "@/components/aufgaben/fach-uebersicht";
 import {
@@ -61,6 +62,7 @@ export function DashboardContent({
   anwesenheitAb,
   vorlesungEnde = null,
   pruefungEnde = null,
+  semesterTermine = null,
   ortZusatz = null,
   ectsJeFach,
   lernSessions,
@@ -92,6 +94,7 @@ export function DashboardContent({
   /** FEA-163 Paket 9: Semestergrenzen für die Prüfungsphase und Zusatz für die Kartensuche */
   vorlesungEnde?: string | null;
   pruefungEnde?: string | null;
+  semesterTermine?: SemesterTermine | null;
   ortZusatz?: string | null;
   /** ECTS je Fach, auch archivierter Fächer, für die Gesamtnote */
   ectsJeFach: Record<string, number | null>;
@@ -240,12 +243,17 @@ export function DashboardContent({
   const aufgabenKarte = (klasse: string) => (
         <div className={`aufgaben-seite ${klasse}`}>
           {fachUebersichtBlock()}
-          <AufgabenWoche
+          <AufgabenSemester
             jetzt={new Date(serverJetzt)}
-            fristen={[
-              ...gefilterteDeadlines.filter((d) => !d.erledigt).map((d) => ({ id: d.id, typ: "deadline" as const, titel: d.titel, wann: d.faellig_am })),
-              ...gefilterteTodos.filter((x) => !x.erledigt && !x.parent_id && x.faellig_am).map((x) => ({ id: x.id, typ: "todo" as const, titel: x.titel, wann: x.faellig_am as string })),
-              ...gefiltertePruefungen.filter((x) => x.status === "ANSTEHEND").map((x) => ({ id: x.id, typ: "pruefung" as const, titel: x.titel, wann: x.datum })),
+            termine={semesterTermine}
+            faecher={faecher}
+            eintraege={[
+              ...gefilterteDeadlines
+                .filter((d) => !d.erledigt && d.typ === "ABGABE" && !d.todo_id && !d.pruefung_id && !d.parent_deadline_id)
+                .map((d) => ({ quelle: "deadline" as const, id: d.id, art: "ABGABE" as const, titel: d.titel, fachId: d.fach_id, termin: d.faellig_am, raum: null })),
+              ...gefiltertePruefungen
+                .filter((x) => x.status === "ANSTEHEND")
+                .map((x) => ({ quelle: "pruefung" as const, id: x.id, art: "PRUEFUNG" as const, titel: x.titel, fachId: x.fach_id, termin: x.datum, raum: x.raum })),
             ]}
           />
           <AufgabenAnsichten
