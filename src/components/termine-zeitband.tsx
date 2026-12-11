@@ -1,5 +1,6 @@
 "use client";
 
+import { spurenVerteilen } from "@/lib/spuren";
 import { fachFarbe } from "@/lib/fach-farben";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -307,7 +308,11 @@ export function TermineZeitband({
                 <span>{t.heute ? "Heute" : t.kurz}</span> <span className="zahl">{t.zahl}</span>
               </h3>
               <div className="tz-spalte">
-                {t.ereignisse.map((e) => {
+                {(() => {
+                  // Überschneidungen nebeneinander statt übereinander (Befund 11.12.: Chemie und Geochemie am Mittwoch)
+                  const spuren = spurenVerteilen(t.ereignisse.map((e) => ({ e, start: e.von, ende: e.art === "frist" ? e.von + 0.5 : e.bis })));
+                  return [...spuren.entries()].map(([{ e }, sp]) => ({ e, sp }));
+                })().map(({ e, sp }) => {
                   const { oben, hoehe } = bandOben(e.von, e.bis);
                   const schluessel = `${e.art}-${e.id}-${t.datum}`;
                   const ziehbar = e.art === "stunde" && !istAusfall(e.status);
@@ -323,6 +328,8 @@ export function TermineZeitband({
                         {
                           top: `${oben}%`,
                           height: `${hoehe}%`,
+                          "--spur": sp.spur,
+                          "--spuren": sp.spuren,
                           "--c": istAusfall(e.status) ? "var(--text-3)" : (fachFarbe(fach(e.fachId)?.farbe) ?? "var(--text-3)"),
                           ...(gezogen ? { transform: `translate(${gezogen.dx}px, ${gezogen.dy}px)` } : {}),
                         } as CSSProperties
@@ -512,7 +519,6 @@ export function TermineZeitband({
               )}
               {wahl.art !== "stunde" && (
                 <button type="button" className="knopf neben" onClick={() => oeffne(wahl.art === "frist" ? "deadline" : "pruefung", wahl.id)}>
-                  <Icon name="pfeil-rechts" groesse={16} />
                   {wahl.art === "frist" ? "Abgabe öffnen" : "Prüfung öffnen"}
                 </button>
               )}

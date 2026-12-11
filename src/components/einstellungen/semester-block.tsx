@@ -64,8 +64,9 @@ export function SemesterBlock({
   return (
     <div className="hs-verif">
       <h3>
-        {semesterName(termine.semester, land)}<span className="einst-klein">, {standText}</span>
+        {semesterName(termine.semester, land)}
       </h3>
+      <p className="einst-klein">{standText}</p>
       <p className="einst-klein">
         {gepflegt
           ? `Von Studierenden deiner Hochschule eingetragen${geaendertAm ? ` (zuletzt ${new Intl.DateTimeFormat("de-DE", { dateStyle: "medium" }).format(new Date(geaendertAm))})` : ""}. Stimmt etwas nicht? Korrigiere es für alle.`

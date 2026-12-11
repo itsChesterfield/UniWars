@@ -15957,14 +15957,6 @@ dialog.menue::backdrop {
 }
 
 /* Offline braucht Platz für den Satz: Feld schmaler, KW und Uhrzeit treten zurück */
-.kopfleiste:has(.offline-satz) .eingabe-alles {
-  width: min(280px, 28%);
-}
-
-.kopfleiste:has(.offline-satz) .heute-rest {
-  display: none;
-}
-
 .rpunkt .tip kbd {
   font-family: var(--font-body), system-ui, sans-serif;
 }
@@ -16086,10 +16078,6 @@ html[data-eingebettet] .arbeitsflaeche {
   }
 
   /* Offline braucht am Handy den Platz des Pfads; zwei Zeilen passen in die Kopfleiste */
-  .kopfleiste:has(.offline-satz) .pfad {
-    display: none;
-  }
-
   .kopfleiste .offline-satz {
     white-space: normal;
     font-size: var(--text-klein);
@@ -24693,4 +24681,563 @@ html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
 }
 .aufgaben-fach-ordner + .aufgaben-fach-ordner {
   margin-top: 0;
+}
+
+/* ===== Aufräumen 11.12. (1): Dein Tag ohne Abschneiden, Lernstand im Fortschritt ===== */
+
+/* Uhrzeiten rechtsbündig vor der Achse; der Stundenstrich beginnt erst hinter der Zahl */
+.tisch-uhr {
+  width: calc(var(--space-10) - var(--space-3));
+  text-align: right;
+}
+
+.tisch-uhr::after {
+  left: calc(100% + var(--space-2));
+}
+
+/* Kurze Blöcke (unter 45 Min.): Titel in einer Zeile, Ort im Tooltip statt abgeschnitten */
+.tisch-block.kurz {
+  flex-direction: row;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+}
+
+.tisch-block.kurz .tisch-block-titel {
+  overflow: hidden;
+  font-size: var(--text-meta);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tisch-block.kurz .tisch-meta {
+  display: none;
+}
+
+/* Fortschritt: Wochenblatt und Lernstand je Prüfung nebeneinander, unter 1100 px untereinander */
+.fortschritt-oben {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
+  gap: var(--space-10) 56px;
+  align-items: start;
+}
+
+.lernstand-pruefungen .abschnitt-kopf {
+  min-height: 32px;
+}
+
+.lp-liste {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-zeile {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lp-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+}
+
+.lp-titel {
+  font-size: var(--text-liste);
+  font-weight: 500;
+}
+
+.lp-wann,
+.lp-dosis {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.lp-balken {
+  display: block;
+  height: 4px;
+  background: var(--rand-hover);
+}
+
+.lp-balken > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--c);
+  transform: scaleX(var(--anteil));
+  transform-origin: left;
+}
+
+.lp-fuss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.lp-leer {
+  margin: var(--space-4) 0 0;
+  max-width: 60ch;
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+
+.lp-link {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+}
+
+@media (max-width: 1100px) {
+  .fortschritt-oben {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Kopf des Lernstands auf einer Höhe mit der Leiste des Wochenblatts */
+.lernstand-pruefungen .abschnitt-kopf {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  margin: 0;
+}
+
+/* 10 Tage: Titel brechen an Wortgrenzen, nicht mitten im Wort („Ex-po…“) */
+.tisch-tage-titel > span:last-child {
+  hyphens: manual;
+  overflow-wrap: anywhere;
+}
+
+/* Wochenblatt: Zahlen bleiben auf einer Linie, auch wenn eine Beschriftung umbricht */
+.wb-zahlen div {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: start;
+}
+
+.wb-zahlen dd {
+  grid-row: 1;
+}
+
+.wb-zahlen dt {
+  grid-row: 2;
+}
+
+/* ===== Aufräumen 11.12. (2): Termine ===== */
+
+/* Überschneidungen nebeneinander (--spur von --spuren), wie im Stundenplan */
+.tz-termin {
+  left: calc(var(--space-1) + (100% - 2 * var(--space-1)) * var(--spur, 0) / var(--spuren, 1));
+  right: auto;
+  width: calc((100% - 2 * var(--space-1)) / var(--spuren, 1) - 2px);
+}
+
+/* Die Jetzt-Linie zeigt Zeit: Gold wie im Hub (Designregeln §4) */
+.tz-jetzt i {
+  background: var(--zeit);
+}
+
+/* ===== Aufräumen 11.12. (3): Leerzustände ruhig und bündig ===== */
+
+/* Leere Bereiche: links unter dem Bereichskopf, Titel 24 px statt Bühnengröße (Typoskala: nichts über dem H1 mit 32 px) */
+.zustand.z-leer:not(.z-region) {
+  margin: var(--space-10) 0 var(--space-12);
+}
+
+.zustand.z-leer:not(.z-region) :is(h1, h2) {
+  max-width: 32ch;
+  font-size: var(--text-titel);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 1100px) {
+  .zustand.z-leer:not(.z-region) {
+    margin-left: 0;
+  }
+}
+
+/* ===== Aufräumen 11.12. (4): Kopfleiste und 10 Tage bei schmaler Breite ===== */
+
+/* Kopfleiste: das Datum weicht, bevor es in die Eingabe läuft (Befund bei 1024 px: Eingabe über Flagge und Glocke) */
+.kopf-rechts .heute {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 10 Tage: ist der Hub schmaler als 1100 px (Tablet, Handy), werden die Tage eine Liste, nur Tage mit Einträgen */
+@container tisch (max-width: 1100px) {
+  .tisch-tage-achse {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+    background: none;
+  }
+
+  .tisch-tage-achse > li:not(:has(.tisch-tage-ein)) {
+    display: none;
+  }
+
+  .tisch-tage-achse > li {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: var(--space-4);
+    align-items: baseline;
+  }
+
+  .tisch-tage-achse .tisch-tage-ein {
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .tisch-tage-achse .tisch-tage-tag {
+    grid-row: 1 / span 9;
+  }
+}
+
+/* ===== Aufräumen 11.12. (5): Karteikarten ===== */
+
+/* Anlegen rechts im Kopf jedes Fachs */
+.kk-band-kopf .kk-band-neu {
+  flex-direction: row;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding: 0;
+}
+
+/* Keine Einblendung beim Laden (Designregeln §7); das Panel steht sofort */
+.kk-panel {
+  animation: none;
+}
+
+.kk-panel-titel {
+  font-weight: 600;
+}
+
+/* ===== Aufräumen 11.12. (6): Auswahlfelder ohne Browser-Bauteil ===== */
+
+/* Anpassbares select (appearance: base-select): gleiche Semantik und Tastatur wie das native Feld,
+   aber die Liste ist eine schwebende Ebene im Design von UniVerse. Browser ohne Unterstützung zeigen weiter das native Feld. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker-icon {
+    color: var(--text-3);
+    transition: rotate var(--dur-micro) var(--ease-out);
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  ::picker(select) {
+    margin-top: var(--space-1);
+    padding: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--ebene);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  }
+
+  select option {
+    min-height: 32px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-s);
+    font-size: var(--text-standard);
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    background: var(--flaeche-hover);
+    outline: none;
+  }
+
+  select option:checked {
+    font-weight: 500;
+  }
+
+  select option::checkmark {
+    color: var(--text-2);
+  }
+}
+
+/* ===== Aufräumen 11.12. (7): Kleinteile aus dem Rundgang ===== */
+
+/* Native Häkchen und Optionsfelder in den Farben des Designs, nie im Browser-Blau */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--handeln);
+}
+
+/* Schalter eckig, auch der Knopf darin (Vollrund nur Avatar und Ladekreisel) */
+.schalter::after {
+  border-radius: 2px;
+}
+
+/* Kopfleiste als Container: das Datum weicht nach der Breite der Leiste, nicht des Fensters
+   (Einstellungen haben eine zweite Spalte, dort lief die Eingabe bei 1440 px über Glocke und Datum) */
+.kopfleiste {
+  container: kopf / inline-size;
+}
+
+@container kopf (max-width: 1100px) {
+  .kopf-rechts .heute-rest {
+    display: none;
+  }
+}
+
+@container kopf (max-width: 1000px) {
+  .kopf-rechts .heute {
+    display: none;
+  }
+
+  .kopfleiste .eingabe-alles {
+    width: min(var(--achse-breite), 48cqw);
+  }
+}
+
+/* Handy: im Pfad nur der aktuelle Bereich („Termine“ statt „Zentraler Hu / Termi…“); zurück geht über die Notch */
+@media (max-width: 600px) {
+  .kopfleiste .pfad-zurueck,
+  .kopfleiste .pfad-trenn {
+    display: none;
+  }
+}
+
+/* ===== Aufräumen 11.12. (8): Linien nur als Achse =====
+   Rundgang über alle Seiten (linien.py): diese Trennlinien standen zwischen Zeilen, Gruppen und Spalten.
+   Trennung jetzt über Abstand und Fläche (Designregeln §6). */
+.dat-spalte-aktion,
+.dat-spalte-auswahl,
+.dat-spalte-typ,
+.dat-spalte-name,
+.dat-spalte-material,
+.dat-spalte-groesse,
+.lit-spalte-wahl,
+.lit-spalte-autor,
+.lit-spalte-jahr,
+.lit-spalte-titel,
+.lit-spalte-typ,
+.lit-spalte-fach {
+  border-bottom-color: transparent;
+}
+
+.aufgaben-ordner,
+.wb-zahlen,
+.wz-zeile,
+.pdf-ordner-raster,
+.lr-raeume,
+.kliste.dat-sonder,
+.dat-speicher,
+.einst-formular.einst-passwort,
+.chat-layout {
+  border-top-color: transparent;
+}
+
+.aufgaben-ordner + .aufgaben-ordner {
+  margin-top: var(--space-4);
+}
+
+.notiz-reiter,
+.chat-kopf {
+  border-bottom-color: transparent;
+}
+
+.ws-buehne,
+.chat-spalte {
+  border-right-color: transparent;
+}
+
+.tra-start-raster {
+  border-block-color: transparent;
+}
+
+.tra-feld.tra-datei,
+.tra-start-raster > .tra-feld + .tra-feld {
+  border-left-color: transparent;
+}
+
+/* Die Eingabe im Chat liegt auf einer eigenen Fläche statt hinter einer Linie */
+.chat-eingabe {
+  border-top-color: transparent;
+  background: var(--karte);
+}
+
+/* Tabellenzeilen: Hover-Fläche statt Linie zeigt die Zeile */
+@media (hover: hover) and (pointer: fine) {
+  .dat-tabelle tbody tr:hover,
+  .lit-tabelle tbody tr:hover {
+    background: var(--flaeche-hover);
+  }
+}
+
+/* Aufnahme starten: Hauptknopf wie überall (hell), der rote Punkt allein sagt „Aufnahme“ */
+.tra-start {
+  height: 40px;
+  padding: 0 var(--space-5);
+  background: var(--handeln);
+  color: var(--auf-handeln);
+  box-shadow: var(--handeln-kante);
+  font-size: var(--text-standard);
+  font-weight: 500;
+}
+
+.tra-start:hover {
+  background: color-mix(in srgb, var(--handeln) 90%, var(--flaeche));
+}
+
+.tra-start:active {
+  transform: scale(0.97);
+}
+
+.tra-start .tra-punkt {
+  width: 10px;
+  height: 10px;
+  background: var(--color-error);
+}
+
+/* ===== Aufräumen 11.12. (9): Befunde der Qualitätsprüfung ===== */
+
+/* Auswahlfelder (base-select): Text mittig, Pfeil wie überall als Winkel statt „▼“ */
+@supports (appearance: base-select) {
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  select.field,
+  .field select,
+  label select {
+    display: flex;
+  }
+
+  select::picker-icon {
+    content: "";
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
+/* Nachfragen nach dem Termin: eine Frage nach der anderen statt zwei übereinander */
+body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
+  display: none;
+}
+
+/* Eingabe für alles: das Beispiel weicht mit Auslassungspunkten, wenn die Leiste schmal wird (Einstellungen bei 1180 px) */
+.kopfleiste .eingabe-alles-beispiel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Termine: kurze Blöcke zeigen den Titel in einer Zeile mit Auslassungspunkten, nie halb abgeschnitten */
+@media (max-width: 760px) {
+  .tz-termin-titel {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* Lernrunde: „Abfragen mit“ auf der getönten Knopffläche braucht Text 2 für 4,5:1 */
+.kk-abrufart-vor {
+  color: var(--text-2);
+}
+
+/* Links im Fließtext sind unterstrichen (WCAG 1.4.1), nicht nur fett */
+.ki-einwilligung a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+}
+
+/* PDF-Leiste: Gruppen durch Abstand statt Linie (Linien nur als Achse) */
+.pdf-leiste .pdf-gruppe {
+  margin-left: var(--space-2);
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Schmale PDF-Leiste scrollt: rechts läuft sie aus, damit man sieht, dass mehr kommt */
+@container (max-width: 760px) {
+  .pdf-reader .pdf-leiste {
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
+  }
+}
+
+/* Noten, Rechner: Überschriften der Teile brechen um statt abgeschnitten zu werden */
+.rechner-teil h3 {
+  overflow-wrap: anywhere;
+}
+
+/* Fehler eines Bereichs: links an der Inhaltskante wie Leer- und „nicht mehr da“-Zustände, statt eingerückt und schmal umbrochen */
+.zustand.z-fehler:not(.z-region) {
+  margin: var(--space-10) 0 var(--space-12);
+  padding: 0;
+}
+
+.zustand.z-fehler:not(.z-region) :is(h1, h2) {
+  max-width: 32ch;
+  font-size: var(--text-titel);
+  line-height: 1.2;
+}
+
+/* Offline-Satz rechts statt des Datums; wird die Leiste schmal, bleibt nur „Offline“ (ganzer Satz im Tooltip) */
+.kopfleiste .offline-satz {
+  flex: 0 1 auto;
+}
+
+/* Der Satz darf schrumpfen, statt in die Eingabe zu laufen */
+.kopfleiste .kopf-rechts,
+.kopfleiste .status {
+  min-width: 0;
+}
+
+@container kopf (max-width: 1100px) {
+  .kopfleiste .offline-lang {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .kopfleiste .offline-lang {
+    display: none;
+  }
+
+  .kopfleiste .offline-satz {
+    white-space: nowrap;
+  }
+}
+
+/* Klausuren im Hub: am Handy die Frage über die volle Breite, die Knöpfe gemeinsam darunter */
+@container tisch (max-width: 640px) {
+  .tisch-ergebnis > span {
+    flex-basis: 100%;
+  }
+}
+
+/* PDF-Fläche ist per Tab erreichbar; der Fokus zeigt sich als Rahmen innen, damit er nicht abgeschnitten wird */
+.pdf-flaeche:focus-visible {
+  outline-offset: -2px;
 }

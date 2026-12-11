@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/nav-icon";
@@ -280,7 +281,7 @@ export function Einrichtung({
                   {faecher.map((f) => (
                     <li key={f.id}>
                       <button type="button" className="einr-chip" disabled={laeuft} onClick={() => fachWeg(f.id)} aria-label={`${f.name} entfernen`}>
-                        <span className="einr-fq" style={{ background: f.farbe ?? "var(--text-3)" }} aria-hidden="true" />
+                        <span className="einr-fq" style={{ background: fachFarbe(f.farbe) ?? "var(--text-3)" }} aria-hidden="true" />
                         {f.name}
                         <Icon name="schliessen" groesse={14} />
                       </button>
@@ -353,7 +354,6 @@ export function Einrichtung({
           </button>
           <button type="button" className="knopf haupt" onClick={() => gehen(nr + 1)}>
             Weiter
-            <Icon name="pfeil-rechts" groesse={16} />
           </button>
         </footer>
       )}

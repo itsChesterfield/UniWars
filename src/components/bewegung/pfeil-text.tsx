@@ -1,20 +1,10 @@
 import type { ReactNode } from "react";
-import { Icon } from "@/components/nav-icon";
 
 /**
- * Inhalt für Knöpfe und Links, die irgendwohin führen (wie bei Mistral): Beim Zeigen gleitet der Pfeil rechts hinaus,
- * der Text rückt nach, ein zweiter Pfeil kommt von links. Nur mit Maus; bei reduzierter Bewegung bleibt alles still.
+ * Inhalt für Knöpfe und Links, die irgendwohin führen. Früher mit gleitendem Pfeil (wie bei Mistral);
+ * seit dem Aufräumen am 11.12. nur noch der Text: kein „→“ an Knopf- und Linktexten (Designregeln §10).
+ * Die Komponente bleibt, damit die Aufrufer unverändert bleiben.
  */
 export function PfeilText({ children }: { children: ReactNode }) {
-  return (
-    <span className="pfeil-text">
-      <span className="pfeil-vorn" aria-hidden>
-        <Icon name="pfeil-rechts" groesse={16} />
-      </span>
-      <span className="pfeil-wort">{children}</span>
-      <span className="pfeil-hinten" aria-hidden>
-        <Icon name="pfeil-rechts" groesse={16} />
-      </span>
-    </span>
-  );
+  return <span className="pfeil-wort">{children}</span>;
 }

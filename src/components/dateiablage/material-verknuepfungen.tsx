@@ -36,6 +36,8 @@ export function MaterialAmZiel({ ziel }: { ziel: MaterialZiel }) {
       }
     });
   }
+  // Solange sich nichts verknüpfen lässt und nichts verknüpft ist, bleibt der Abschnitt weg (keine Technik-Sätze für Nutzer)
+  if (daten && !daten.verknuepfbar && !daten.unterlagen.length) return null;
   return (
     <section className="detail-abschnitt" aria-label="Unterlagen">
       <div className="detail-abschnitt-kopf">
@@ -43,7 +45,6 @@ export function MaterialAmZiel({ ziel }: { ziel: MaterialZiel }) {
         {daten?.verknuepfbar && <button className="knopf leise klein" type="button" onClick={() => setOffen(true)}>Unterlage hinzufügen</button>}
       </div>
       {fehler && !offen && <p role="alert">{fehler}</p>}
-      {daten && !daten.verknuepfbar && <p className="muted">Weitere Unterlagen können nach dem Datenbankupdate verknüpft werden.</p>}
       <ul className="dat-workflow-liste">{daten?.unterlagen.map((d) => (
         <li key={d.id ?? d.zielId}>
           <Link href={d.href}>{d.titel}{d.seite ? `, Seite ${d.seite}` : ""}</Link>
