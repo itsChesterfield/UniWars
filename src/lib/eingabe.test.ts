@@ -114,3 +114,9 @@ test("Paket 4: „Übungsblatt 4 abgeben Freitag 14 Uhr Mathe“ ist eine Abgabe
   assert.equal(lies("Hausarbeit abgeben nächsten Freitag").datum, "2026-12-11");
   assert.equal(lies("Treffen so gegen Abend").datum, null, "kleines „so“ bleibt Text");
 });
+
+test("Paket 5: Abgabe ohne Fach lässt sich nicht anlegen", () => {
+  assert.equal(fehlt(lies("Protokoll abgeben morgen")), "Fach fehlt. Schreib den Namen des Fachs dazu.");
+  assert.equal(fehlt(lies("Protokoll Statistik abgeben morgen")), null);
+  assert.equal(fehlt(lies("Rückmeldung morgen")), null, "Frist ohne Fach bleibt erlaubt");
+});

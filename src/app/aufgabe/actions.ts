@@ -6,6 +6,7 @@ import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
 import { berlinDatum } from "@/lib/zeit";
 import type { AufgabeQuelle } from "@/lib/aufgabe";
 import { aufgabeEingabePruefen, zeitraumPruefen, type AufgabeEingabe } from "@/lib/aufgabe-eingabe";
+import { abgabeNoteAbgleichen, istHauptabgabe } from "@/lib/abgabe-note";
 
 const QUELLEN: readonly AufgabeQuelle[] = ["todo", "deadline", "pruefung"];
 
@@ -15,7 +16,7 @@ async function angemeldet() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Nicht angemeldet");
-  return supabase;
+  return { supabase, userId: user.id };
 }
 
 /**
@@ -23,9 +24,14 @@ async function angemeldet() {
  * Wer die Zeile ändern darf, entscheidet RLS. Eine leere Note der Prüfung zieht mit.
  */
 export async function aufgabeSpeichern(quelle: AufgabeQuelle, id: string, eingabe: AufgabeEingabe) {
-  const supabase = await angemeldet();
+  const { supabase, userId } = await angemeldet();
   if (!QUELLEN.includes(quelle)) throw new Error("Unbekannte Art");
-  const geprueft = aufgabeEingabePruefen(quelle, eingabe);
+  let abgabe = false;
+  if (quelle === "deadline") {
+    const { data: alt } = await supabase.from("deadline").select("typ, todo_id, pruefung_id, parent_deadline_id").eq("id", id).maybeSingle();
+    abgabe = alt ? istHauptabgabe(alt) : false;
+  }
+  const geprueft = aufgabeEingabePruefen(quelle, eingabe, { abgabe });
   if (!geprueft.ok) throw new Error(geprueft.fehler);
   const e = geprueft.wert;
 
@@ -43,11 +49,14 @@ export async function aufgabeSpeichern(quelle: AufgabeQuelle, id: string, eingab
     const { error } = await supabase.from("todo").update({ ...gemeinsam, faellig_am: e.fertigBis, wiederhol_regel: e.wiederholRegel ?? null }).eq("id", id);
     if (error) throw new Error("Speichern hat nicht geklappt.");
   } else if (quelle === "deadline") {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("deadline")
       .update({ ...gemeinsam, faellig_am: e.fertigBis as string, wiederhol_regel: e.wiederholRegel ?? null })
-      .eq("id", id);
+      .eq("id", id)
+      .select("id, titel, fach_id, faellig_am")
+      .single();
     if (error) throw new Error("Speichern hat nicht geklappt.");
+    if (abgabe) await abgabeNoteAbgleichen(supabase, userId, data, e.gewichtung);
   } else {
     const { data, error } = await supabase
       .from("pruefung")
@@ -61,6 +70,7 @@ export async function aufgabeSpeichern(quelle: AufgabeQuelle, id: string, eingab
       .update({ titel: data.titel, fach_id: data.fach_id, datum: berlinDatum(new Date(data.datum)) })
       .eq("pruefung_id", id)
       .is("wert", null);
+    if (e.gewichtung) await supabase.from("note").update({ gewicht: e.gewichtung }).eq("pruefung_id", id);
   }
 
   revalidatePath("/");
@@ -69,7 +79,7 @@ export async function aufgabeSpeichern(quelle: AufgabeQuelle, id: string, eingab
 
 /** „Neu planen“: setzt nur den Bearbeitungszeitraum neu. */
 export async function zeitraumSetzen(quelle: AufgabeQuelle, id: string, von: string, bis: string) {
-  const supabase = await angemeldet();
+  const { supabase } = await angemeldet();
   if (!QUELLEN.includes(quelle)) throw new Error("Unbekannte Art");
   const geprueft = zeitraumPruefen(von, bis);
   if (!geprueft.ok) throw new Error(geprueft.fehler);

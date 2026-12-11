@@ -243,7 +243,7 @@ export const artName = (e: Erkannt) =>
 
 /** Was noch fehlt, damit sich der Eintrag anlegen lässt (null: alles da) */
 export function fehlt(e: Erkannt): string | null {
-  if (e.art === "PRUEFUNG" && !e.fach) return "Fach fehlt. Schreib den Namen des Fachs dazu.";
+  if ((e.art === "PRUEFUNG" || e.art === "ABGABE") && !e.fach) return "Fach fehlt. Schreib den Namen des Fachs dazu.";
   if (e.art !== "AUFGABE" && !e.start) return "Datum fehlt, zum Beispiel 4.2. oder morgen.";
   return null;
 }

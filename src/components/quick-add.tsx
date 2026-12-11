@@ -20,6 +20,7 @@ import { ART_NAMEN, type ErfassenArt, type ErfassenErkannt } from "@/lib/ki/erfa
 import type { FachOption } from "@/lib/fach-option";
 import type { Tables } from "@/lib/supabase/types";
 import { Icon } from "@/components/nav-icon";
+import { GEWICHTUNG_FEHLER, gewichtungLesen } from "@/lib/gewichtung";
 
 type TodoOption = Pick<Tables<"todo">, "id" | "titel" | "erledigt" | "parent_id">;
 type PruefungOption = Pick<Tables<"pruefung">, "id" | "titel">;
@@ -113,6 +114,7 @@ export function QuickAdd({
   const [typManuellGesetzt, setTypManuellGesetzt] = useState(false);
   const [notenWert, setNotenWert] = useState("");
   const [notenGewicht, setNotenGewicht] = useState("1");
+  const [gewichtung, setGewichtung] = useState("");
   const [titel, setTitel] = useState("");
   const [fachId, setFachId] = useState<string>(faecher[0]?.id ?? "");
   const [datumZeit, setDatumZeit] = useState("");
@@ -357,6 +359,12 @@ export function QuickAdd({
     // Titel ohne Datum/Uhrzeit/Raum, wenn die KI ihn zum aktuellen Text bereinigt hat
     const name = modus !== "FACH" && modus !== "NOTE" && ki?.fuer === titel && ki.erkannt.titel ? ki.erkannt.titel : titel;
 
+    const prozent = modus === "ABGABE" || modus === "PRUEFUNG" ? gewichtungLesen(gewichtung) : null;
+    if (prozent === "fehler") {
+      setError(GEWICHTUNG_FEHLER);
+      return;
+    }
+
     startTransition(async () => {
       try {
         if (modus === "FACH") {
@@ -389,6 +397,7 @@ export function QuickAdd({
           if (!fachId) throw new Error("Bitte ein Fach wählen.");
           if (!datumZeit) throw new Error("Bitte einen Termin angeben.");
           const erstellt = await createPruefung({
+            gewichtung: prozent,
             titel: name,
             fach_id: fachId,
             datum: new Date(datumZeit).toISOString(),
@@ -413,7 +422,9 @@ export function QuickAdd({
           await unteraufgabenAnlegen("todo", erstellt.id, fachId || null);
         } else {
           const [unterTyp, unterId] = unterAuswahl ? unterAuswahl.split(":") : [null, null];
+          if (modus === "ABGABE" && !unterTyp && !fachId) throw new Error("Bitte ein Fach wählen.");
           const erstellt = await createDeadline({
+            gewichtung: modus === "ABGABE" ? prozent : null,
             titel: name,
             fach_id: fachId || null,
             faellig_am: new Date(datumZeit).toISOString(),
@@ -444,6 +455,7 @@ export function QuickAdd({
         });
         setNotenWert("");
         setNotenGewicht("1");
+        setGewichtung("");
         setTitel("");
         setFachId(faecher[0]?.id ?? "");
         setDatumZeit("");
@@ -462,7 +474,8 @@ export function QuickAdd({
   }
 
   const istEntitaetOhneFach = modus === "FACH";
-  const brauchtFach = modus === "NOTE" || modus === "PRUEFUNG";
+  // Abgabe und Prüfung: Fach Pflicht (Paket 5); eine Abgabe als Unteraufgabe darf ohne
+  const brauchtFach = modus === "NOTE" || modus === "PRUEFUNG" || (modus === "ABGABE" && !unterAuswahl);
   const zeigeDatumZeit = modus !== "FACH" && modus !== "NOTE";
   const istUnterstuetzterDeadlineTyp =
     modus === "ABGABE" || modus === "FRIST" || modus === "TERMIN" || modus === "GRUPPENARBEIT" || modus === "SONSTIGE";
@@ -669,14 +682,35 @@ export function QuickAdd({
                       setFachId(e.target.value);
                       setFachManuell(true);
                     }}
+                    required={brauchtFach}
                   >
-                    {!brauchtFach && <option value="">Kein Fach</option>}
+                    {brauchtFach ? (
+                      <option value="" disabled>
+                        Fach wählen
+                      </option>
+                    ) : (
+                      <option value="">Kein Fach</option>
+                    )}
                     {faecher.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name}
                       </option>
                     ))}
                   </select>
+                </label>
+              )}
+
+              {(modus === "ABGABE" || modus === "PRUEFUNG") && !unterAuswahl && (
+                <label>
+                  <span>Gewichtung in %</span>
+                  <input
+                    className="field"
+                    title={modus === "ABGABE" ? "Mit Gewichtung steht die Abgabe unter Noten als ausstehend. Leer heißt: zählt nicht zur Note." : "Anteil der Prüfung an der Note des Fachs."}
+                    inputMode="decimal"
+                    value={gewichtung}
+                    onChange={(e) => setGewichtung(e.target.value)}
+                    placeholder="optional, z. B. 40"
+                  />
                 </label>
               )}
 

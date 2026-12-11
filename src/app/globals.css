@@ -144,6 +144,9 @@
   --fach-moos: oklch(0.52 calc(0.095 * var(--p3)) 125);
   --fach-magenta: oklch(0.5 calc(0.124 * var(--p3)) 340);
   --fach-stein: oklch(0.52 calc(0.019 * var(--p3)) 251);
+  /* Signalfarben (Paket 5): Abgabe Cyanblau, Prüfung Violett; Text auf 12 % Tönung mindestens 4,99:1 */
+  --signal-abgabe: oklch(0.48 calc(0.12 * var(--p3)) 215);
+  --signal-pruefung: oklch(0.48 calc(0.14 * var(--p3)) 300);
   --fokus: #1a1b1e;
   --ok: #1d8a57;
   --color-error: #c62a2f;
@@ -192,6 +195,8 @@
   --fach-moos: oklch(0.8 calc(0.1 * var(--p3)) 125);
   --fach-magenta: oklch(0.7 calc(0.13 * var(--p3)) 340);
   --fach-stein: oklch(0.78 calc(0.02 * var(--p3)) 250);
+  --signal-abgabe: oklch(0.8 calc(0.11 * var(--p3)) 215);
+  --signal-pruefung: oklch(0.78 calc(0.12 * var(--p3)) 300);
   --fokus: #eeedea;
   --ok: #5fd39a;
   --color-error: #e5484d;
@@ -241,6 +246,8 @@
     --fach-moos: oklch(0.8 calc(0.1 * var(--p3)) 125);
     --fach-magenta: oklch(0.7 calc(0.13 * var(--p3)) 340);
     --fach-stein: oklch(0.78 calc(0.02 * var(--p3)) 250);
+    --signal-abgabe: oklch(0.8 calc(0.11 * var(--p3)) 215);
+    --signal-pruefung: oklch(0.78 calc(0.12 * var(--p3)) 300);
     --fokus: #eeedea;
     --ok: #5fd39a;
     --color-error: #e5484d;
@@ -24105,6 +24112,18 @@ html[data-bewegung="reduziert"] .archiv-frage {
   color: var(--text-2);
 }
 
+/* Marke in der Signalfarbe (Paket 5); das Fach bleibt das Quadrat */
+.aufgabe-art.abgabe,
+.aufgabe-art.pruefung {
+  --signal: var(--signal-abgabe);
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+  color: var(--signal);
+}
+
+.aufgabe-art.pruefung {
+  --signal: var(--signal-pruefung);
+}
+
 .aufgabe-ohne-haken {
   flex: none;
   width: 18px;
@@ -24187,4 +24206,176 @@ html[data-bewegung="reduziert"] .archiv-frage {
 
 html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
   transition: none;
+}
+
+/* Countdown zur nächsten Abgabe oder Prüfung im Hub (FEA-148 Paket 5) */
+.tisch-countdown {
+  margin-top: var(--space-9);
+}
+
+.tisch-countdown-zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius-flaeche);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dauer-hover) var(--kurve-aus),
+    transform var(--dauer-druck) var(--kurve-aus);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tisch-countdown-zeile:hover {
+    border-color: var(--rand-hover);
+  }
+}
+
+.tisch-countdown-zeile:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.tisch-countdown-zeile:active {
+  transform: var(--druck);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tisch-countdown-zeile {
+    transition: none;
+  }
+
+  .tisch-countdown-zeile:active {
+    transform: none;
+  }
+}
+
+.tisch-countdown-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tisch-countdown-titel {
+  font-size: var(--text-standard);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tisch-countdown-zahl {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--text-titel);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--zeit-text);
+}
+
+.tisch-countdown-zahl small {
+  margin-top: var(--space-1);
+  font-size: var(--text-klein);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* Fach-Übersicht (FEA-148 Paket 5, Konzept 7.5): Abgaben und Prüfungen eines Fachs als Tabelle */
+.fach-uebersicht {
+  min-width: 0;
+  margin-bottom: var(--space-8);
+}
+
+.fach-uebersicht-rahmen {
+  overflow-x: auto;
+}
+
+.fach-uebersicht table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-meta);
+}
+
+.fach-uebersicht thead th {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-klein);
+  font-weight: 500;
+  color: var(--text-3);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.fach-uebersicht td,
+.fach-uebersicht tbody th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--linie);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.fach-uebersicht tbody th {
+  width: 100%;
+  white-space: normal;
+}
+
+.fach-uebersicht .zahl {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.fach-uebersicht tr.erledigt td,
+.fach-uebersicht tr.erledigt th {
+  color: var(--text-3);
+}
+
+.fach-uebersicht-titel {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fach-uebersicht-titel:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.fach-uebersicht-titel:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* Schmal: der Termin steckt in „Noch“, so passen Gewichtung und Note ohne Scrollen */
+@media (max-width: 560px) {
+  .fach-uebersicht .termin {
+    display: none;
+  }
+
+  .fach-uebersicht td,
+  .fach-uebersicht tbody th,
+  .fach-uebersicht thead th {
+    padding-inline: var(--space-2);
+  }
+}
+
+.fach-uebersicht-summe {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-meta);
+  color: var(--text-2);
 }

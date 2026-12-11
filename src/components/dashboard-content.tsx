@@ -15,6 +15,7 @@ import { TermineZeitband } from "@/components/termine-zeitband";
 import { StundenplanManager } from "@/components/stundenplan-manager";
 import { AufgabenWoche, HeuteGeschafft } from "@/components/aufgaben-ablage";
 import { AufgabenAnsichten } from "@/components/aufgaben/aufgaben-ansichten";
+import { FachUebersicht } from "@/components/aufgaben/fach-uebersicht";
 import {
   NotenKopf,
   NotenRechner,
@@ -226,8 +227,16 @@ export function DashboardContent({
   );
 
   // Design B3: keine Karte, drei Abschnitte mit Trennlinien. Neu anlegen über „Schnell erfassen“ im Seitenkopf.
+  const fachUebersichtBlock = () => {
+    const f = fachId ? faecher.find((x) => x.id === fachId) : undefined;
+    return f ? (
+      <FachUebersicht fachId={f.id} fachName={f.name} deadlines={deadlines} todos={todos} pruefungen={pruefungen} noten={notes} serverJetzt={serverJetzt} />
+    ) : null;
+  };
+
   const aufgabenKarte = (klasse: string) => (
         <div className={`aufgaben-seite ${klasse}`}>
+          {fachUebersichtBlock()}
           <AufgabenWoche
             jetzt={new Date(serverJetzt)}
             fristen={[
@@ -274,6 +283,7 @@ export function DashboardContent({
       </div>
     ) : (
       <div className={`noten-seite ${klasse}`}>
+        {fachUebersichtBlock()}
         {gefilterteNotes.length > 0 && (
           <NotenKopf
             gesamt={gefiltertGesamt}

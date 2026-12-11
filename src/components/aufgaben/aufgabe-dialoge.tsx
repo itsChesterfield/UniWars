@@ -6,6 +6,7 @@ import { ART_NAMEN, type Aufgabe, type Wichtigkeit } from "@/lib/aufgabe";
 import type { FachOption } from "@/lib/fach-option";
 import { berlinDatum } from "@/lib/zeit";
 import { istAlteRegel, regelText, WIEDERHOLUNG_OPTIONEN } from "@/lib/wiederholung";
+import { GEWICHTUNG_FEHLER, gewichtungLesen } from "@/lib/gewichtung";
 
 /** ISO-Zeitpunkt als Wert für ein Feld vom Typ datetime-local (Ortszeit des Browsers). */
 function alsLokal(iso: string | null): string {
@@ -54,12 +55,14 @@ export function AufgabeBearbeiten({
   const [stunden, setStunden] = useState(aufgabe.zeitschaetzungMin ? String(Math.round((aufgabe.zeitschaetzungMin / 60) * 100) / 100).replace(".", ",") : "");
   const [wichtigkeit, setWichtigkeit] = useState<Wichtigkeit>(aufgabe.wichtigkeit);
   const [regel, setRegel] = useState(aufgabe.wiederholRegel ?? "");
+  const [gewichtung, setGewichtung] = useState(aufgabe.gewichtung !== null ? String(aufgabe.gewichtung).replace(".", ",") : "");
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const { ref, onCancel } = useModal(onSchliessen, laeuft);
   const terminPflicht = aufgabe.quelle !== "todo";
-  const fachPflicht = aufgabe.quelle === "pruefung";
   const istPruefung = aufgabe.art === "PRUEFUNG";
+  const istAbgabe = aufgabe.quelle === "deadline" && aufgabe.art === "ABGABE" && !aufgabe.istUnteraufgabe;
+  const fachPflicht = istPruefung || istAbgabe;
 
   async function absenden(e: React.FormEvent) {
     e.preventDefault();
@@ -67,6 +70,11 @@ export function AufgabeBearbeiten({
     const zahl = stunden.trim() ? Number(stunden.replace(",", ".")) : null;
     if (zahl !== null && (!Number.isFinite(zahl) || zahl <= 0)) {
       setFehler("Bitte gib die Zeitschätzung in Stunden an, z. B. 1,5.");
+      return;
+    }
+    const prozent = istPruefung || istAbgabe ? gewichtungLesen(gewichtung) : undefined;
+    if (prozent === "fehler") {
+      setFehler(GEWICHTUNG_FEHLER);
       return;
     }
     setLaeuft(true);
@@ -81,6 +89,7 @@ export function AufgabeBearbeiten({
         zeitschaetzungMin: zahl === null ? null : Math.max(1, Math.round(zahl * 60)),
         wichtigkeit,
         wiederholRegel: istPruefung ? null : regel || null,
+        gewichtung: prozent,
       });
       onGespeichert();
     } catch (err) {
@@ -144,6 +153,16 @@ export function AufgabeBearbeiten({
               </select>
             </div>
           </div>
+
+          {(istPruefung || istAbgabe) && (
+            <>
+              <label htmlFor="aufgabe-gewichtung">Gewichtung für die Note in % (optional)</label>
+              <input id="aufgabe-gewichtung" inputMode="decimal" value={gewichtung} onChange={(e) => setGewichtung(e.target.value)} placeholder="z. B. 40" aria-describedby="aufgabe-gewichtung-hinweis" />
+              <p id="aufgabe-gewichtung-hinweis" className="aufgabe-dialog-hinweis">
+                {istAbgabe ? "Mit Gewichtung steht die Abgabe unter Noten als ausstehend. Leer oder 0 heißt: zählt nicht zur Note." : "Die Note der Prüfung steht unter Noten als ausstehend, bis sie eingetragen ist."}
+              </p>
+            </>
+          )}
 
           {!istPruefung && (
             <>

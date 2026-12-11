@@ -342,7 +342,7 @@ function AufgabeZeile({
             <button type="button" className="entry-title entry-title-link" onClick={() => oeffne(a.quelle, a.id)}>
               {a.titel}
             </button>
-            {a.art !== "AUFGABE" && <span className="aufgabe-art">{ART_NAMEN[a.art]}</span>}
+            {a.art !== "AUFGABE" && <span className={`aufgabe-art ${a.art === "PRUEFUNG" ? "pruefung" : a.istUnteraufgabe ? "" : "abgabe"}`}>{ART_NAMEN[a.art]}</span>}
           </span>
           {meta.length > 0 && <span className="entry-meta">{meta.join(", ")}</span>}
           {fortschritt !== null && (

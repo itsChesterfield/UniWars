@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { kalenderAbgleichAnstossen } from "@/lib/kalender/anstossen";
 import type { Enums, TablesInsert } from "@/lib/supabase/types";
 import { naechsteTermine, regelLesen } from "@/lib/wiederholung";
+import { abgabeNoteAbgleichen, gewichtungPruefen, istHauptabgabe } from "@/lib/abgabe-note";
 
 export type DeadlineInput = {
   titel: string;
@@ -20,6 +21,8 @@ export type DeadlineInput = {
   parentDeadlineId?: string | null;
   zugewiesenAn?: string | null;
   dauerMinuten?: number | null;
+  /** Abgabe: Gewichtung der Note in Prozent; 0 oder leer heißt „zählt nicht zur Note“ (Paket 5). */
+  gewichtung?: number | null;
 };
 
 function woechentlicheTermine(start: string, bisDatum: string): string[] {
@@ -47,6 +50,10 @@ export async function createDeadline(input: DeadlineInput) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Nicht angemeldet");
 
+  const hauptabgabe = istHauptabgabe({ typ: input.typ, todo_id: input.todoId, pruefung_id: input.pruefungId, parent_deadline_id: input.parentDeadlineId });
+  if (hauptabgabe && !input.fach_id) throw new Error("Eine Abgabe braucht ein Fach.");
+  gewichtungPruefen(input.gewichtung);
+
   const termine = input.wiederholenBisDatum
     ? woechentlicheTermine(input.faellig_am, input.wiederholenBisDatum)
     : [input.faellig_am];
@@ -72,6 +79,9 @@ export async function createDeadline(input: DeadlineInput) {
 
   const { data, error } = await supabase.from("deadline").insert(payload).select();
   if (error) throw new Error(error.message);
+  if (hauptabgabe && input.gewichtung) {
+    for (const d of data) await abgabeNoteAbgleichen(supabase, user.id, d, input.gewichtung);
+  }
 
   revalidatePath("/");
   await kalenderAbgleichAnstossen(supabase);
@@ -80,6 +90,11 @@ export async function createDeadline(input: DeadlineInput) {
 
 export async function updateDeadline(id: string, input: DeadlineInput) {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  gewichtungPruefen(input.gewichtung);
   const { data, error } = await supabase
     .from("deadline")
     .update({
@@ -94,6 +109,7 @@ export async function updateDeadline(id: string, input: DeadlineInput) {
     .single();
 
   if (error) throw new Error(error.message);
+  if (istHauptabgabe(data)) await abgabeNoteAbgleichen(supabase, user.id, data, input.gewichtung);
   revalidatePath("/");
   await kalenderAbgleichAnstossen(supabase);
   return data;
@@ -111,7 +127,7 @@ export async function toggleDeadlineErledigt(id: string, erledigt: boolean) {
   const regel = erledigt ? regelLesen(data.wiederhol_regel) : null;
   if (regel) {
     const t = naechsteTermine(data, regel);
-    const { error: fehlerNeu } = await supabase
+    const { data: neu, error: fehlerNeu } = await supabase
       .from("deadline")
       .insert({
         user_id: user.id,
@@ -128,8 +144,17 @@ export async function toggleDeadlineErledigt(id: string, erledigt: boolean) {
         wiederhol_regel: data.wiederhol_regel,
         ...t,
         faellig_am: t.faellig_am ?? data.faellig_am,
-      });
-    if (!fehlerNeu) await supabase.from("deadline").update({ wiederhol_regel: null }).eq("id", id);
+      })
+      .select()
+      .single();
+    if (!fehlerNeu) {
+      await supabase.from("deadline").update({ wiederhol_regel: null }).eq("id", id);
+      // Die nächste Abgabe bekommt wieder eine leere Note mit derselben Gewichtung (Paket 5)
+      if (istHauptabgabe(neu)) {
+        const { data: note } = await supabase.from("note").select("gewicht").eq("deadline_id", id).maybeSingle();
+        if (note) await abgabeNoteAbgleichen(supabase, user.id, neu, note.gewicht);
+      }
+    }
   }
   revalidatePath("/");
   await kalenderAbgleichAnstossen(supabase);
@@ -137,6 +162,12 @@ export async function toggleDeadlineErledigt(id: string, erledigt: boolean) {
 
 export async function deleteDeadline(id: string) {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  // Leere Note gehört nur zur Abgabe, mit löschen; eine eingetragene bleibt (die Verknüpfung fällt weg)
+  await supabase.from("note").delete().eq("deadline_id", id).is("wert", null);
   const { error } = await supabase.from("deadline").delete().eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/");

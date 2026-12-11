@@ -17,6 +17,8 @@ export type AufgabeEingabe = {
   wichtigkeit: Wichtigkeit;
   /** "jede:1:woche" usw., leer = keine Wiederholung; das alte Format bleibt erhalten, wenn es unverändert zurückkommt */
   wiederholRegel?: string | null;
+  /** Abgabe und Prüfung: Gewichtung der Note in Prozent; undefined lässt sie, wie sie ist (Paket 5) */
+  gewichtung?: number | null;
 };
 
 export type Geprueft = { ok: true; wert: AufgabeEingabe } | { ok: false; fehler: string };
@@ -38,8 +40,8 @@ function tag(wert: string | null): string | null | undefined {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== wert ? undefined : wert;
 }
 
-/** Deadline und Prüfung brauchen einen Termin, die Prüfung auch ein Fach. */
-export function aufgabeEingabePruefen(quelle: AufgabeQuelle, roh: AufgabeEingabe): Geprueft {
+/** Deadline und Prüfung brauchen einen Termin, Prüfung und Abgabe (Hauptaufgabe vom Typ Abgabe) auch ein Fach. */
+export function aufgabeEingabePruefen(quelle: AufgabeQuelle, roh: AufgabeEingabe, art: { abgabe?: boolean } = {}): Geprueft {
   const titel = (roh.titel ?? "").trim();
   if (!titel) return { ok: false, fehler: "Bitte gib einen Titel ein." };
   if (titel.length > 200) return { ok: false, fehler: "Der Titel darf höchstens 200 Zeichen haben." };
@@ -47,6 +49,13 @@ export function aufgabeEingabePruefen(quelle: AufgabeQuelle, roh: AufgabeEingabe
   const fachId = roh.fachId || null;
   if (fachId !== null && !UUID.test(fachId)) return { ok: false, fehler: "Dieses Fach gibt es nicht." };
   if (quelle === "pruefung" && !fachId) return { ok: false, fehler: "Eine Prüfung braucht ein Fach." };
+  if (art.abgabe && !fachId) return { ok: false, fehler: "Eine Abgabe braucht ein Fach." };
+
+  const gewichtung = roh.gewichtung;
+  if (gewichtung !== undefined && gewichtung !== null) {
+    if (quelle === "pruefung" ? false : !art.abgabe) return { ok: false, fehler: "Eine Gewichtung haben nur Abgaben und Prüfungen." };
+    if (!Number.isFinite(gewichtung) || gewichtung < 0 || gewichtung > 100) return { ok: false, fehler: "Bitte gib die Gewichtung in Prozent an, zwischen 0 und 100." };
+  }
 
   const fertigBis = zeitpunkt(roh.fertigBis);
   const selbstBis = zeitpunkt(roh.selbstBis);
@@ -74,7 +83,7 @@ export function aufgabeEingabePruefen(quelle: AufgabeQuelle, roh: AufgabeEingabe
 
   return {
     ok: true,
-    wert: { titel, fachId, fertigBis, selbstBis, bearbeitungVon, bearbeitungBis, zeitschaetzungMin: minuten, wichtigkeit: roh.wichtigkeit, wiederholRegel: regelRoh },
+    wert: { titel, fachId, fertigBis, selbstBis, bearbeitungVon, bearbeitungBis, zeitschaetzungMin: minuten, wichtigkeit: roh.wichtigkeit, wiederholRegel: regelRoh, gewichtung },
   };
 }
 

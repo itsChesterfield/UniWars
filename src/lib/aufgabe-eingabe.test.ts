@@ -48,3 +48,16 @@ test("Wiederholung: neue Regel, altes Format bleibt, Prüfung nie, ohne Datum ni
   assert.equal(aufgabeEingabePruefen("pruefung", { ...gut, wiederholRegel: "jede:1:woche" }).ok, false);
   assert.equal(aufgabeEingabePruefen("todo", { ...gut, fertigBis: null, bearbeitungVon: null, bearbeitungBis: null, wiederholRegel: "jede:1:tag" }).ok, false);
 });
+
+test("Paket 5: Abgabe braucht ein Fach, Gewichtung nur bei Abgabe und Prüfung, 0 bis 100", () => {
+  const basis = { titel: "Hausarbeit", fachId: null, fertigBis: "2027-01-20T22:59:00Z", selbstBis: null, bearbeitungVon: null, bearbeitungBis: null, zeitschaetzungMin: null, wichtigkeit: "MITTEL" as const };
+  const fach = "00000000-0000-4000-8000-0000000000f1";
+  assert.deepEqual(aufgabeEingabePruefen("deadline", basis, { abgabe: true }), { ok: false, fehler: "Eine Abgabe braucht ein Fach." });
+  assert.equal(aufgabeEingabePruefen("deadline", basis).ok, true, "Frist ohne Fach bleibt erlaubt");
+  const mit = aufgabeEingabePruefen("deadline", { ...basis, fachId: fach, gewichtung: 40 }, { abgabe: true });
+  assert.equal(mit.ok && mit.wert.gewichtung, 40);
+  assert.equal(aufgabeEingabePruefen("deadline", { ...basis, fachId: fach, gewichtung: 101 }, { abgabe: true }).ok, false);
+  assert.equal(aufgabeEingabePruefen("deadline", { ...basis, gewichtung: 10 }).ok, false, "Frist ohne Gewichtung");
+  assert.equal(aufgabeEingabePruefen("todo", { ...basis, gewichtung: 10 }).ok, false);
+  assert.equal(aufgabeEingabePruefen("pruefung", { ...basis, fachId: fach, gewichtung: 60 }).ok, true);
+});
