@@ -3,7 +3,6 @@
 import { useLayoutEffect, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { usePersoenlich } from "@/lib/personalisierung-store";
-import { useBrowserWert } from "@/lib/browser-wert";
 import { designAttribut, type Darstellung, type Theme } from "@/lib/personalisierung";
 import { bereichZuPfad } from "@/lib/hintergrund";
 import { BEREICHE } from "@/lib/dashboard-bereiche";
@@ -46,7 +45,6 @@ export function DesignRahmen({
 }) {
   const t = usePersoenlich("theme", theme);
   const d = usePersoenlich("darstellung", darstellung);
-  const grundton = useBrowserWert("universe-grundton", "warm");
   const pfad = usePathname();
 
   // Eigene Bilder: Symbolleiste und Studio immer, der Bereich je nach Seite
@@ -70,8 +68,6 @@ export function DesignRahmen({
   }
   const werte = {
     "data-theme": designAttribut(t),
-    // Nur zum Vergleich in der Vorschau (layout.tsx, ?grundton=neutral)
-    "data-scheme": grundton === "neutral" && process.env.NEXT_PUBLIC_VERCEL_ENV !== "production" ? "neutral" : undefined,
     "data-schrift": d.schrift === "gross" ? "gross" : undefined,
     "data-dichte": d.dichte === "kompakt" ? "kompakt" : undefined,
     "data-bewegung": d.bewegung === "reduziert" ? "reduziert" : undefined,

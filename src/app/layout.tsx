@@ -18,12 +18,6 @@ const tickend = Atkinson_Hyperlegible_Mono({
   preload: false,
 });
 
-// Nur zum Vergleich in der Vorschau: ?grundton=neutral schaltet den neutralen Grundton ein (DESIGN.md Abschnitt 2)
-const grundtonSkript =
-  process.env.NEXT_PUBLIC_VERCEL_ENV === "production"
-    ? ""
-    : `try { var g = new URLSearchParams(location.search).get("grundton"); if (g) localStorage.setItem("universe-grundton", g); if (localStorage.getItem("universe-grundton") === "neutral") document.documentElement.setAttribute("data-scheme", "neutral"); } catch (e) {}`;
-
 export const metadata: Metadata = {
   title: "UniVerse",
   description: "UniVerse: dein Studium an einem Ort. Aufgaben, Unterlagen und Lernen, ruhig geordnet.",
@@ -35,7 +29,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#efefec" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0907" },
+    { media: "(prefers-color-scheme: dark)", color: "#08090a" },
   ],
 };
 
@@ -50,8 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Vor dem ersten Zeichnen: zweiter Hub der geteilten Ansicht ohne Sidebar, eingeklappte Sidebar. */}
         <Script id="geteilte-ansicht" strategy="beforeInteractive">
           {`if (window.name === ${JSON.stringify(FRAME_NAME)}) document.documentElement.setAttribute("data-eingebettet", "");
-try { if (localStorage.getItem("uniwars-sidebar-eingeklappt") === "1") document.documentElement.setAttribute("data-sidebar-eingeklappt", ""); } catch (e) {}
-${grundtonSkript}`}
+try { if (localStorage.getItem("uniwars-sidebar-eingeklappt") === "1") document.documentElement.setAttribute("data-sidebar-eingeklappt", ""); } catch (e) {}`}
         </Script>
         {children}
         <AnalyticsBanner />
