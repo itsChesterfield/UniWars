@@ -82,6 +82,7 @@ test("Ordner: jede Aufgabe genau einmal, Abgaben und Prüfungen nie in der Inbox
       todo({ id: "t1", faellig_am: "2026-12-19T12:00:00Z" }),
       todo({ id: "t2", fach_id: null }),
       todo({ id: "t5" }),
+      todo({ id: "t6", fach_id: "f2", faellig_am: "2026-12-18T12:00:00Z" }),
       todo({ id: "t3", erledigt: true, erledigt_am: "2026-12-15T10:00:00Z" }),
       todo({ id: "t4", bearbeitung_von: "2026-12-01", bearbeitung_bis: "2026-12-05" }),
     ],
@@ -93,7 +94,8 @@ test("Ordner: jede Aufgabe genau einmal, Abgaben und Prüfungen nie in der Inbox
   const ids = (k: keyof typeof o) => o[k].flatMap((g) => g.aufgaben.map((a) => a.id)).sort();
   assert.deepEqual(ids("abgaben"), ["d1"]);
   assert.deepEqual(ids("pruefungen"), ["p1"]);
-  assert.deepEqual(ids("aufgaben"), ["t1"]);
+  assert.deepEqual(ids("aufgaben"), ["t1", "t6"]);
+  assert.deepEqual(o.aufgaben.map((g) => g.fachId), ["f1", "f2"], "Aufgaben liegen in Fach-Ordnern, Reihenfolge der Fächer");
   assert.deepEqual(ids("inbox"), ["d2", "t2", "t5"], "ohne Fach oder ohne Endpunkt");
   assert.deepEqual(ids("ueberfaellig"), ["t4"]);
   assert.deepEqual(ids("erledigt"), ["t3"]);

@@ -78,6 +78,8 @@ export function AufgabenAnsichten({
     ...(startAnsicht === "inbox" || startAnsicht === "ueberfaellig" || startAnsicht === "erledigt" ? { [startAnsicht]: true } : {}),
   }));
   const [lokal, setLokal] = useState<Record<string, boolean>>({});
+  /** Zugeklappte Fach-Ordner, Schlüssel „ordner:fachId“ (am Anfang sind alle offen) */
+  const [fachZu, setFachZu] = useState<Record<string, boolean>>({});
   const [bearbeiten, setBearbeiten] = useState<Aufgabe | null>(null);
   const [neuPlanen, setNeuPlanen] = useState<Aufgabe | null>(null);
   const [teilenId, setTeilenId] = useState<string | null>(null);
@@ -212,7 +214,7 @@ export function AufgabenAnsichten({
         ORDNER.map(({ art, name }) => {
           const zahl = ordnerZahl(art);
           const istOffenOrdner = offen[art];
-          const gruppiert = art === "erledigt";
+          const nachFach = art === "aufgaben" || art === "erledigt";
           return (
             <section key={art} id={`aufgaben-ordner-${art}`} className={`aufgaben-ordner ordner-${art}${zahl === 0 ? " leer" : ""}`}>
               <h3 className="aufgaben-ordner-titel">
@@ -235,15 +237,34 @@ export function AufgabenAnsichten({
                       const liste = g.aufgaben.filter(sichtbar);
                       if (liste.length === 0) return null;
                       const fach = fachVon(g.fachId);
+                      if (!nachFach) {
+                        return (
+                          <div key={g.fachId ?? "ohne"} className="aufgaben-gruppe">
+                            <ul className="entry-list">{liste.map(zeile)}</ul>
+                          </div>
+                        );
+                      }
+                      // Fach-Ordner im Ordner (Rückmeldung 11.12.): aufklappbar, mit Fachfarbe und Anzahl
+                      const schluessel = `${art}:${g.fachId ?? "ohne"}`;
+                      const fachOffen = !fachZu[schluessel];
                       return (
-                        <div key={g.fachId ?? "ohne"} className="aufgaben-gruppe">
-                          {gruppiert && (
-                            <h4 className="aufgaben-gruppe-titel">
+                        <div key={g.fachId ?? "ohne"} className="aufgaben-gruppe aufgaben-fach-ordner">
+                          <h4 className="aufgaben-gruppe-titel">
+                            <button
+                              type="button"
+                              className="aufgaben-ordner-kopf aufgaben-fach-kopf"
+                              aria-expanded={fachOffen}
+                              onClick={() => setFachZu((alt) => ({ ...alt, [schluessel]: fachOffen }))}
+                            >
+                              <span className="aufgaben-ordner-pfeil" aria-hidden="true">
+                                <Icon name="runter" />
+                              </span>
                               {fach && <span className="fach-quadrat" style={{ "--c": fachFarbe(fach.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden="true" />}
-                              {fach?.name ?? "Ohne Fach"}
-                            </h4>
-                          )}
-                          <ul className="entry-list">{liste.map(zeile)}</ul>
+                              <span>{fach?.name ?? "Ohne Fach"}</span>
+                              <span className="zahl aufgaben-ordner-zahl">{liste.length}</span>
+                            </button>
+                          </h4>
+                          {fachOffen && <ul className="entry-list">{liste.map(zeile)}</ul>}
                         </div>
                       );
                     })}

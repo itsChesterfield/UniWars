@@ -154,7 +154,7 @@ export const ORDNER: { art: OrdnerArt; name: string }[] = [
 
 /**
  * Ordner statt Umschalter (Rückmeldung Max, 11.12.): jede Aufgabe liegt in genau einem Ordner.
- * Abgaben und Prüfungen haben eigene Ordner (nie in der Inbox); offene Aufgaben ohne Fach oder ohne Endpunkt liegen in der Inbox;
+ * Abgaben und Prüfungen haben eigene Ordner (nie in der Inbox); offene Aufgaben ohne Fach oder ohne Endpunkt liegen in der Inbox, die übrigen in Fach-Ordnern;
  * Überfälliges und Erledigtes (diese Woche, nach Fach) in eigenen Ordnern. Innerhalb nach Dringlichkeit.
  */
 export function ordnerInhalt(aufgaben: readonly Aufgabe[], jetzt: Date, fachReihenfolge: readonly string[]): Record<OrdnerArt, Gruppe[]> {
@@ -164,7 +164,7 @@ export function ordnerInhalt(aufgaben: readonly Aufgabe[], jetzt: Date, fachReih
   return {
     abgaben: sortiert(offen.filter((a) => a.art === "ABGABE")),
     pruefungen: sortiert(offen.filter((a) => a.art === "PRUEFUNG")),
-    aufgaben: sortiert(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a))),
+    aufgaben: nachFachGruppieren(nachDringlichkeit(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a)), jetzt, aufgaben), fachReihenfolge),
     inbox: sortiert(offen.filter((a) => a.art === "AUFGABE" && istInInbox(a))),
     ueberfaellig,
     erledigt: ansichtInhalt("erledigt", aufgaben, jetzt, fachReihenfolge),

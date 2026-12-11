@@ -24679,3 +24679,18 @@ html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
   color: var(--akzent-text);
   font-weight: 600;
 }
+
+/* Fach-Ordner in „Aufgaben“ und „Erledigt“ (Rückmeldung 11.12.): eine Stufe eingerückt, Kopf wie die Ordner */
+.aufgaben-fach-ordner {
+  margin-left: var(--space-6);
+}
+.aufgaben-fach-ordner > .aufgaben-gruppe-titel {
+  margin: 0;
+}
+.aufgaben-fach-kopf {
+  min-height: var(--space-8);
+  font-weight: 600;
+}
+.aufgaben-fach-ordner + .aufgaben-fach-ordner {
+  margin-top: 0;
+}
