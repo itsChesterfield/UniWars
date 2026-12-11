@@ -145,8 +145,8 @@
   --fach-magenta: oklch(0.5 calc(0.124 * var(--p3)) 340);
   --fach-stein: oklch(0.52 calc(0.019 * var(--p3)) 251);
   /* Signalfarben (Paket 5): Abgabe Cyanblau, Prüfung Violett; Text auf 12 % Tönung mindestens 4,99:1 */
-  --signal-abgabe: oklch(0.48 calc(0.12 * var(--p3)) 215);
-  --signal-pruefung: oklch(0.48 calc(0.14 * var(--p3)) 300);
+  --signal-abgabe: var(--text-2);
+  --signal-pruefung: var(--text);
   --fokus: #1a1b1e;
   --ok: #1d8a57;
   --color-error: #c62a2f;
@@ -161,24 +161,24 @@
   color-scheme: light;
 }
 
-/* Sternenhimmel (dunkel), warmer Grundton: OKLCH Chroma 0,004, Farbton 70.
+/* Sternenhimmel (dunkel), neutraler Grundton (Didi 6.12.).
    Je höher die Ebene, desto heller; keine Schatten auf Flächen. */
 [data-theme="nacht"] {
   --dunkel: 1;
-  --rahmen: #0a0907;
-  --flaeche: #11100e;
-  --karte: #161513;
-  --flaeche-hover: #1a1917;
-  --ebene: #1d1c1a;
-  --text: #eeedea;
-  --text-2: #a6a49f;
-  --text-3: #84827d;
+  --rahmen: #08090a;
+  --flaeche: #0f1012;
+  --karte: #141518;
+  --flaeche-hover: #18191d;
+  --ebene: #1b1c20;
+  --text: #ededef;
+  --text-2: #a1a4ab;
+  --text-3: #7d828a;
   --rand: rgb(255 255 255 / 0.06);
   --rand-hover: rgb(255 255 255 / 0.1);
   --rand-aktiv: rgb(255 255 255 / 0.16);
   --rand-eingabe: rgb(255 255 255 / 0.34);
-  --handeln: #eeedea;
-  --auf-handeln: #11100e;
+  --handeln: #ededef;
+  --auf-handeln: #0f1012;
   --handeln-kante: inset 0 -1px 0 rgb(0 0 0 / 0.28);
   --neben: rgb(255 255 255 / 0.06);
   --neben-hover: rgb(255 255 255 / 0.1);
@@ -195,16 +195,16 @@
   --fach-moos: oklch(0.8 calc(0.1 * var(--p3)) 125);
   --fach-magenta: oklch(0.7 calc(0.13 * var(--p3)) 340);
   --fach-stein: oklch(0.78 calc(0.02 * var(--p3)) 250);
-  --signal-abgabe: oklch(0.8 calc(0.11 * var(--p3)) 215);
-  --signal-pruefung: oklch(0.78 calc(0.12 * var(--p3)) 300);
-  --fokus: #eeedea;
+  --signal-abgabe: var(--text-2);
+  --signal-pruefung: var(--text);
+  --fokus: #ededef;
   --ok: #5fd39a;
   --color-error: #e5484d;
   --fehler-text: #f2777a;
-  --auf-fehler: #11100e;
+  --auf-fehler: #0f1012;
   --warnung: var(--zeit);
-  --auf-warnung: #11100e;
-  --bild-schleier: #0a0907;
+  --auf-warnung: #0f1012;
+  --bild-schleier: #08090a;
   --schatten: rgb(0 0 0 / 0.55);
   --stern: rgb(255 255 255 / 0.32);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 3px 12px rgb(0 0 0 / 0.4);
@@ -216,20 +216,20 @@
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
     --dunkel: 1;
-    --rahmen: #0a0907;
-    --flaeche: #11100e;
-    --karte: #161513;
-    --flaeche-hover: #1a1917;
-    --ebene: #1d1c1a;
-    --text: #eeedea;
-    --text-2: #a6a49f;
-    --text-3: #84827d;
+    --rahmen: #08090a;
+    --flaeche: #0f1012;
+    --karte: #141518;
+    --flaeche-hover: #18191d;
+    --ebene: #1b1c20;
+    --text: #ededef;
+    --text-2: #a1a4ab;
+    --text-3: #7d828a;
     --rand: rgb(255 255 255 / 0.06);
     --rand-hover: rgb(255 255 255 / 0.1);
     --rand-aktiv: rgb(255 255 255 / 0.16);
     --rand-eingabe: rgb(255 255 255 / 0.34);
-    --handeln: #eeedea;
-    --auf-handeln: #11100e;
+    --handeln: #ededef;
+    --auf-handeln: #0f1012;
     --handeln-kante: inset 0 -1px 0 rgb(0 0 0 / 0.28);
     --neben: rgb(255 255 255 / 0.06);
     --neben-hover: rgb(255 255 255 / 0.1);
@@ -246,49 +246,20 @@
     --fach-moos: oklch(0.8 calc(0.1 * var(--p3)) 125);
     --fach-magenta: oklch(0.7 calc(0.13 * var(--p3)) 340);
     --fach-stein: oklch(0.78 calc(0.02 * var(--p3)) 250);
-    --signal-abgabe: oklch(0.8 calc(0.11 * var(--p3)) 215);
-    --signal-pruefung: oklch(0.78 calc(0.12 * var(--p3)) 300);
-    --fokus: #eeedea;
+    --signal-abgabe: var(--text-2);
+    --signal-pruefung: var(--text);
+    --fokus: #ededef;
     --ok: #5fd39a;
     --color-error: #e5484d;
     --fehler-text: #f2777a;
-    --auf-fehler: #11100e;
+    --auf-fehler: #0f1012;
     --warnung: var(--zeit);
-    --auf-warnung: #11100e;
-    --bild-schleier: #0a0907;
+    --auf-warnung: #0f1012;
+    --bild-schleier: #08090a;
     --schatten: rgb(0 0 0 / 0.55);
     --stern: rgb(255 255 255 / 0.32);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 3px 12px rgb(0 0 0 / 0.4);
     color-scheme: dark;
-  }
-}
-
-/* Nur zum Vergleich in der Vorschau (?grundton=neutral, nicht im Live-Betrieb): neutraler Grundton.
-   Entscheidung warm gegen neutral am echten Bildschirm, danach fällt einer der beiden weg. */
-[data-theme="nacht"][data-scheme="neutral"] {
-  --rahmen: #08090a;
-  --flaeche: #0f1012;
-  --karte: #141518;
-  --flaeche-hover: #18191d;
-  --ebene: #1b1c20;
-  --text: #ededef;
-  --text-2: #a1a4ab;
-  --text-3: #7d828a;
-  --auf-handeln: #0f1012;
-  --bild-schleier: #08090a;
-}
-@media (prefers-color-scheme: dark) {
-  [data-theme="system"][data-scheme="neutral"] {
-    --rahmen: #08090a;
-    --flaeche: #0f1012;
-    --karte: #141518;
-    --flaeche-hover: #18191d;
-    --ebene: #1b1c20;
-    --text: #ededef;
-    --text-2: #a1a4ab;
-    --text-3: #7d828a;
-    --auf-handeln: #0f1012;
-    --bild-schleier: #08090a;
   }
 }
 
