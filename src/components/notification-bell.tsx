@@ -7,6 +7,7 @@ import { einladungAnnehmen, einladungAblehnen } from "@/app/einladung/actions";
 import type { Tables } from "@/lib/supabase/types";
 import { absolutesDatum } from "@/lib/countdown";
 import { track } from "@/lib/analytics";
+import { erinnerungZiel } from "@/lib/erinnerungen";
 
 type Benachrichtigung = Tables<"benachrichtigung">;
 type Einladung = Tables<"einladung">;
@@ -23,7 +24,7 @@ function Glocke() {
 /**
  * Benachrichtigungen in der Kopfleiste: Knopf mit Zahl, darunter ein Feld mit Einladungen und Hinweisen.
  * Escape und ein Klick daneben schließen, der Fokus geht zurück auf den Knopf.
- * Hinweise zu einer Frist (`ref_id`) öffnen die Frist in den Aufgaben und gelten dann als gelesen.
+ * Hinweise öffnen ihr Ziel (Aufgabe, Inbox oder Noten, `erinnerungZiel`) und gelten dann als gelesen.
  */
 export function NotificationBell({
   initial,
@@ -114,7 +115,7 @@ export function NotificationBell({
           )}
         </div>
         {einladungen.length === 0 && items.length === 0 ? (
-          <p className="glocke-leer">Alles gelesen. Hier erscheinen Fristen, die bald fällig sind, und Einladungen.</p>
+          <p className="glocke-leer">Alles gelesen. Hier erscheinen Erinnerungen an Abgaben, Prüfungen und Fristen und Einladungen.</p>
         ) : (
           <ul className="glocke-liste">
             {einladungen.map((e) => (
@@ -149,12 +150,13 @@ export function NotificationBell({
                   {!n.gelesen && <span className="vh">, neu</span>}
                 </>
               );
+              const ziel = erinnerungZiel(n);
               return (
                 <li key={n.id} className={`glocke-eintrag${n.gelesen ? "" : " neu"}`}>
-                  {n.ref_id ? (
+                  {ziel ? (
                     <Link
                       className="glocke-auf"
-                      href={`/aufgaben?detail=deadline:${n.ref_id}`}
+                      href={ziel}
                       onClick={() => {
                         markiereGelesen(n.id);
                         setOpen(false);

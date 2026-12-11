@@ -67,6 +67,8 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
       supabase.from("stundenplan_ausnahme").select("*").abortSignal(signal),
       // FEA-163: erfasste Anwesenheit pro Termin. Fehlt die Tabelle noch, bleibt alles offen.
       supabase.from("anwesenheit").select("eintrag_id, datum, da").abortSignal(signal),
+      // FEA-148 Paket 6: ungelesene Inbox-Erinnerung (alle 2 Tage) zeigt einen Punkt an „Aufgaben“. Fehlt die Spalte noch, kein Punkt.
+      supabase.from("benachrichtigung").select("id").like("anlass", "inbox-%").eq("gelesen", false).limit(5).abortSignal(signal),
     ]);
   // Direkt nach dem Erneuern der Anmeldung lehnt Supabase einzelne Abfragen mit 401 ab.
   // Ein zweiter Versuch klappt; ohne ihn fiel der ganze Hub mit einer Fehlerseite aus.
@@ -87,6 +89,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
     { data: kartenStandRoh },
     { data: ausnahmen },
     { data: anwesenheit },
+    { data: inboxErinnerungen },
   ] = await nochmalBei401(laden);
 
   const error =
@@ -183,6 +186,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
         semester={semesterText}
         dateien={zuletztDateien ?? []}
         themen={themen ?? []}
+        inboxErinnerungen={(inboxErinnerungen ?? []).map((b) => b.id)}
         kartenStand={(kartenStandRoh ?? []).map((k) => ({ fachId: (k.stapel as { fach_id?: string | null } | null)?.fach_id ?? null, intervall_tage: k.intervall_tage }))}
       />
     </Suspense>

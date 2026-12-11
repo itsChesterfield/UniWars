@@ -22,6 +22,8 @@ import { Zustand } from "@/components/zustand";
 import { ErfassenKnopf } from "@/components/erfassen-knopf";
 import { rueckfrage } from "@/components/rueckfrage";
 import { AufgabeBearbeiten, NeuPlanen } from "@/components/aufgaben/aufgabe-dialoge";
+import { inboxErinnerungenGelesen } from "@/app/benachrichtigung/actions";
+import { inboxText } from "@/lib/erinnerungen";
 import { AusVorlage, VorlageSpeichern, VorlagenVerwalten } from "@/components/aufgaben/vorlagen";
 import { Icon } from "@/components/nav-icon";
 import { vorlageAusAufgabe } from "@/lib/vorlage";
@@ -44,6 +46,8 @@ export function AufgabenAnsichten({
   faecher,
   userId,
   serverJetzt,
+  startAnsicht = null,
+  inboxErinnerung = false,
 }: {
   deadlines: Tables<"deadline">[];
   todos: Tables<"todo">[];
@@ -52,10 +56,15 @@ export function AufgabenAnsichten({
   faecher: FachOption[];
   userId: string;
   serverJetzt: string;
+  /** Aus der Adresse (?ansicht=inbox), z. B. von der Inbox-Erinnerung in der Glocke */
+  startAnsicht?: string | null;
+  /** Ungelesene Inbox-Erinnerung: wird gelesen, sobald die Inbox offen ist */
+  inboxErinnerung?: boolean;
 }) {
   const router = useRouter();
   const jetzt = useMemo(() => new Date(serverJetzt), [serverJetzt]);
-  const [ansicht, setAnsicht] = useState<Ansicht>("dringlichkeit");
+  const [ansicht, setAnsicht] = useState<Ansicht>(() => ANSICHTEN.find((x) => x.ansicht === startAnsicht)?.ansicht ?? "dringlichkeit");
+  const [erinnerungOffen, setErinnerungOffen] = useState(inboxErinnerung);
   const [alleImBlock, setAlleImBlock] = useState(false);
   const [lokal, setLokal] = useState<Record<string, boolean>>({});
   const [bearbeiten, setBearbeiten] = useState<Aufgabe | null>(null);
@@ -141,6 +150,26 @@ export function AufgabenAnsichten({
     />
   );
 
+  function ansichtWaehlen(neu: Ansicht) {
+    setAnsicht(neu);
+    if (neu === "inbox") inboxGelesen();
+  }
+
+  // Inbox offen: Erinnerung gelesen (einmal), danach verschwindet der Punkt an „Aufgaben“
+  function inboxGelesen() {
+    if (!erinnerungOffen) return;
+    setErinnerungOffen(false);
+    startTransition(async () => {
+      try {
+        await inboxErinnerungenGelesen();
+        router.refresh();
+      } catch {
+        // Punkt bleibt; beim nächsten Öffnen der Inbox neuer Versuch
+        setErinnerungOffen(true);
+      }
+    });
+  }
+
   const blockSichtbar = block.filter(sichtbar);
   return (
     <div className="aufgaben-ansichten">
@@ -178,7 +207,7 @@ export function AufgabenAnsichten({
           </h2>
           <div className="segment aufgaben-umschalter" role="group" aria-label="Ansicht wählen">
             {ANSICHTEN.map((x) => (
-              <button key={x.ansicht} type="button" aria-pressed={ansicht === x.ansicht} onClick={() => setAnsicht(x.ansicht)}>
+              <button key={x.ansicht} type="button" aria-pressed={ansicht === x.ansicht} onClick={() => ansichtWaehlen(x.ansicht)}>
                 {x.name}
                 {(x.ansicht === "inbox" || x.ansicht === "ueberfaellig") && zahlen[x.ansicht] > 0 && <span className="zahl"> {zahlen[x.ansicht]}</span>}
               </button>
@@ -194,6 +223,9 @@ export function AufgabenAnsichten({
           </div>
         </div>
 
+        {ansicht === "inbox" && zahlen.inbox > 0 && (
+          <p className="aufgaben-hinweis">{inboxText(zahlen.inbox)}. Mit Fach und Bearbeitungszeitraum verlassen sie die Inbox.</p>
+        )}
         {gruppen.every((g) => g.aufgaben.filter(sichtbar).length === 0) ? (
           <Zustand art="leer" region ebene={3} titel={LEER[ansicht].titel} aktion={ansicht === "dringlichkeit" ? <ErfassenKnopf modus="SONSTIGE">Aufgabe erfassen</ErfassenKnopf> : undefined}>
             {LEER[ansicht].text}

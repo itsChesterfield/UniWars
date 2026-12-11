@@ -159,26 +159,32 @@ export type Database = {
       }
       benachrichtigung: {
         Row: {
+          anlass: string | null
           erstellt_am: string
           gelesen: boolean
           id: string
           ref_id: string | null
+          ref_typ: string | null
           text: string
           user_id: string
         }
         Insert: {
+          anlass?: string | null
           erstellt_am?: string
           gelesen?: boolean
           id?: string
           ref_id?: string | null
+          ref_typ?: string | null
           text: string
           user_id: string
         }
         Update: {
+          anlass?: string | null
           erstellt_am?: string
           gelesen?: boolean
           id?: string
           ref_id?: string | null
+          ref_typ?: string | null
           text?: string
           user_id?: string
         }
@@ -394,6 +400,7 @@ export type Database = {
           faellig_am: string
           id: string
           kategorie: Database["public"]["Enums"]["deadline_kategorie"]
+          nachgefragt_fuer: string | null
           parent_deadline_id: string | null
           prioritaet: Database["public"]["Enums"]["prioritaet"]
           pruefung_id: string | null
@@ -419,6 +426,7 @@ export type Database = {
           faellig_am: string
           id?: string
           kategorie?: Database["public"]["Enums"]["deadline_kategorie"]
+          nachgefragt_fuer?: string | null
           parent_deadline_id?: string | null
           prioritaet?: Database["public"]["Enums"]["prioritaet"]
           pruefung_id?: string | null
@@ -444,6 +452,7 @@ export type Database = {
           faellig_am?: string
           id?: string
           kategorie?: Database["public"]["Enums"]["deadline_kategorie"]
+          nachgefragt_fuer?: string | null
           parent_deadline_id?: string | null
           prioritaet?: Database["public"]["Enums"]["prioritaet"]
           pruefung_id?: string | null
@@ -1838,6 +1847,7 @@ export type Database = {
           erstellt_am: string
           fach_id: string
           id: string
+          nachgefragt_fuer: string | null
           prioritaet: Database["public"]["Enums"]["prioritaet"]
           raum: string | null
           selbst_bis: string | null
@@ -1854,6 +1864,7 @@ export type Database = {
           erstellt_am?: string
           fach_id: string
           id?: string
+          nachgefragt_fuer?: string | null
           prioritaet?: Database["public"]["Enums"]["prioritaet"]
           raum?: string | null
           selbst_bis?: string | null
@@ -1870,6 +1881,7 @@ export type Database = {
           erstellt_am?: string
           fach_id?: string
           id?: string
+          nachgefragt_fuer?: string | null
           prioritaet?: Database["public"]["Enums"]["prioritaet"]
           raum?: string | null
           selbst_bis?: string | null
@@ -2558,6 +2570,10 @@ export type Database = {
         Returns: { minuten: number; user_id: string; username: string | null }[]
       }
       hochschule_zur_domain: { Args: { p_domain: string }; Returns: string }
+      erinnerungen_erzeugen: {
+        Args: { jetzt?: string }
+        Returns: number
+      }
       benachrichtigungen_fuer_faellige_deadlines: {
         Args: never
         Returns: undefined

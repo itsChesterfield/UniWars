@@ -76,6 +76,7 @@ export function DashboardContent({
   dateien = [],
   themen = [],
   kartenStand = [],
+  inboxErinnerungen = [],
 }: {
   faecher: Fach[];
   deadlines: Deadline[];
@@ -115,6 +116,8 @@ export function DashboardContent({
   themen?: ThemaStand[];
   /** Lernstand der Karten je Fach (Prüfungen im Hub) */
   kartenStand?: TischDaten["kartenStand"];
+  /** Ungelesene Inbox-Erinnerungen (Paket 6): Punkt an „Aufgaben“ */
+  inboxErinnerungen?: string[];
 }) {
   const searchParams = useSearchParams();
   const fachId = searchParams.get("fachId");
@@ -246,7 +249,9 @@ export function DashboardContent({
             ]}
           />
           <AufgabenAnsichten
-            key={`aufgaben-${fachId ?? "alle"}`}
+            key={`aufgaben-${fachId ?? "alle"}-${searchParams.get("ansicht") ?? ""}`}
+            startAnsicht={searchParams.get("ansicht")}
+            inboxErinnerung={inboxErinnerungen.length > 0}
             deadlines={gefilterteDeadlines}
             todos={gefilterteTodos}
             pruefungen={gefiltertePruefungen}
@@ -357,7 +362,7 @@ export function DashboardContent({
     <>
       <AnalyticsNutzer userId={userId} username={username} />
       {/* Bereiche des Zentralen Hubs als Notch oben (statt Kontextspalte) */}
-      <HauptNotch aktiv={bereich} />
+      <HauptNotch aktiv={bereich} hinweis={inboxErinnerungen.length ? { aufgaben: "Aufgaben warten in der Inbox" } : undefined} />
 
       {bereich === "uebersicht" ? (
         <div key="uebersicht" className="bereich-ein">

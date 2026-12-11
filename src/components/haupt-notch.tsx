@@ -21,7 +21,7 @@ const WISCH_NICHT = ".tisch-tage-rollen, .haupt-notch, [data-pfeile], input, tex
  * einem Bedienelement mit eigenen Pfeilen liegt. Die Markierung fliegt mit vorauseilender Kante zum Ziel;
  * `html[data-notch-richtung]` sagt dem neuen Bereich, aus welcher Richtung er sich aufbaut.
  */
-export function HauptNotch({ aktiv }: { aktiv: Bereich }) {
+export function HauptNotch({ aktiv, hinweis }: { aktiv: Bereich; hinweis?: Partial<Record<Bereich, string>> }) {
   const fachId = useSearchParams().get("fachId");
   const leiste = useRef<HTMLElement>(null);
   const marke = useRef<HTMLSpanElement>(null);
@@ -178,6 +178,12 @@ export function HauptNotch({ aktiv }: { aktiv: Bereich }) {
             aria-current={b.bereich === aktiv ? "page" : undefined}
           >
             {b.name}
+            {hinweis?.[b.bereich] && (
+              <>
+                <span className="haupt-notch-punkt" aria-hidden="true" />
+                <span className="sr-only">, {hinweis[b.bereich]}</span>
+              </>
+            )}
           </Link>
         );
       })}
