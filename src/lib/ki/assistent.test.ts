@@ -134,6 +134,9 @@ test("Assistent: Aktionskarten werden geprüft und aufgelöst", () => {
   const d = karteBauen("deadline", { titel: "Übungsblatt 4", faellig_am: "Freitag", fach: "Mathe" }, UMFELD);
   assert.deepEqual(d, { typ: "deadline", titel: "Übungsblatt 4", faellig_am: "2026-11-20T22:59:00.000Z", fach_id: "f1", fach_name: "Mathe 1", deadline_typ: "ABGABE" });
   assert.throws(() => karteBauen("deadline", { titel: "X", faellig_am: "irgendwann" }, UMFELD), /Datum nicht erkannt/);
+  // Abgabe ohne Fach: nachfragen; ohne Typ und ohne Fach wird es eine Frist
+  assert.throws(() => karteBauen("deadline", { titel: "X", faellig_am: "Freitag", typ: "ABGABE" }, UMFELD), /braucht ein Fach/);
+  assert.equal((karteBauen("deadline", { titel: "X", faellig_am: "Freitag" }, UMFELD) as { deadline_typ: string }).deadline_typ, "FRIST");
   assert.throws(() => karteBauen("todo", { titel: "Lesen", fach: "Chemie" }, UMFELD), (e: unknown) => e instanceof KiEingabe && /Mathe 1, Makroökonomie/.test(e.nutzerMeldung));
   const kk = karteBauen("karteikarten", { karten: [{ vorderseite: "A?", rueckseite: "B" }, { vorderseite: "", rueckseite: "x" }], stapel: "Analysis" }, UMFELD);
   assert.deepEqual(kk, { typ: "karteikarten", karten: [{ vorderseite: "A?", rueckseite: "B" }], stapel_id: "s1", stapel_name: "Analysis", fach_id: "f1" });

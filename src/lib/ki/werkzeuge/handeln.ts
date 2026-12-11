@@ -152,7 +152,7 @@ export function handlungswerkzeuge(u: Umfeld, s: Sammlung): Werkzeug[] {
     },
     {
       name: "deadline_anlegen",
-      beschreibung: "Legt eine Deadline an (Abgabe, Frist, Termin) – sofort, der Nutzer kann es rückgängig machen.",
+      beschreibung: "Legt eine Deadline an (Abgabe, Frist, Termin) – sofort, der Nutzer kann es rückgängig machen. Eine Abgabe braucht ein Fach.",
       parameter: {
         type: "object",
         properties: {
@@ -205,6 +205,7 @@ export function handlungswerkzeuge(u: Umfeld, s: Sammlung): Werkzeug[] {
           datum: { type: "string", description: "z. B. '12.2. 10 Uhr', 'nächsten Montag'" },
           raum: { type: "string" },
           dauer_minuten: { type: "integer" },
+          gewichtung: { type: "number", description: "Optional: Anteil an der Fachnote in Prozent (0 bis 100)" },
           ...FACH,
         },
         required: ["titel", "datum", "fach"],
@@ -224,6 +225,7 @@ export function handlungswerkzeuge(u: Umfeld, s: Sammlung): Werkzeug[] {
           raum: t(a.raum, 100) || null,
           status: "ANSTEHEND",
           dauer_minuten: Number.isInteger(a.dauer_minuten) ? Number(a.dauer_minuten) : null,
+          gewichtung: typeof a.gewichtung === "number" && a.gewichtung > 0 && a.gewichtung <= 100 ? a.gewichtung : null,
         });
         const text = `Prüfung „${titel}“, ${datumText(datum.iso, datum.mitUhrzeit)}`;
         s.erledigt.push({ id: crypto.randomUUID(), art: "pruefung", text, link: `/?detail=pruefung:${neu.id}`, status: "ok", ziel: neu.id });

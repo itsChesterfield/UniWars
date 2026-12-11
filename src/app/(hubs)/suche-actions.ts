@@ -42,7 +42,7 @@ export async function allesSuchen(eingabe: string, eigeneUnterlagen = false): Pr
       eigene(supabase.from("kk_stapel").select("id, name")).ilike("name", m).limit(n),
       eigene(supabase.from("quiz").select("id, titel")).ilike("titel", m).limit(n),
       eigene(supabase.from("podcast").select("id, titel")).ilike("titel", m).limit(n),
-      supabase.from("deadline").select("id, titel, faellig_am, erledigt").ilike("titel", m).order("faellig_am", { ascending: false }).limit(n),
+      supabase.from("deadline").select("id, titel, faellig_am, erledigt, typ, todo_id, pruefung_id, parent_deadline_id").ilike("titel", m).order("faellig_am", { ascending: false }).limit(n),
       supabase.from("pruefung").select("id, titel, datum").ilike("titel", m).order("datum", { ascending: false }).limit(n),
       supabase.from("todo").select("id, titel, erledigt").ilike("titel", m).limit(n),
       supabase.from("fach").select("id, name").ilike("name", m).limit(n),
@@ -65,10 +65,13 @@ export async function allesSuchen(eingabe: string, eigeneUnterlagen = false): Pr
   for (const x of notizen.data ?? []) t.push({ art: "notiz", id: x.id, titel: x.titel || "Unbenannte Notiz", href: `/notizen?id=${x.id}`, icon: "notizen", info: "Notiz" });
   for (const x of stapel.data ?? []) t.push({ art: "stapel", id: x.id, titel: x.name, href: `/karteikarten/${x.id}`, icon: "karteikarten", info: "Karteikarten" });
   for (const x of quizze.data ?? []) t.push({ art: "quiz", id: x.id, titel: x.titel, href: `/karteikarten/quiz/${x.id}`, icon: "frage", info: "Quiz" });
-  for (const x of deadlines.data ?? [])
-    t.push({ art: "deadline", id: x.id, titel: x.titel, href: `/?detail=deadline:${x.id}`, icon: x.erledigt ? "haken" : "uhr", info: `Deadline, ${datumKurz(x.faellig_am)}` });
+  // Paket 9: Treffer im gemeinsamen Aufgaben-Typ benennen (Aufgabe, Abgabe, Prüfung)
+  for (const x of deadlines.data ?? []) {
+    const abgabe = x.typ === "ABGABE" && !x.todo_id && !x.pruefung_id && !x.parent_deadline_id;
+    t.push({ art: "deadline", id: x.id, titel: x.titel, href: `/?detail=deadline:${x.id}`, icon: x.erledigt ? "haken" : abgabe ? "uhr" : "aufgaben", info: `${abgabe ? "Abgabe" : "Aufgabe"}, ${datumKurz(x.faellig_am)}` });
+  }
   for (const x of pruefungen.data ?? []) t.push({ art: "pruefung", id: x.id, titel: x.titel, href: `/?detail=pruefung:${x.id}`, icon: "ziel", info: `Prüfung, ${datumKurz(x.datum)}` });
-  for (const x of todos.data ?? []) t.push({ art: "todo", id: x.id, titel: x.titel, href: `/?detail=todo:${x.id}`, icon: "aufgaben", info: "To-do" });
+  for (const x of todos.data ?? []) t.push({ art: "todo", id: x.id, titel: x.titel, href: `/?detail=todo:${x.id}`, icon: "aufgaben", info: "Aufgabe" });
   for (const x of faecher.data ?? []) t.push({ art: "fach", id: x.id, titel: x.name, href: `/lernraum/${x.id}`, icon: "faecher", info: "Fach, Lernraum" });
   for (const x of dokumente.data ?? []) t.push({ art: "dokument", id: x.id, titel: x.titel, href: `/textverarbeitung/${x.id}`, icon: "text", info: "Dokument" });
   for (const x of tabellen.data ?? []) t.push({ art: "tabelle", id: x.id, titel: x.titel, href: `/tabellen/${x.id}`, icon: "tabelle", info: "Tabelle" });

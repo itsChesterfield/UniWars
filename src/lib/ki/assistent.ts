@@ -401,7 +401,9 @@ export function karteBauen(
       const datum = typeof args.faellig_am === "string" ? datumAufloesen(args.faellig_am, jetzt) : null;
       if (!datum) throw new KiEingabe("Datum nicht erkannt. Frag den Nutzer nach dem Datum.");
       const fach = fachPruefen(faecher, args.fach);
-      const dt = DEADLINE_TYPEN.find((x) => x === String(args.typ ?? "").toUpperCase()) ?? "ABGABE";
+      // Paket 5/9: Eine Abgabe braucht ein Fach. Ohne Angabe wird es mit Fach eine Abgabe, ohne Fach eine Frist.
+      const dt = DEADLINE_TYPEN.find((x) => x === String(args.typ ?? "").toUpperCase()) ?? (fach ? "ABGABE" : "FRIST");
+      if (dt === "ABGABE" && !fach) throw new KiEingabe(`Eine Abgabe braucht ein Fach. Frag den Nutzer danach. Vorhanden: ${faecher.map((f) => f.name).join(", ") || "keine"}.`);
       return { typ, titel, faellig_am: datum.iso, fach_id: fach?.id ?? null, fach_name: fach?.name ?? null, deadline_typ: dt };
     }
     case "todo": {
