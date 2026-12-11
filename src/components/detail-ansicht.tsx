@@ -257,7 +257,7 @@ export function DetailAnsicht({
             )}
           </section>
 
-          <FokusZeit typ={daten.typ} id={zielId} />
+          <FokusZeit typ={daten.typ} id={zielId} geschaetztMin={daten.zeitschaetzungMin} />
 
           <section className="detail-abschnitt" aria-labelledby="detail-unteraufgaben">
             <div className="detail-abschnitt-kopf">

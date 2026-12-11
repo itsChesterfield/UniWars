@@ -13,7 +13,7 @@ import { eingabe, rueckfrage } from "@/components/rueckfrage";
 import { meldung } from "@/components/meldung";
 
 type Nachricht = Tables<"chat_nachricht">;
-type Anhang = { typ: "datei" | "deadline" | "todo"; id: string; titel: string; mime?: string; faellig_am?: string | null };
+type Anhang = { typ: "datei" | "deadline" | "todo" | "pruefung"; id: string; titel: string; mime?: string; faellig_am?: string | null };
 
 export const MAX_ZEICHEN = 2000;
 const LADE_ANZAHL = 200;
@@ -260,7 +260,7 @@ export function ChatVerlauf({
             {anhang && (
               <div className="chat-anhang-vorschau">
                 <span>
-                  <Icon name={anhang.typ === "datei" ? "anhang" : anhang.typ === "deadline" ? "uhr" : "aufgaben"} groesse={16} /> {anhang.titel}
+                  <Icon name={anhang.typ === "datei" ? "anhang" : anhang.typ === "deadline" ? "uhr" : anhang.typ === "pruefung" ? "ziel" : "aufgaben"} groesse={16} /> {anhang.titel}
                 </span>
                 <button type="button" className="knopf leise klein nur-symbol" aria-label="Anhang entfernen" onClick={() => setAnhang(null)}>
                   <Icon name="schliessen" groesse={16} />
@@ -333,12 +333,12 @@ function AnhangKarte({ nachrichtId, anhang }: { nachrichtId: string; anhang: Anh
   }
   return (
     <div className="chat-karte">
-      <Icon name={anhang.typ === "deadline" ? "uhr" : "aufgaben"} groesse={18} />
+      <Icon name={anhang.typ === "deadline" ? "uhr" : anhang.typ === "pruefung" ? "ziel" : "aufgaben"} groesse={18} />
       <span>
         <strong>{anhang.titel}</strong>
         <span className="chat-karte-unter">
-          {anhang.typ === "deadline" ? "Deadline" : "To-do"}
-          {anhang.faellig_am ? `, fällig ${new Date(anhang.faellig_am).toLocaleDateString("de-DE", { day: "numeric", month: "short", timeZone: "Europe/Berlin" })}` : ""}
+          {anhang.typ === "deadline" ? "Deadline" : anhang.typ === "pruefung" ? "Prüfung" : "To-do"}
+          {anhang.faellig_am ? `${anhang.typ === "pruefung" ? ", am" : ", fällig"} ${new Date(anhang.faellig_am).toLocaleDateString("de-DE", { day: "numeric", month: "short", timeZone: "Europe/Berlin" })}` : ""}
         </span>
       </span>
     </div>

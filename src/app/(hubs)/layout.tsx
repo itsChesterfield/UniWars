@@ -8,6 +8,9 @@ import { Sidebar } from "@/components/sidebar";
 import { QuickAdd } from "@/components/quick-add";
 import { TerminStatusDialog } from "@/components/termin-status-dialog";
 import { AnwesenheitFrage } from "@/components/anwesenheit-frage";
+import { NachDemTermin } from "@/components/aufgaben/nach-dem-termin";
+import { ausDeadline, ausPruefung } from "@/lib/aufgabe";
+import { nachTerminOffen, NACH_TERMIN_HOECHSTENS_TAGE } from "@/lib/erinnerungen";
 import { VorlesungsmodusFrage } from "@/components/vorlesungsmodus-frage";
 import { semesterLage } from "@/lib/semester-server";
 import { berlinDatum, berlinMitternacht } from "@/lib/zeit";
@@ -34,6 +37,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
 
   const jetzt = new Date();
   const heute = berlinDatum(jetzt);
+  const vorbeiAb = berlinMitternacht(heute, -(NACH_TERMIN_HOECHSTENS_TAGE + 1)).toISOString();
   // Schnell erfassen (Knopf, Strg+O) gibt es in der ganzen App – dafür die Auswahllisten laden
   const [
     { data: settingsRoh },
@@ -45,6 +49,9 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     { data: vorlesungen },
     { data: ausnahmen },
     { data: anwesenheitHeute },
+    { data: abgabenVorbei },
+    { data: pruefungenVorbei },
+    { data: offeneNoten },
   ] = await Promise.all([
     supabase.from("settings").select("*").eq("user_id", user.id).maybeSingle(),
     supabase.from("fach").select("id, name, farbe, vorlesungsmodus_fragen, erstellt_am, semester_kennung").eq("aktiv", true).order("erstellt_am", { ascending: true }),
@@ -61,6 +68,27 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
       .select("eintrag_id, datum, ort, besonderheit")
       .in("datum", [heute, berlinDatum(berlinMitternacht(heute, 1))]),
     supabase.from("anwesenheit").select("eintrag_id, datum, da").eq("datum", heute),
+    // „Nach dem Termin“ (Paket 6): vergangene Hauptabgaben und Prüfungen. Fehlt die Spalte noch (Migration nicht
+    // eingespielt), kommt ein Fehler zurück und die Liste bleibt leer.
+    supabase
+      .from("deadline")
+      .select("id, titel, fach_id, faellig_am, typ, erledigt, wiederhol_regel, todo_id, pruefung_id, parent_deadline_id, nachgefragt_fuer")
+      .eq("typ", "ABGABE")
+      .eq("erledigt", false)
+      .is("todo_id", null)
+      .is("pruefung_id", null)
+      .is("parent_deadline_id", null)
+      .gte("faellig_am", vorbeiAb)
+      .lte("faellig_am", jetzt.toISOString())
+      .limit(20),
+    supabase
+      .from("pruefung")
+      .select("id, titel, fach_id, datum, raum, status, dauer_minuten, nachgefragt_fuer")
+      .eq("status", "ANSTEHEND")
+      .gte("datum", vorbeiAb)
+      .lte("datum", jetzt.toISOString())
+      .limit(20),
+    supabase.from("note").select("id, deadline_id, pruefung_id").is("wert", null).limit(200),
   ]);
   // Streak und Profilbild-Link gleichzeitig statt nacheinander
   const [settings, avatarUrl, bilder, admin, semester] = await Promise.all([
@@ -73,6 +101,21 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
   ]);
 
   const name = anzeigeName(settings, user);
+  const fachName = (id: string | null) => (faecher ?? []).find((f) => f.id === id)?.name ?? null;
+  const nachTermin = nachTerminOffen(
+    [
+      ...(abgabenVorbei ?? []).map((d) => ({ ...ausDeadline(d), nachgefragtFuer: d.nachgefragt_fuer })),
+      ...(pruefungenVorbei ?? []).map((p) => ({ ...ausPruefung(p), nachgefragtFuer: p.nachgefragt_fuer })),
+    ],
+    jetzt,
+  ).map((a) => ({
+    quelle: a.quelle === "pruefung" ? ("pruefung" as const) : ("deadline" as const),
+    id: a.id,
+    titel: a.titel,
+    fachName: fachName(a.fachId),
+    termin: a.fertigBis ?? "",
+    offeneNote: (offeneNoten ?? []).some((n) => (a.quelle === "pruefung" ? n.pruefung_id : n.deadline_id) === a.id),
+  }));
   const kiVerfuegbar = kiKonfiguriert();
   const theme = settings?.theme ?? "HELL";
   const darstellung = darstellungLesen(settings?.darstellung);
@@ -109,6 +152,7 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
         faecher={faecher ?? []}
         serverJetzt={jetzt.toISOString()}
       />
+      <NachDemTermin fragen={nachTermin} />
       <VorlesungsmodusFrage
         eintraege={vorlesungen ?? []}
         ausnahmen={ausnahmen ?? []}

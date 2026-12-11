@@ -6,6 +6,8 @@ import type { Supabase } from "@/lib/ki/server";
 import { KiEingabe } from "@/lib/ki/fehler";
 import { datumText, stundenplanTermine, zeitraum } from "@/lib/ki/assistent";
 import { anzahlFaellig, reife, REIFE_TEXT } from "@/lib/karteikarten/wiederholung";
+import { aufgabenAusZeilen } from "@/lib/aufgaben-liste";
+import { kiAufgaben } from "@/lib/ki/aufgaben-lage";
 
 const ZEITRAUM_PARAMETER = {
   von: { type: "string", description: "Beginn, z. B. 'heute', 'Montag' oder ISO-Datum YYYY-MM-DD (Standard: heute)" },
@@ -48,6 +50,40 @@ export function lesewerkzeuge(supabase: Supabase, jetzt: Date): Werkzeug[] {
           raum: t.eintrag.raum,
         }));
         return { zeitraum: `${datumText(von, false)} bis ${datumText(new Date(new Date(bis).getTime() - 1).toISOString(), false)}`, termine };
+      },
+    },
+    {
+      name: "aufgaben_lesen",
+      beschreibung:
+        "Offene Aufgaben, Abgaben und Prüfungen nach Dringlichkeit (wie die Liste in der App) mit Fach, Termin, eigener Deadline, Bearbeitungszeitraum, Gewichtung der Note, Unteraufgaben, Zeitschätzung, Inbox und überfällig. Erste Wahl für „Was steht an?“ oder „Was ist am dringendsten?“.",
+      parameter: {
+        type: "object",
+        properties: {
+          ...FACH_PARAMETER,
+          art: { type: "string", enum: ["AUFGABE", "ABGABE", "PRUEFUNG"], description: "Optional: nur diese Art" },
+          anzahl: { type: "integer", description: "Höchstens so viele (Standard 15, höchstens 30)" },
+        },
+      },
+      statusText: "Schaue in deine Aufgaben …",
+      ausfuehren: async (args) => {
+        const [{ data: todos }, { data: deadlines }, { data: pruefungen }, { data: noten }, namen] = await Promise.all([
+          supabase.from("todo").select("*").eq("erledigt", false).limit(300),
+          supabase.from("deadline").select("*").eq("erledigt", false).limit(300),
+          supabase.from("pruefung").select("*").eq("status", "ANSTEHEND").limit(100),
+          supabase.from("note").select("id, wert, gewicht, pruefung_id, deadline_id").limit(500),
+          fachNamen(),
+        ]);
+        const aufgaben = aufgabenAusZeilen({ todos: todos ?? [], deadlines: deadlines ?? [], pruefungen: pruefungen ?? [], noten: noten ?? [] });
+        const art = args.art === "AUFGABE" || args.art === "ABGABE" || args.art === "PRUEFUNG" ? args.art : null;
+        const anzahl = Number.isInteger(args.anzahl) ? Math.min(30, Math.max(1, Number(args.anzahl))) : 15;
+        const liste = kiAufgaben(aufgaben, jetzt, (id) => (id ? namen.get(id) ?? null : null), { fachId: fachFilter(args), art, max: anzahl });
+        return {
+          aufgaben: liste.map((a) => ({
+            ...a,
+            fertig_bis: a.fertig_bis ? datumText(a.fertig_bis) : null,
+            selbst_bis: a.selbst_bis ? datumText(a.selbst_bis) : null,
+          })),
+        };
       },
     },
     {
@@ -182,7 +218,9 @@ export function lesewerkzeuge(supabase: Supabase, jetzt: Date): Werkzeug[] {
         let q = supabase.from("note").select("titel, wert, gewicht, datum, fach_id, bestanden").order("datum", { ascending: false }).limit(100);
         if (fachFilter(args)) q = q.eq("fach_id", fachFilter(args) as string);
         const [{ data }, namen] = await Promise.all([q, fachNamen()]);
-        const liste = data ?? [];
+        // Automatisch angelegte Noten von Abgaben und Prüfungen haben noch keinen Wert: nicht mitrechnen
+        const alle = data ?? [];
+        const liste = alle.filter((n) => typeof n.wert === "number");
         const schnitt = (n: typeof liste) => {
           const g = n.reduce((s, x) => s + Number(x.gewicht || 1), 0);
           return g ? Math.round((n.reduce((s, x) => s + Number(x.wert) * Number(x.gewicht || 1), 0) / g) * 100) / 100 : null;
@@ -192,6 +230,7 @@ export function lesewerkzeuge(supabase: Supabase, jetzt: Date): Werkzeug[] {
           durchschnitt: schnitt(liste),
           pro_fach: fachIds.map((id) => ({ fach: namen.get(id) ?? "?", durchschnitt: schnitt(liste.filter((n) => n.fach_id === id)) })),
           noten: liste.slice(0, 30).map((n) => ({ titel: n.titel, wert: n.wert, gewicht: n.gewicht, fach: namen.get(n.fach_id) ?? "?", datum: datumText(n.datum, false) })),
+          ausstehend: alle.filter((n) => typeof n.wert !== "number").slice(0, 20).map((n) => ({ titel: n.titel, gewicht: n.gewicht, fach: namen.get(n.fach_id) ?? "?", datum: datumText(n.datum, false) })),
         };
       },
     },

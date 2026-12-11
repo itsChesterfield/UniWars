@@ -32,45 +32,55 @@ export type DetailDaten = {
   mitglieder: DetailMitglied[];
   unteraufgaben: DetailUnteraufgabe[];
   anhaenge: DetailAnhang[];
+  /** Paket 8: geschätzte Zeit in Minuten (nur Anzeige gegen die echte Fokuszeit) */
+  zeitschaetzungMin: number | null;
 };
 
 export async function detailLaden(zielTyp: DetailZielTyp, zielId: string): Promise<DetailDaten> {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
 
   let titel: string;
   let fachId: string | null;
   let faelligAmRoh: string | null;
+  let zeitschaetzungMin: number | null;
 
   if (zielTyp === "deadline") {
     const { data, error } = await supabase
       .from("deadline")
-      .select("titel, fach_id, faellig_am")
+      .select("titel, fach_id, faellig_am, zeitschaetzung_min")
       .eq("id", zielId)
       .single();
     if (error) throw new Error(error.message);
     titel = data.titel;
     fachId = data.fach_id;
     faelligAmRoh = data.faellig_am;
+    zeitschaetzungMin = data.zeitschaetzung_min;
   } else if (zielTyp === "todo") {
     const { data, error } = await supabase
       .from("todo")
-      .select("titel, fach_id, faellig_am")
+      .select("titel, fach_id, faellig_am, zeitschaetzung_min")
       .eq("id", zielId)
       .single();
     if (error) throw new Error(error.message);
     titel = data.titel;
     fachId = data.fach_id;
     faelligAmRoh = data.faellig_am;
+    zeitschaetzungMin = data.zeitschaetzung_min;
   } else {
     const { data, error } = await supabase
       .from("pruefung")
-      .select("titel, fach_id, datum")
+      .select("titel, fach_id, datum, zeitschaetzung_min")
       .eq("id", zielId)
       .single();
     if (error) throw new Error(error.message);
     titel = data.titel;
     fachId = data.fach_id;
     faelligAmRoh = data.datum;
+    zeitschaetzungMin = data.zeitschaetzung_min;
   }
 
   let fach: { name: string; farbe: string | null } | null = null;
@@ -166,5 +176,6 @@ export async function detailLaden(zielTyp: DetailZielTyp, zielId: string): Promi
     mitglieder,
     unteraufgaben,
     anhaenge: anhaengeRoh ?? [],
+    zeitschaetzungMin,
   };
 }

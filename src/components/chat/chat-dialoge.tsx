@@ -221,9 +221,9 @@ export function NeueGruppeDialog({
   );
 }
 
-export type AnhangWahl = { typ: "datei" | "deadline" | "todo"; id: string; titel: string };
+export type AnhangWahl = { typ: "datei" | "deadline" | "todo" | "pruefung"; id: string; titel: string };
 
-/** CHAT-04: Datei aus der Ablage oder eine Deadline / ein To-do anhängen. */
+/** CHAT-04: Datei aus der Ablage, eine Deadline, ein To-do oder eine Prüfung anhängen. */
 export function AnhangDialog({ onWahl, onSchliessen }: { onWahl: (a: AnhangWahl) => void; onSchliessen: () => void }) {
   const [art, setArt] = useState<AnhangWahl["typ"]>("datei");
   const [eintraege, setEintraege] = useState<{ id: string; titel: string; info?: string }[] | null>(null);
@@ -240,6 +240,9 @@ export function AnhangDialog({ onWahl, onSchliessen }: { onWahl: (a: AnhangWahl)
       } else if (art === "deadline") {
         const { data } = await supabase.from("deadline").select("id, titel, faellig_am").eq("erledigt", false).order("faellig_am").limit(200);
         liste = (data ?? []).map((d) => ({ id: d.id, titel: d.titel, info: new Date(d.faellig_am).toLocaleDateString("de-DE", { day: "numeric", month: "short", timeZone: "Europe/Berlin" }) }));
+      } else if (art === "pruefung") {
+        const { data } = await supabase.from("pruefung").select("id, titel, datum").eq("status", "ANSTEHEND").order("datum").limit(200);
+        liste = (data ?? []).map((d) => ({ id: d.id, titel: d.titel, info: new Date(d.datum).toLocaleDateString("de-DE", { day: "numeric", month: "short", timeZone: "Europe/Berlin" }) }));
       } else {
         const { data } = await supabase.from("todo").select("id, titel").eq("erledigt", false).is("parent_id", null).order("erstellt_am").limit(200);
         liste = (data ?? []).map((d) => ({ id: d.id, titel: d.titel }));
@@ -262,6 +265,7 @@ export function AnhangDialog({ onWahl, onSchliessen }: { onWahl: (a: AnhangWahl)
             ["datei", "Datei"],
             ["deadline", "Deadline"],
             ["todo", "To-do"],
+            ["pruefung", "Prüfung"],
           ] as const
         ).map(([wert, label]) => (
           <button

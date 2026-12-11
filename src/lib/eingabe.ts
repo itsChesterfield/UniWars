@@ -112,7 +112,9 @@ export function eingabeLesen(text: string, k: { faecher: { id: string; name: str
   const numerisch = rest.match(/\s(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?=\s)/);
   const benannt = rest.match(new RegExp(`\\s(\\d{1,2})\\.\\s?(${MONATE.join("|")}|${Object.keys(MONAT_KURZ).join("|")})\\.?(\\s\\d{4})?(?=\\s)`, "i"));
   const relativ = rest.match(/\s(heute|morgen|übermorgen|uebermorgen)(?=\s)/i);
-  const tagWort = rest.match(new RegExp(`\\s(?:(nächsten|naechsten|kommenden)\\s)?(${TAGE.map((t) => t[0]).join("|")}|${TAGE.map((t) => t[1]).join("|")})\\.?(?=\\s)`));
+  // Lange Namen in beiden Schreibweisen („Freitag“, „freitag“), Kurzformen nur groß
+  const gross = (w: string) => `[${w[0].toUpperCase()}${w[0]}]${w.slice(1)}`;
+  const tagWort = rest.match(new RegExp(`\\s(?:([Nn]ächsten|[Nn]aechsten|[Kk]ommenden)\\s)?(${TAGE.map((t) => gross(t[0])).join("|")}|${TAGE.map((t) => t[1]).join("|")})\\.?(?=\\s)`));
   if (numerisch) {
     const [, t, m, j] = numerisch;
     const jahr = j ? (j.length === 2 ? 2000 + Number(j) : Number(j)) : null;
@@ -241,7 +243,7 @@ export const artName = (e: Erkannt) =>
 
 /** Was noch fehlt, damit sich der Eintrag anlegen lässt (null: alles da) */
 export function fehlt(e: Erkannt): string | null {
-  if (e.art === "PRUEFUNG" && !e.fach) return "Fach fehlt. Schreib den Namen des Fachs dazu.";
+  if ((e.art === "PRUEFUNG" || e.art === "ABGABE") && !e.fach) return "Fach fehlt. Schreib den Namen des Fachs dazu.";
   if (e.art !== "AUFGABE" && !e.start) return "Datum fehlt, zum Beispiel 4.2. oder morgen.";
   return null;
 }

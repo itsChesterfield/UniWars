@@ -13,11 +13,10 @@ import { FachMenue } from "@/components/fach-menue";
 import { HeuteView } from "@/components/heute-view";
 import { TermineZeitband } from "@/components/termine-zeitband";
 import { StundenplanManager } from "@/components/stundenplan-manager";
-import { DeadlineManager } from "@/components/deadline-manager";
-import { TodoManager } from "@/components/todo-manager";
-import { AufgabenWoche, HeuteGeschafft } from "@/components/aufgaben-ablage";
-import { RollText } from "@/components/bewegung/roll-text";
-import { PruefungManager } from "@/components/pruefung-manager";
+import { AufgabenSemester, HeuteGeschafft } from "@/components/aufgaben-ablage";
+import type { SemesterTermine } from "@/lib/semester";
+import { AufgabenAnsichten } from "@/components/aufgaben/aufgaben-ansichten";
+import { FachUebersicht } from "@/components/aufgaben/fach-uebersicht";
 import {
   NotenKopf,
   NotenRechner,
@@ -63,6 +62,7 @@ export function DashboardContent({
   anwesenheitAb,
   vorlesungEnde = null,
   pruefungEnde = null,
+  semesterTermine = null,
   ortZusatz = null,
   ectsJeFach,
   lernSessions,
@@ -78,6 +78,7 @@ export function DashboardContent({
   dateien = [],
   themen = [],
   kartenStand = [],
+  inboxErinnerungen = [],
 }: {
   faecher: Fach[];
   deadlines: Deadline[];
@@ -93,6 +94,7 @@ export function DashboardContent({
   /** FEA-163 Paket 9: Semestergrenzen für die Prüfungsphase und Zusatz für die Kartensuche */
   vorlesungEnde?: string | null;
   pruefungEnde?: string | null;
+  semesterTermine?: SemesterTermine | null;
   ortZusatz?: string | null;
   /** ECTS je Fach, auch archivierter Fächer, für die Gesamtnote */
   ectsJeFach: Record<string, number | null>;
@@ -117,6 +119,8 @@ export function DashboardContent({
   themen?: ThemaStand[];
   /** Lernstand der Karten je Fach (Prüfungen im Hub) */
   kartenStand?: TischDaten["kartenStand"];
+  /** Ungelesene Inbox-Erinnerungen (Paket 6): Punkt an „Aufgaben“ */
+  inboxErinnerungen?: string[];
 }) {
   const searchParams = useSearchParams();
   const fachId = searchParams.get("fachId");
@@ -229,56 +233,43 @@ export function DashboardContent({
   );
 
   // Design B3: keine Karte, drei Abschnitte mit Trennlinien. Neu anlegen über „Schnell erfassen“ im Seitenkopf.
+  const fachUebersichtBlock = () => {
+    const f = fachId ? faecher.find((x) => x.id === fachId) : undefined;
+    return f ? (
+      <FachUebersicht fachId={f.id} fachName={f.name} deadlines={deadlines} todos={todos} pruefungen={pruefungen} noten={notes} serverJetzt={serverJetzt} />
+    ) : null;
+  };
+
   const aufgabenKarte = (klasse: string) => (
         <div className={`aufgaben-seite ${klasse}`}>
-          <AufgabenWoche
+          {fachUebersichtBlock()}
+          <AufgabenSemester
             jetzt={new Date(serverJetzt)}
-            fristen={[
-              ...gefilterteDeadlines.filter((d) => !d.erledigt).map((d) => ({ id: d.id, typ: "deadline" as const, titel: d.titel, wann: d.faellig_am })),
-              ...gefilterteTodos.filter((x) => !x.erledigt && !x.parent_id && x.faellig_am).map((x) => ({ id: x.id, typ: "todo" as const, titel: x.titel, wann: x.faellig_am as string })),
-              ...gefiltertePruefungen.filter((x) => x.status === "ANSTEHEND").map((x) => ({ id: x.id, typ: "pruefung" as const, titel: x.titel, wann: x.datum })),
+            termine={semesterTermine}
+            faecher={faecher}
+            eintraege={[
+              ...gefilterteDeadlines
+                .filter((d) => !d.erledigt && d.typ === "ABGABE" && !d.todo_id && !d.pruefung_id && !d.parent_deadline_id)
+                .map((d) => ({ quelle: "deadline" as const, id: d.id, art: "ABGABE" as const, titel: d.titel, fachId: d.fach_id, termin: d.faellig_am, raum: null })),
+              ...gefiltertePruefungen
+                .filter((x) => x.status === "ANSTEHEND")
+                .map((x) => ({ quelle: "pruefung" as const, id: x.id, art: "PRUEFUNG" as const, titel: x.titel, fachId: x.fach_id, termin: x.datum, raum: x.raum })),
             ]}
           />
-          <section aria-labelledby="abschnitt-deadlines">
-            <DeadlineManager
-              kopf={(offen) => <AbschnittKopf id="abschnitt-deadlines" titel="Deadlines" offen={offen} />}
-              key={`deadline-${filterKey}`}
-              initialDeadlines={gefilterteDeadlines}
-              faecher={faecher}
-              embedded
-              versteckeErstellen
-              userId={userId}
-              ablegenNachHaken
-            />
-
-          </section>
-          <section aria-labelledby="abschnitt-todos">
-            <TodoManager
-              kopf={(offen) => <AbschnittKopf id="abschnitt-todos" titel="To-Dos" offen={offen} />}
-              key={`todo-${filterKey}`}
-              initialTodos={gefilterteTodos}
-              faecher={faecher}
-              deadlines={gefilterteDeadlines}
-              embedded
-              versteckeErstellen
-              userId={userId}
-              ablegenNachHaken
-            />
-
-          </section>
+          <AufgabenAnsichten
+            key={`aufgaben-${fachId ?? "alle"}-${searchParams.get("ansicht") ?? ""}`}
+            startAnsicht={searchParams.get("ansicht")}
+            inboxErinnerung={inboxErinnerungen.length > 0}
+            fokusSitzungen={lernSessions}
+            deadlines={gefilterteDeadlines}
+            todos={gefilterteTodos}
+            pruefungen={gefiltertePruefungen}
+            noten={notes}
+            faecher={faecher}
+            userId={userId}
+            serverJetzt={serverJetzt}
+          />
           <HeuteGeschafft />
-          <section aria-labelledby="abschnitt-pruefungen">
-            <h2 id="abschnitt-pruefungen" className="abschnitt-titel">Prüfungen</h2>
-            <PruefungManager
-              key={`pruefung-${filterKey}`}
-              initialPruefungen={gefiltertePruefungen}
-              faecher={faecher}
-              deadlines={gefilterteDeadlines}
-              embedded
-              versteckeErstellen
-              userId={userId}
-            />
-          </section>
         </div>
   );
 
@@ -306,6 +297,7 @@ export function DashboardContent({
       </div>
     ) : (
       <div className={`noten-seite ${klasse}`}>
+        {fachUebersichtBlock()}
         {gefilterteNotes.length > 0 && (
           <NotenKopf
             gesamt={gefiltertGesamt}
@@ -379,7 +371,7 @@ export function DashboardContent({
     <>
       <AnalyticsNutzer userId={userId} username={username} />
       {/* Bereiche des Zentralen Hubs als Notch oben (statt Kontextspalte) */}
-      <HauptNotch aktiv={bereich} />
+      <HauptNotch aktiv={bereich} hinweis={inboxErinnerungen.length ? { aufgaben: "Aufgaben warten in der Inbox" } : undefined} />
 
       {bereich === "uebersicht" ? (
         <div key="uebersicht" className="bereich-ein">
@@ -442,15 +434,5 @@ export function DashboardContent({
         <DetailAnsicht zielTyp={detailZielTyp} zielId={detailZielId} onClose={schliesseDetail} />
       )}
     </>
-  );
-}
-
-/** Abschnittskopf mit der Zahl offener Einträge; die Zahl rollt beim Abhaken (Bewegung) */
-function AbschnittKopf({ id, titel, offen }: { id: string; titel: string; offen: number | null }) {
-  return (
-    <h2 id={id} className="abschnitt-titel">
-      {titel}
-      {offen != null && <RollText wert={`${offen} offen`} className="abschnitt-zahl" />}
-    </h2>
   );
 }

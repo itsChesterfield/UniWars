@@ -124,28 +124,67 @@ export type Database = {
           },
         ]
       }
+      aufgabe_vorlage: {
+        Row: {
+          art: string
+          erstellt_am: string
+          id: string
+          name: string
+          titel: string
+          unteraufgaben: Json
+          user_id: string
+          zeitschaetzung_min: number | null
+        }
+        Insert: {
+          art?: string
+          erstellt_am?: string
+          id?: string
+          name: string
+          titel: string
+          unteraufgaben?: Json
+          user_id: string
+          zeitschaetzung_min?: number | null
+        }
+        Update: {
+          art?: string
+          erstellt_am?: string
+          id?: string
+          name?: string
+          titel?: string
+          unteraufgaben?: Json
+          user_id?: string
+          zeitschaetzung_min?: number | null
+        }
+        Relationships: []
+      }
       benachrichtigung: {
         Row: {
+          anlass: string | null
           erstellt_am: string
           gelesen: boolean
           id: string
           ref_id: string | null
+          ref_typ: string | null
           text: string
           user_id: string
         }
         Insert: {
+          anlass?: string | null
           erstellt_am?: string
           gelesen?: boolean
           id?: string
           ref_id?: string | null
+          ref_typ?: string | null
           text: string
           user_id: string
         }
         Update: {
+          anlass?: string | null
           erstellt_am?: string
           gelesen?: boolean
           id?: string
           ref_id?: string | null
+          ref_typ?: string | null
           text?: string
           user_id?: string
         }
@@ -350,57 +389,81 @@ export type Database = {
       }
       deadline: {
         Row: {
+          bearbeitung_bis: string | null
+          bearbeitung_von: string | null
           dauer_minuten: number | null
           erledigt: boolean
+          erledigt_am: string | null
+          erstellt_am: string
           extern_uid: string | null
           fach_id: string | null
           faellig_am: string
           id: string
           kategorie: Database["public"]["Enums"]["deadline_kategorie"]
+          nachgefragt_fuer: string | null
           parent_deadline_id: string | null
+          prioritaet: Database["public"]["Enums"]["prioritaet"]
           pruefung_id: string | null
           quelle: Database["public"]["Enums"]["quelle"]
+          selbst_bis: string | null
           titel: string
           todo_id: string | null
           typ: Database["public"]["Enums"]["deadline_typ"]
           user_id: string
           wiederhol_regel: string | null
+          zeitschaetzung_min: number | null
           zugewiesen_an: string | null
         }
         Insert: {
+          bearbeitung_bis?: string | null
+          bearbeitung_von?: string | null
           dauer_minuten?: number | null
           erledigt?: boolean
+          erledigt_am?: string | null
+          erstellt_am?: string
           extern_uid?: string | null
           fach_id?: string | null
           faellig_am: string
           id?: string
           kategorie?: Database["public"]["Enums"]["deadline_kategorie"]
+          nachgefragt_fuer?: string | null
           parent_deadline_id?: string | null
+          prioritaet?: Database["public"]["Enums"]["prioritaet"]
           pruefung_id?: string | null
           quelle?: Database["public"]["Enums"]["quelle"]
+          selbst_bis?: string | null
           titel: string
           todo_id?: string | null
           typ?: Database["public"]["Enums"]["deadline_typ"]
           user_id: string
           wiederhol_regel?: string | null
+          zeitschaetzung_min?: number | null
           zugewiesen_an?: string | null
         }
         Update: {
+          bearbeitung_bis?: string | null
+          bearbeitung_von?: string | null
           dauer_minuten?: number | null
           erledigt?: boolean
+          erledigt_am?: string | null
+          erstellt_am?: string
           extern_uid?: string | null
           fach_id?: string | null
           faellig_am?: string
           id?: string
           kategorie?: Database["public"]["Enums"]["deadline_kategorie"]
+          nachgefragt_fuer?: string | null
           parent_deadline_id?: string | null
+          prioritaet?: Database["public"]["Enums"]["prioritaet"]
           pruefung_id?: string | null
           quelle?: Database["public"]["Enums"]["quelle"]
+          selbst_bis?: string | null
           titel?: string
           todo_id?: string | null
           typ?: Database["public"]["Enums"]["deadline_typ"]
           user_id?: string
           wiederhol_regel?: string | null
+          zeitschaetzung_min?: number | null
           zugewiesen_an?: string | null
         }
         Relationships: [
@@ -1396,17 +1459,19 @@ export type Database = {
         Row: {
           bestanden: boolean | null
           datum: string
+          deadline_id: string | null
           fach_id: string
           gewicht: number
           id: string
-          titel: string
           pruefung_id: string | null
+          titel: string
           user_id: string
           wert: number | null
         }
         Insert: {
           bestanden?: boolean | null
           datum?: string
+          deadline_id?: string | null
           fach_id: string
           gewicht?: number
           id?: string
@@ -1418,6 +1483,7 @@ export type Database = {
         Update: {
           bestanden?: boolean | null
           datum?: string
+          deadline_id?: string | null
           fach_id?: string
           gewicht?: number
           id?: string
@@ -1427,6 +1493,13 @@ export type Database = {
           wert?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "note_deadline_id_fkey"
+            columns: ["deadline_id"]
+            isOneToOne: false
+            referencedRelation: "deadline"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "note_fach_id_fkey"
             columns: ["fach_id"]
@@ -1767,34 +1840,55 @@ export type Database = {
       }
       pruefung: {
         Row: {
+          bearbeitung_bis: string | null
+          bearbeitung_von: string | null
           datum: string
           dauer_minuten: number | null
+          erstellt_am: string
           fach_id: string
           id: string
+          nachgefragt_fuer: string | null
+          prioritaet: Database["public"]["Enums"]["prioritaet"]
           raum: string | null
+          selbst_bis: string | null
           status: Database["public"]["Enums"]["pruefung_status"]
           titel: string
           user_id: string
+          zeitschaetzung_min: number | null
         }
         Insert: {
+          bearbeitung_bis?: string | null
+          bearbeitung_von?: string | null
           datum: string
           dauer_minuten?: number | null
+          erstellt_am?: string
           fach_id: string
           id?: string
+          nachgefragt_fuer?: string | null
+          prioritaet?: Database["public"]["Enums"]["prioritaet"]
           raum?: string | null
+          selbst_bis?: string | null
           status?: Database["public"]["Enums"]["pruefung_status"]
           titel: string
           user_id: string
+          zeitschaetzung_min?: number | null
         }
         Update: {
+          bearbeitung_bis?: string | null
+          bearbeitung_von?: string | null
           datum?: string
           dauer_minuten?: number | null
+          erstellt_am?: string
           fach_id?: string
           id?: string
+          nachgefragt_fuer?: string | null
+          prioritaet?: Database["public"]["Enums"]["prioritaet"]
           raum?: string | null
+          selbst_bis?: string | null
           status?: Database["public"]["Enums"]["pruefung_status"]
           titel?: string
           user_id?: string
+          zeitschaetzung_min?: number | null
         }
         Relationships: [
           {
@@ -2194,39 +2288,57 @@ export type Database = {
       }
       todo: {
         Row: {
+          bearbeitung_bis: string | null
+          bearbeitung_von: string | null
           erledigt: boolean
+          erledigt_am: string | null
           erstellt_am: string
           fach_id: string | null
           faellig_am: string | null
           id: string
           parent_id: string | null
           prioritaet: Database["public"]["Enums"]["prioritaet"]
+          selbst_bis: string | null
           titel: string
           user_id: string
+          wiederhol_regel: string | null
+          zeitschaetzung_min: number | null
           zugewiesen_an: string | null
         }
         Insert: {
+          bearbeitung_bis?: string | null
+          bearbeitung_von?: string | null
           erledigt?: boolean
+          erledigt_am?: string | null
           erstellt_am?: string
           fach_id?: string | null
           faellig_am?: string | null
           id?: string
           parent_id?: string | null
           prioritaet?: Database["public"]["Enums"]["prioritaet"]
+          selbst_bis?: string | null
           titel: string
           user_id: string
+          wiederhol_regel?: string | null
+          zeitschaetzung_min?: number | null
           zugewiesen_an?: string | null
         }
         Update: {
+          bearbeitung_bis?: string | null
+          bearbeitung_von?: string | null
           erledigt?: boolean
+          erledigt_am?: string | null
           erstellt_am?: string
           fach_id?: string | null
           faellig_am?: string | null
           id?: string
           parent_id?: string | null
           prioritaet?: Database["public"]["Enums"]["prioritaet"]
+          selbst_bis?: string | null
           titel?: string
           user_id?: string
+          wiederhol_regel?: string | null
+          zeitschaetzung_min?: number | null
           zugewiesen_an?: string | null
         }
         Relationships: [
@@ -2458,6 +2570,10 @@ export type Database = {
         Returns: { minuten: number; user_id: string; username: string | null }[]
       }
       hochschule_zur_domain: { Args: { p_domain: string }; Returns: string }
+      erinnerungen_erzeugen: {
+        Args: { jetzt?: string }
+        Returns: number
+      }
       benachrichtigungen_fuer_faellige_deadlines: {
         Args: never
         Returns: undefined

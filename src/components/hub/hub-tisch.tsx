@@ -24,6 +24,10 @@ import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
 import { bewegungReduziert, darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import { berlinDatum, berlinTageZwischen } from "@/lib/zeit";
+import { aufgabenAusZeilen } from "@/lib/aufgaben-liste";
+import { naechsteAbgabeOderPruefung } from "@/lib/gewichtung";
+import { restzeitGross, absolutesDatum } from "@/lib/countdown";
+import { ART_NAMEN } from "@/lib/aufgabe";
 import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
 
 const SPAETER_SCHLUESSEL = "universe-ergebnis-spaeter";
@@ -160,6 +164,17 @@ export function HubTisch({ d }: { d: TischDaten }) {
     return () => window.removeEventListener("keydown", esc);
   }, [bearbeiten]);
   const r = { bearbeiten, wahl, setzen: hubSetzen, merken };
+
+  // Countdown zur nächsten Abgabe oder Prüfung (Paket 5); steht sie schon unter Jetzt dran, die danach
+  const naechsteGrosse = useMemo(
+    () =>
+      naechsteAbgabeOderPruefung(
+        aufgabenAusZeilen({ todos: d.todos, deadlines: d.deadlines, pruefungen: d.pruefungen, noten: [] }).filter((a) => !(j?.art === "frist" && a.quelle === "deadline" && a.id === j.id)),
+        jetzt,
+      ),
+    [d.todos, d.deadlines, d.pruefungen, j, jetzt],
+  );
+  const grosseRest = naechsteGrosse?.fertigBis ? restzeitGross(naechsteGrosse.fertigBis, jetzt.getTime()) : null;
 
   const [speiseplan, setSpeiseplan] = useState(false);
   const naechsteFrist = d.deadlines
@@ -373,6 +388,28 @@ export function HubTisch({ d }: { d: TischDaten }) {
             </>
           )}
         </section>
+
+        {naechsteGrosse && grosseRest ? (
+          <section className="tisch-countdown" aria-labelledby="tisch-countdown-titel">
+            <h2 id="tisch-countdown-titel" className="tisch-abschnitt">
+              Nächste {naechsteGrosse.art === "PRUEFUNG" ? "Prüfung" : "Abgabe"}
+            </h2>
+            <button type="button" className="tisch-countdown-zeile" onClick={() => oeffne(naechsteGrosse.quelle, naechsteGrosse.id)}>
+              <span className="tisch-countdown-text">
+                <span className="tisch-countdown-titel">{naechsteGrosse.titel}</span>
+                <span className="tisch-meta">
+                  <span className={`aufgabe-art ${naechsteGrosse.art === "PRUEFUNG" ? "pruefung" : "abgabe"}`}>{ART_NAMEN[naechsteGrosse.art]}</span>
+                  {[fachName(naechsteGrosse.fachId), absolutesDatum(naechsteGrosse.fertigBis as string, jetzt.getTime())].filter(Boolean).join(", ")}
+                </span>
+              </span>
+              <span className="tisch-countdown-zahl">
+                <span className="sr-only">noch </span>
+                {grosseRest.wert}
+                <small>{grosseRest.einheit}</small>
+              </span>
+            </button>
+          </section>
+        ) : null}
 
         <Rahmen id="danach" {...r}>
         {danach.length ? (

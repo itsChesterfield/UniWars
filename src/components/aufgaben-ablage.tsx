@@ -1,9 +1,13 @@
 "use client";
 
-import { useCallback, type CSSProperties } from "react";
+import { useCallback, useRef, useState, type CSSProperties } from "react";
 import { ablegen } from "@/lib/bewegung/ablegen";
 import { GESCHAFFT_ZIEL, LIEGEN_MS, geschafftAblegen, geschafftEntfernen, useGeschafft } from "@/lib/aufgaben-geschafft";
-import { wochenPunkte, type Frist } from "@/lib/aufgaben-woche";
+import { abstandText, semesterLinie, type LinienEintrag } from "@/lib/semester-linie";
+import type { SemesterTermine } from "@/lib/semester";
+import { berlinTageZwischen } from "@/lib/zeit";
+import { bewegungReduziert } from "@/lib/personalisierung-store";
+import { meldung } from "@/components/meldung";
 
 /**
  * Aufgaben „abhaken mit Gewicht“ (Aufgabe 14), Teil 1: nach dem Abhaken bleibt die Zeile kurz durchgestrichen stehen,
@@ -79,38 +83,145 @@ export function HeuteGeschafft() {
   );
 }
 
-const TAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-const EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const ART_TEXT = { ABGABE: "Abgabe", PRUEFUNG: "Prüfung" } as const;
+const terminFormat = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
 
-/** Wochenlinie: sieben Tage ab heute, Fristpunkte, goldene Jetzt-Linie. Nur Überblick; bedient wird in den Listen darunter. */
-export function AufgabenWoche({ fristen, jetzt }: { fristen: Frist[]; jetzt: Date }) {
-  const { punkte, jetztLage } = wochenPunkte(fristen, jetzt);
-  const wochentag = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "Europe/Berlin" });
-  const tage = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(jetzt.getTime() + i * 86_400_000);
-    return { i, name: i === 0 ? "heute" : TAGE[EN.indexOf(wochentag.format(d))] };
-  });
+/** Springt zur Zeile in der Liste darunter und hebt sie kurz hervor. */
+function zurZeile(e: LinienEintrag) {
+  const zeile = document.getElementById(`aufgabe-${e.quelle}-${e.id}`);
+  if (!zeile) {
+    meldung("Dieser Eintrag steht in der gewählten Ansicht nicht in der Liste.", "hinweis");
+    return;
+  }
+  const ruhig = bewegungReduziert() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  zeile.scrollIntoView({ behavior: ruhig ? "auto" : "smooth", block: "center" });
+  zeile.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
+  zeile.classList.remove("aufgabe-hervor");
+  void zeile.getBoundingClientRect().width;
+  zeile.classList.add("aufgabe-hervor");
+  window.setTimeout(() => zeile.classList.remove("aufgabe-hervor"), 1800);
+}
+
+/**
+ * Paket 7: Semester-Linie. Links heute, rechts das Ende des Prüfungszeitraums. Nur Abgaben und Prüfungen in ihren
+ * Signalfarben, dichte Punkte mit Zahl. Maus: Karte beim Darüberfahren, Klick springt zur Zeile.
+ * Tippen und Tastatur: Karte öffnen, darin zur Zeile springen.
+ */
+export function AufgabenSemester({
+  eintraege,
+  faecher,
+  termine,
+  jetzt,
+}: {
+  eintraege: LinienEintrag[];
+  faecher: { id: string; name: string }[];
+  termine: SemesterTermine | null;
+  jetzt: Date;
+}) {
+  const linie = semesterLinie(eintraege, jetzt, termine);
+  const [offen, setOffen] = useState<number | null>(null);
+  const zeiger = useRef<string>("mouse");
+  const fachName = (id: string | null) => faecher.find((f) => f.id === id)?.name ?? null;
+  const tage = (e: LinienEintrag) => berlinTageZwischen(jetzt, new Date(e.termin));
+  const beschreibung = (e: LinienEintrag) =>
+    [ART_TEXT[e.art], e.titel, fachName(e.fachId), terminFormat.format(new Date(e.termin)), e.raum, abstandText(tage(e))].filter(Boolean).join(", ");
+
+  if (linie.leer) {
+    return (
+      <section className="ag-semester" aria-labelledby="ag-semester-titel">
+        <h2 id="ag-semester-titel" className="ag-semester-zeile">
+          Semester-Linie
+        </h2>
+        <p className="ag-leer">{termine ? "Das Semester ist vorbei. Mit dem nächsten Semester füllt sich die Linie wieder." : "Ohne Semesterzeiten gibt es noch keine Linie."}</p>
+      </section>
+    );
+  }
+
+  const { punkte, marken, pruefungszeit, naechstePruefung } = linie;
   return (
-    <section className="ag-woche" aria-labelledby="ag-woche-titel">
-      <h2 id="ag-woche-titel" className="sr-only">
-        Diese Woche: {punkte.length === 1 ? "eine Frist" : `${punkte.length} Fristen`} in den nächsten sieben Tagen, {punkte.filter((p) => p.art === "ueberfaellig").length} überfällig
+    <section className="ag-semester" aria-labelledby="ag-semester-titel">
+      <h2 id="ag-semester-titel" className="ag-semester-zeile">
+        {naechstePruefung ? (
+          <>
+            Nächste Prüfung: <strong>{naechstePruefung.eintrag.titel}</strong> {abstandText(naechstePruefung.tage)}
+          </>
+        ) : (
+          "Bis zum Semesterende ist keine Prüfung eingetragen."
+        )}
+        <span className="sr-only">
+          . Semester-Linie bis {terminFormat.format(new Date(`${linie.endeDatum}T12:00:00Z`)).split(",").slice(0, 2).join(",")}:{" "}
+          {eintraege.length === 0 ? "keine Abgaben und Prüfungen" : `${punkte.reduce((s, p) => s + p.eintraege.length, 0)} Abgaben und Prüfungen`}
+        </span>
       </h2>
-      <div className="ag-woche-band" aria-hidden="true">
+      <div
+        className="ag-semester-band"
+        onMouseLeave={() => zeiger.current === "mouse" && setOffen(null)}
+        onBlur={(ev) => {
+          if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) setOffen(null);
+        }}
+        onKeyDown={(ev) => {
+          if (ev.key === "Escape") setOffen(null);
+        }}
+      >
+        {pruefungszeit && (
+          <div className="ag-semester-pruefungszeit" style={{ "--von": pruefungszeit.von, "--bis": pruefungszeit.bis } as CSSProperties} aria-hidden="true" />
+        )}
         <div className="ag-woche-spur" aria-hidden="true" />
-        <div className="ag-woche-lauf jetzt" style={{ "--lage": jetztLage } as CSSProperties} aria-hidden="true">
-          <i />
-        </div>
-        {punkte.map((p) => (
-          <div key={`${p.typ}-${p.id}`} className={`ag-woche-lauf punkt ${p.art}`} style={{ "--lage": p.lage } as CSSProperties}>
-            <i />
-          </div>
+        <ul className="ag-semester-punkte">
+          {punkte.map((p, i) => {
+            const einzeln = p.eintraege.length === 1;
+            return (
+              <li key={`${p.eintraege[0].quelle}-${p.eintraege[0].id}`} className="ag-semester-ort" style={{ "--lage": p.lage } as CSSProperties}>
+                <button
+                  type="button"
+                  className={`ag-semester-punkt ${p.art.toLowerCase()}${einzeln ? "" : " gruppe"}`}
+                  aria-label={einzeln ? beschreibung(p.eintraege[0]) : `${p.eintraege.length} Einträge: ${p.eintraege.map((e) => e.titel).join(", ")}`}
+                  aria-expanded={offen === i}
+                  onPointerDown={(ev) => (zeiger.current = ev.pointerType)}
+                  onMouseEnter={() => setOffen(i)}
+                  onFocus={() => setOffen(i)}
+                  onClick={() => {
+                    if (einzeln && zeiger.current === "mouse") zurZeile(p.eintraege[0]);
+                    else setOffen(offen === i && zeiger.current !== "mouse" ? null : i);
+                    zeiger.current = "mouse";
+                  }}
+                >
+                  {einzeln ? null : <span className="zahl">{p.eintraege.length}</span>}
+                </button>
+                {offen === i && (
+                  <div className="ag-semester-karte">
+                    <ul>
+                      {p.eintraege.map((e) => (
+                        <li key={`${e.quelle}-${e.id}`}>
+                          <button type="button" className="ag-semester-eintrag" onClick={() => zurZeile(e)}>
+                            <span className="ag-semester-kopf">
+                              <span className={`aufgabe-art ${e.art === "ABGABE" ? "abgabe" : "pruefung"}`}>{ART_TEXT[e.art]}</span>
+                              {fachName(e.fachId) && <span className="ag-semester-fach">{fachName(e.fachId)}</span>}
+                            </span>
+                            <strong>{e.titel}</strong>
+                            <span className="ag-semester-meta">
+                              {terminFormat.format(new Date(e.termin))}
+                              {e.raum ? `, ${e.raum}` : ""}, {abstandText(tage(e))}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className="ag-semester-marken" aria-hidden="true">
+        <span className="ag-semester-heute">heute</span>
+        {marken.map((m) => (
+          <span key={`${m.art}-${m.text}`} className={`ag-semester-marke ${m.art}`} style={{ "--lage": m.lage } as CSSProperties}>
+            {m.text}
+          </span>
         ))}
       </div>
-      <ol className="ag-woche-tage" aria-hidden="true">
-        {tage.map((t) => (
-          <li key={t.i}>{t.name}</li>
-        ))}
-      </ol>
     </section>
   );
 }
