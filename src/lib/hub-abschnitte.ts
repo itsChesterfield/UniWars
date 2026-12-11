@@ -6,8 +6,8 @@
 export const HUB_ABSCHNITTE = [
   { id: "danach", name: "Danach heute", was: "Die nächsten Aufgaben und Fristen von heute", beweglich: false },
   { id: "tag", name: "Dein Tag", was: "Termine ab einer Stunde vor jetzt, freie Zeit, Mensa", beweglich: false },
-  { id: "tage", name: "Nächste 14 Tage", was: "Fristen und Prüfungen ab morgen auf einer Achse", beweglich: true },
-  { id: "lernstand", name: "Lernstand je Prüfung", was: "Wie viel sitzt und was heute dran ist", beweglich: true },
+  { id: "tage", name: "Nächste 10 Tage", was: "Fristen und Prüfungen ab morgen auf einer Achse", beweglich: true },
+  { id: "lernstand", name: "Klausuren", was: "Ergebnis nach der Klausur und Vorschlag zur Klausurphase; der Lernstand steht im Fortschritt", beweglich: true },
   { id: "zuletzt", name: "Zuletzt geöffnet", was: "Die letzten drei Dateien", beweglich: true },
 ] as const;
 
