@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -57,7 +58,7 @@ export function PodcastBereich({ podcasts, faecher, optionen, kiVerfuegbar }: { 
             const fach = faecher.find((f) => f.id === p.fach_id);
             return (
               <li key={p.id} className="entry-row fach-zeile">
-                <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+                <span className="fach-farbe" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />
                 <div className="entry-info">
                   <Link href={`/transkription/podcast/${p.id}`} className="entry-title kk-name">
                     {p.titel}

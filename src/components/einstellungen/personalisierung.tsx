@@ -301,8 +301,8 @@ export function Personalisierung({
         <div className="designkarten" role="group" aria-label="Design">
           {(
             [
-              ["DUNKEL", "Dunkel, Akzent Gold", <Vorschau key="n" design="nacht" />],
-              ["HELL", "Hell, Akzent Blau", <Vorschau key="h" design="hochschule" />],
+              ["DUNKEL", "Dunkel, nah an Schwarz", <Vorschau key="n" design="nacht" />],
+              ["HELL", "Hell, Tinte auf Weiß", <Vorschau key="h" design="hochschule" />],
               [
                 "SYSTEM",
                 "Hell Hochschule, dunkel Sternenhimmel",

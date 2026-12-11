@@ -24916,3 +24916,208 @@ html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
     grid-row: 1 / span 9;
   }
 }
+
+/* ===== Aufräumen 11.12. (5): Karteikarten ===== */
+
+/* Anlegen rechts im Kopf jedes Fachs */
+.kk-band-kopf .kk-band-neu {
+  flex-direction: row;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding: 0;
+}
+
+/* Keine Einblendung beim Laden (Designregeln §7); das Panel steht sofort */
+.kk-panel {
+  animation: none;
+}
+
+.kk-panel-titel {
+  font-weight: 600;
+}
+
+/* ===== Aufräumen 11.12. (6): Auswahlfelder ohne Browser-Bauteil ===== */
+
+/* Anpassbares select (appearance: base-select): gleiche Semantik und Tastatur wie das native Feld,
+   aber die Liste ist eine schwebende Ebene im Design von UniVerse. Browser ohne Unterstützung zeigen weiter das native Feld. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker-icon {
+    color: var(--text-3);
+    transition: rotate var(--dur-micro) var(--ease-out);
+  }
+
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  ::picker(select) {
+    margin-top: var(--space-1);
+    padding: var(--space-1);
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--ebene);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  }
+
+  select option {
+    min-height: 32px;
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-s);
+    font-size: var(--text-standard);
+  }
+
+  select option:hover,
+  select option:focus-visible {
+    background: var(--flaeche-hover);
+    outline: none;
+  }
+
+  select option:checked {
+    font-weight: 500;
+  }
+
+  select option::checkmark {
+    color: var(--text-2);
+  }
+}
+
+/* ===== Aufräumen 11.12. (7): Kleinteile aus dem Rundgang ===== */
+
+/* Native Häkchen und Optionsfelder in den Farben des Designs, nie im Browser-Blau */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--handeln);
+}
+
+/* Schalter eckig, auch der Knopf darin (Vollrund nur Avatar und Ladekreisel) */
+.schalter::after {
+  border-radius: 2px;
+}
+
+/* Kopfleiste als Container: das Datum weicht nach der Breite der Leiste, nicht des Fensters
+   (Einstellungen haben eine zweite Spalte, dort lief die Eingabe bei 1440 px über Glocke und Datum) */
+.kopfleiste {
+  container: kopf / inline-size;
+}
+
+@container kopf (max-width: 1100px) {
+  .kopf-rechts .heute-rest {
+    display: none;
+  }
+}
+
+@container kopf (max-width: 1000px) {
+  .kopf-rechts .heute {
+    display: none;
+  }
+
+  .kopfleiste .eingabe-alles {
+    width: min(var(--achse-breite), 48cqw);
+  }
+}
+
+/* Handy: im Pfad nur der aktuelle Bereich („Termine“ statt „Zentraler Hu / Termi…“); zurück geht über die Notch */
+@media (max-width: 600px) {
+  .kopfleiste .pfad-zurueck,
+  .kopfleiste .pfad-trenn {
+    display: none;
+  }
+}
+
+/* ===== Aufräumen 11.12. (8): Linien nur als Achse =====
+   Rundgang über alle Seiten (linien.py): diese Trennlinien standen zwischen Zeilen, Gruppen und Spalten.
+   Trennung jetzt über Abstand und Fläche (Designregeln §6). */
+.dat-spalte-aktion,
+.dat-spalte-auswahl,
+.dat-spalte-typ,
+.dat-spalte-name,
+.dat-spalte-material,
+.dat-spalte-groesse,
+.lit-spalte-wahl,
+.lit-spalte-autor,
+.lit-spalte-jahr,
+.lit-spalte-titel,
+.lit-spalte-typ,
+.lit-spalte-fach {
+  border-bottom-color: transparent;
+}
+
+.aufgaben-ordner,
+.wb-zahlen,
+.wz-zeile,
+.pdf-ordner-raster,
+.lr-raeume,
+.kliste.dat-sonder,
+.dat-speicher,
+.einst-formular.einst-passwort,
+.chat-layout {
+  border-top-color: transparent;
+}
+
+.aufgaben-ordner + .aufgaben-ordner {
+  margin-top: var(--space-4);
+}
+
+.notiz-reiter,
+.chat-kopf {
+  border-bottom-color: transparent;
+}
+
+.ws-buehne,
+.chat-spalte {
+  border-right-color: transparent;
+}
+
+.tra-start-raster {
+  border-block-color: transparent;
+}
+
+.tra-feld.tra-datei,
+.tra-start-raster > .tra-feld + .tra-feld {
+  border-left-color: transparent;
+}
+
+/* Die Eingabe im Chat liegt auf einer eigenen Fläche statt hinter einer Linie */
+.chat-eingabe {
+  border-top-color: transparent;
+  background: var(--karte);
+}
+
+/* Tabellenzeilen: Hover-Fläche statt Linie zeigt die Zeile */
+@media (hover: hover) and (pointer: fine) {
+  .dat-tabelle tbody tr:hover,
+  .lit-tabelle tbody tr:hover {
+    background: var(--flaeche-hover);
+  }
+}
+
+/* Aufnahme starten: Hauptknopf wie überall (hell), der rote Punkt allein sagt „Aufnahme“ */
+.tra-start {
+  height: 40px;
+  padding: 0 var(--space-5);
+  background: var(--handeln);
+  color: var(--auf-handeln);
+  box-shadow: var(--handeln-kante);
+  font-size: var(--text-standard);
+  font-weight: 500;
+}
+
+.tra-start:hover {
+  background: color-mix(in srgb, var(--handeln) 90%, var(--flaeche));
+}
+
+.tra-start:active {
+  transform: scale(0.97);
+}
+
+.tra-start .tra-punkt {
+  width: 10px;
+  height: 10px;
+  background: var(--color-error);
+}

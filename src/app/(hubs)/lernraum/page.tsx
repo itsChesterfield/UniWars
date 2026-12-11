@@ -9,6 +9,14 @@ import { naechsterSchritt, raumStand, raumUnter } from "@/lib/lernraum-schritt";
 
 export const metadata = { title: "Lernraum · UniVerse" };
 
+/** Satz zum Stand im Bereichskopf: „3 Fächer, in 2 davon sind Karten fällig.“ */
+function lernraumSatz(faecher: number, mitFaelligen: number): string {
+  const f = faecher === 1 ? "Ein Fach" : `${faecher} Fächer`;
+  if (!mitFaelligen) return `${f}, heute ist nichts fällig.`;
+  if (faecher === 1) return "Ein Fach, dort sind heute Karten fällig.";
+  return `${f}, in ${mitFaelligen === faecher ? "allen" : mitFaelligen === 1 ? "einem davon" : `${mitFaelligen} davon`} sind heute Karten fällig.`;
+}
+
 /** Lernraum: ein Raum pro Fach – Quellen sind die PDFs und Notizen des Fachs. */
 export default async function LernraumUebersicht() {
   const supabase = await createClient();
@@ -32,7 +40,7 @@ export default async function LernraumUebersicht() {
     <>
       <Bereichskopf
         titel="Lernraum"
-        untertitel={(faecher ?? []).length ? undefined : "Studio antwortet aus deinen Skripten und Notizen, belegt jede Aussage und baut dir Lernzettel, Quiz und Karteikarten."}
+        untertitel={(faecher ?? []).length ? lernraumSatz((faecher ?? []).length, new Set((stapel ?? []).filter((st) => anzahlFaellig((karten ?? []).filter((k) => k.stapel_id === st.id), jetzt) > 0).map((st) => st.fach_id)).size) : "Studio antwortet aus deinen Skripten und Notizen, belegt jede Aussage und baut dir Lernzettel, Quiz und Karteikarten."}
       />
       {(faecher ?? []).length === 0 ? (
         <Zustand

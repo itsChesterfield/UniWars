@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useState, useTransition, type CSSProperties } from "react";
 import posthog from "posthog-js";
 import { createNote, updateNote, deleteNote, type NoteInput } from "@/app/note/actions";
@@ -160,7 +161,7 @@ export function NoteManager({
           const fach = faecher.find((f) => f.id === n.fach_id);
           return (
             <li key={n.id} className={`entry-row fach-zeile${n.id === neu || neuIds?.has(n.id) ? " zeile-neu" : ""}`}>
-              {!fachAusblenden && <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />}
+              {!fachAusblenden && <span className="fach-farbe" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />}
               <div className="entry-info">
                 <span className="entry-title">{n.titel}</span>
                 <span className="entry-meta">

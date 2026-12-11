@@ -410,7 +410,6 @@ export function AssistentChat({
                 <li key={c}>
                   <button type="button" className="ki-vorschlag" onClick={() => void senden(c)} disabled={verbleibend === 0}>
                     <span>{c}</span>
-                    <Icon name="pfeil-rechts" groesse={16} />
                   </button>
                 </li>
               ))}

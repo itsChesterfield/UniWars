@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { GoldRing } from "@/components/bewegung/gold-fuellung";
@@ -28,11 +29,10 @@ export function LernRaeume({ raeume }: { raeume: Raum[] }) {
         const auf = offen === r.fachId;
         const inhaltId = `lr-raum-${r.fachId}`;
         return (
-          <li key={r.fachId} className={`lr-raum${auf ? " auf" : ""}`} style={{ "--c": r.farbe ?? "var(--text-3)" } as CSSProperties}>
+          <li key={r.fachId} className={`lr-raum${auf ? " auf" : ""}`} style={{ "--c": fachFarbe(r.farbe) ?? "var(--text-3)" } as CSSProperties}>
             <button type="button" className="lr-raum-kopf" aria-expanded={auf} aria-controls={inhaltId} onClick={() => setOffen(auf ? null : r.fachId)}>
-              <GoldRing wert={r.stand} groesse={56} staerke={4} einfuellen label={`Lernstand ${Math.round(r.stand * 100)} Prozent`}>
-                <span className="zahl lr-raum-prozent">{Math.round(r.stand * 100)}</span>
-              </GoldRing>
+              {/* Ring ohne Zahl darin und ohne Füllen beim Laden (Designregeln §7, §10) */}
+              <GoldRing wert={r.stand} groesse={40} staerke={4} label={`Lernstand ${Math.round(r.stand * 100)} Prozent`} />
               <span className="lr-raum-name">
                 <span>{r.name}</span>
                 <small>{r.unter}</small>
@@ -58,7 +58,6 @@ export function LernRaeume({ raeume }: { raeume: Raum[] }) {
                 </dl>
                 <Link href={`/lernraum/${r.fachId}`} className="knopf leise klein">
                   Raum betreten
-                  <Icon name="pfeil-rechts" groesse={16} />
                 </Link>
               </div>
             )}
