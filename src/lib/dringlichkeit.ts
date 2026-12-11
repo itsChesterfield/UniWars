@@ -10,8 +10,17 @@ import { berlinDatum, berlinMitternacht, berlinTageZwischen } from "./zeit.ts";
 export const TAGESMASS_STUNDEN = 3;
 /** Ohne Zeitschätzung zählt jede offene Unteraufgabe so viele Stunden. */
 export const STUNDEN_PRO_UNTERAUFGABE = 0.5;
-/** Nähe und Gesamtlast schauen so viele Tage voraus. */
+/** Nähe schaut so viele Tage voraus. */
 export const NAEHE_TAGE = 14;
+/**
+ * Ohne Zeitschätzung: so viele Stunden Arbeit nimmt die Rechnung für eine Prüfung bzw. Abgabe an (Max 11.12.).
+ * Nur intern für die Reihenfolge, nie als Schätzung angezeigt (Fokuszeit bleibt bei der eigenen Schätzung).
+ */
+export const STANDARD_AUFWAND_STUNDEN = { PRUEFUNG: 20, ABGABE: 5 } as const;
+/** Stufe 2: Prüfungen in so vielen Tagen, Abgaben in so vielen Tagen stehen über normalen Aufgaben. */
+export const BALD_TAGE = { PRUEFUNG: 14, ABGABE: 7 } as const;
+/** Bis so viele Tage nach der Frist gilt etwas noch als „heute dran“ (danach liegt es in „Überfällig“). */
+export const NOCH_DRAN_TAGE = 2;
 
 const WICHTIGKEIT_PUNKTE = { NIEDRIG: 0, MITTEL: 15, HOCH: 30 } as const;
 
@@ -25,14 +34,21 @@ export type DringlichkeitTeile = {
   alter: number;
 };
 
-/** Restarbeit R in Stunden. */
+/** Rechnet die Restarbeit mit dem Standard-Aufwand, weil keine eigene Zeitschätzung da ist? */
+export function aufwandIstStandard(a: Aufgabe): boolean {
+  return !(a.zeitschaetzungMin !== null && a.zeitschaetzungMin > 0) && a.art !== "AUFGABE" && !a.istUnteraufgabe;
+}
+
+/**
+ * Restarbeit R in Stunden: eigene Zeitschätzung mal offener Anteil der Unteraufgaben. Ohne Schätzung bei
+ * Prüfung und Abgabe der Standard-Aufwand mal offener Anteil, sonst 30 Minuten je offene Unteraufgabe.
+ */
 export function restarbeitStunden(a: Aufgabe): number {
   const { gesamt, erledigt } = a.unteraufgaben;
   const offen = Math.max(0, gesamt - erledigt);
-  if (a.zeitschaetzungMin !== null && a.zeitschaetzungMin > 0) {
-    const offenerAnteil = gesamt > 0 ? offen / gesamt : 1;
-    return (a.zeitschaetzungMin / 60) * offenerAnteil;
-  }
+  const offenerAnteil = gesamt > 0 ? offen / gesamt : 1;
+  if (a.zeitschaetzungMin !== null && a.zeitschaetzungMin > 0) return (a.zeitschaetzungMin / 60) * offenerAnteil;
+  if (aufwandIstStandard(a) && a.art !== "AUFGABE") return STANDARD_AUFWAND_STUNDEN[a.art] * offenerAnteil;
   return offen * STUNDEN_PRO_UNTERAUFGABE;
 }
 
@@ -67,30 +83,49 @@ function hatKeinDatum(a: Aufgabe): boolean {
   return !a.fertigBis && !a.selbstBis && !a.bearbeitungVon && !a.bearbeitungBis;
 }
 
-/**
- * Überlast ü = G ÷ K, mindestens 1. G ist die Summe der Tagesbedarfe aller offenen Aufgaben,
- * deren Bearbeitungszeitraum heute läuft oder deren Deadline in den nächsten 14 Tagen liegt.
- */
-export function ueberlast(aufgaben: readonly Aufgabe[], jetzt: Date): number {
-  const heute = berlinDatum(jetzt);
-  let gesamt = 0;
-  for (const a of aufgaben) {
-    if (a.erledigt) continue;
-    const ziel = a.selbstBis ?? a.fertigBis;
-    const deadlineBald = ziel !== null && berlinTageZwischen(jetzt, new Date(ziel)) <= NAEHE_TAGE;
-    if (zeitraumLaeuft(a, heute) || deadlineBald) gesamt += tagesbedarf(a, jetzt);
-  }
-  return Math.max(1, gesamt / TAGESMASS_STUNDEN);
+/** Kalendertage von heute bis zum Zeitpunkt (negativ = vorbei), null ohne Zeitpunkt. */
+function tageBis(iso: string | null, jetzt: Date): number | null {
+  return iso ? berlinTageZwischen(jetzt, new Date(iso)) : null;
 }
 
-/** Alle Teile einzeln, ungerundet. ueberlastWert kommt aus ueberlast(). */
-export function dringlichkeitTeile(a: Aufgabe, jetzt: Date, ueberlastWert = 1): DringlichkeitTeile {
+/** Heute oder in den letzten 2 Tagen fällig (noch nicht in „Überfällig“), oder eigene Deadline heute. */
+function faelligHeute(a: Aufgabe, jetzt: Date): boolean {
+  const echt = tageBis(a.fertigBis, jetzt);
+  return (echt !== null && echt <= 0 && echt >= -NOCH_DRAN_TAGE) || tageBis(a.selbstBis, jetzt) === 0;
+}
+
+/**
+ * Eltern, unter denen heute etwas fällig ist, als „quelle:id“. Eine Unteraufgabe, die heute dran ist,
+ * hebt ihre Abgabe, Prüfung oder Aufgabe in Stufe 1.
+ */
+export function elternHeuteDran(alle: readonly Aufgabe[], jetzt: Date): Set<string> {
+  const eltern = new Set<string>();
+  for (const a of alle) if (a.eltern && !a.erledigt && faelligHeute(a, jetzt)) eltern.add(a.eltern);
+  return eltern;
+}
+
+export type Stufe = 1 | 2 | 3;
+
+/**
+ * Stufe zuerst, Punkte danach (Max 11.12.):
+ *   1 heute dran (egal welche Art, auch über eine Unteraufgabe),
+ *   2 Prüfung in den nächsten 14 Tagen, Abgabe in den nächsten 7 Tagen,
+ *   3 alles andere.
+ */
+export function stufe(a: Aufgabe, jetzt: Date, heuteDran: ReadonlySet<string> = new Set()): Stufe {
+  if (faelligHeute(a, jetzt) || heuteDran.has(`${a.quelle}:${a.id}`)) return 1;
+  const tage = tageBis(a.fertigBis, jetzt);
+  if (a.art !== "AUFGABE" && tage !== null && tage >= 0 && tage <= BALD_TAGE[a.art]) return 2;
+  return 3;
+}
+
+/** Alle Teile einzeln, ungerundet. Ohne Überlast (Max 11.12.): jede Aufgabe zählt nur mit ihrem eigenen Bedarf. */
+export function dringlichkeitTeile(a: Aufgabe, jetzt: Date): DringlichkeitTeile {
   const heute = berlinDatum(jetzt);
   const t = tageUebrig(a, jetzt);
   const b = tagesbedarf(a, jetzt);
-  const ue = Math.max(1, ueberlastWert);
 
-  const zeitdruck = 50 * Math.min(1, (b * ue) / TAGESMASS_STUNDEN);
+  const zeitdruck = 50 * Math.min(1, b / TAGESMASS_STUNDEN);
   const naehe = t !== null && t <= NAEHE_TAGE ? 20 * (1 - t / NAEHE_TAGE) ** 2 : 0;
 
   const jetztMs = jetzt.getTime();
@@ -109,40 +144,72 @@ export function dringlichkeitTeile(a: Aufgabe, jetzt: Date, ueberlastWert = 1): 
 }
 
 /** Sortierwert = Summe aller Teile (ungerundet, keine Obergrenze). */
-export function dringlichkeit(a: Aufgabe, jetzt: Date, ueberlastWert = 1): number {
-  const t = dringlichkeitTeile(a, jetzt, ueberlastWert);
+export function dringlichkeit(a: Aufgabe, jetzt: Date): number {
+  const t = dringlichkeitTeile(a, jetzt);
   return t.zeitdruck + t.naehe + t.puffer + t.wichtigkeit + t.zeitraum + t.note + t.alter;
 }
 
-/** Sortiert absteigend nach Dringlichkeit, die Überlast wird aus allen übergebenen Aufgaben berechnet. */
+/**
+ * Sortiert nach Stufe, innerhalb der Stufe absteigend nach Punkten. `alle` liefert die Unteraufgaben,
+ * die ihre Eltern in Stufe 1 heben (Standard: die Liste selbst).
+ */
 export function nachDringlichkeit<A extends Aufgabe>(aufgaben: readonly A[], jetzt: Date, alle: readonly Aufgabe[] = aufgaben): A[] {
-  const ue = ueberlast(alle, jetzt);
-  const werte = new Map(aufgaben.map((a) => [a, dringlichkeit(a, jetzt, ue)]));
-  return [...aufgaben].sort((x, y) => (werte.get(y) ?? 0) - (werte.get(x) ?? 0) || x.titel.localeCompare(y.titel, "de"));
+  const heuteDran = elternHeuteDran(alle, jetzt);
+  const werte = new Map(aufgaben.map((a) => [a, { stufe: stufe(a, jetzt, heuteDran), punkte: dringlichkeit(a, jetzt) }]));
+  return [...aufgaben].sort((x, y) => {
+    const wx = werte.get(x)!;
+    const wy = werte.get(y)!;
+    return wx.stufe - wy.stufe || wy.punkte - wx.punkte || x.titel.localeCompare(y.titel, "de");
+  });
+}
+
+const zahl = (n: number) => String(n).replace(".", ",");
+
+/** „heute“, „morgen“, „in 3 Tagen“, „seit gestern“, „seit 2 Tagen“ */
+function wannText(tage: number): string {
+  if (tage === 0) return "heute";
+  if (tage === 1) return "morgen";
+  if (tage === -1) return "seit gestern";
+  return tage < 0 ? `seit ${-tage} Tagen` : `in ${tage} Tagen`;
 }
 
 /**
- * Warum steht eine Aufgabe oben? Die zwei größten Teile der Dringlichkeit in Worten (Rückmeldung Max, 11.12.).
- * Leer, wenn nichts davon ins Gewicht fällt.
+ * Warum steht eine Aufgabe oben? Zuerst die Stufe, wenn sie den Ausschlag gibt („heute fällig“,
+ * „Prüfung in 7 Tagen“), dann die größten Teile der Punkte in Worten, höchstens zwei Gründe.
+ * Ein Standard-Aufwand heißt „ca. … (Standard)“, damit er nicht wie eine eigene Schätzung aussieht.
  */
-export function dringlichkeitGrund(a: Aufgabe, jetzt: Date, ueberlastWert = 1): string[] {
-  const teile = dringlichkeitTeile(a, jetzt, ueberlastWert);
-  const t = tageUebrig(a, jetzt);
+export function dringlichkeitGrund(a: Aufgabe, jetzt: Date, heuteDran: ReadonlySet<string> = new Set()): string[] {
+  const teile = dringlichkeitTeile(a, jetzt);
+  const s = stufe(a, jetzt, heuteDran);
+  const echt = tageBis(a.fertigBis, jetzt);
   const ziel = zielZeitpunkt(a);
-  const tageBis = ziel ? berlinTageZwischen(jetzt, ziel) : null;
-  const wann = tageBis === null ? "" : tageBis <= 0 ? "heute" : tageBis === 1 ? "morgen" : `in ${tageBis} Tagen`;
-  const stunden = Math.round(restarbeitStunden(a) * 2) / 2;
+  const zielTage = ziel ? berlinTageZwischen(jetzt, ziel) : null;
+  const vorne: string[] = [];
   const gruende: { punkte: number; text: string }[] = [];
-  const bis = tageBis === null ? "" : tageBis <= 0 ? "bis heute" : tageBis === 1 ? "bis morgen" : `in ${tageBis} Tagen`;
-  if (teile.zeitdruck >= 10 && t !== null) gruende.push({ punkte: teile.zeitdruck, text: `${String(stunden).replace(".", ",")} h Arbeit ${bis}` });
-  else if (teile.naehe >= 4) gruende.push({ punkte: teile.naehe, text: `fällig ${wann}` });
+
+  if (s === 1) {
+    if (echt !== null && echt <= 0 && echt >= -NOCH_DRAN_TAGE) vorne.push(echt === 0 ? "heute fällig" : `fällig ${wannText(echt)}`);
+    else if (tageBis(a.selbstBis, jetzt) === 0) vorne.push("eigene Deadline heute");
+    else vorne.push("Unteraufgabe heute fällig");
+  } else if (s === 2 && echt !== null) {
+    vorne.push(`${a.art === "PRUEFUNG" ? "Prüfung" : "Abgabe"} ${wannText(echt)}`);
+  }
+
+  const stunden = Math.round(restarbeitStunden(a) * 2) / 2;
+  if (teile.zeitdruck >= 10 && zielTage !== null) {
+    const arbeit = `${aufwandIstStandard(a) ? "ca. " : ""}${zahl(stunden)} h ${a.art === "PRUEFUNG" ? "Lernen" : "Arbeit"}`;
+    // Das Datum steht schon vorne, wenn die Stufe es nennt; eine frühere eigene Deadline kommt trotzdem dazu
+    const schonVorne = s !== 3 && vorne.length > 0 && zielTage === echt;
+    const bis = schonVorne ? "" : zielTage <= 0 ? " bis heute" : zielTage === 1 ? " bis morgen" : ` in ${zielTage} Tagen`;
+    gruende.push({ punkte: teile.zeitdruck, text: `${arbeit}${bis}${aufwandIstStandard(a) ? " (Standard)" : ""}` });
+  } else if (s === 3 && teile.naehe >= 4 && zielTage !== null) {
+    gruende.push({ punkte: teile.naehe, text: `fällig ${wannText(Math.max(0, zielTage))}` });
+  }
   if (teile.puffer > 0) gruende.push({ punkte: teile.puffer + 1, text: "eigene Deadline vorbei" });
-  if (a.art !== "AUFGABE" && a.gewichtung) gruende.push({ punkte: teile.note, text: `${String(a.gewichtung).replace(".", ",")} % der Note` });
+  if (a.art !== "AUFGABE" && a.gewichtung) gruende.push({ punkte: teile.note, text: `${zahl(a.gewichtung)} % der Note` });
   if (a.wichtigkeit === "HOCH") gruende.push({ punkte: teile.wichtigkeit, text: "als wichtig markiert" });
   if (teile.zeitraum > 0) gruende.push({ punkte: teile.zeitraum, text: "Bearbeitungszeitraum läuft" });
   if (teile.alter >= 7) gruende.push({ punkte: teile.alter, text: `liegt seit ${Math.round(teile.alter)} Tagen` });
-  return gruende
-    .sort((x, y) => y.punkte - x.punkte)
-    .slice(0, 2)
-    .map((g) => g.text);
+  const rest = gruende.sort((x, y) => y.punkte - x.punkte).map((g) => g.text);
+  return [...vorne, ...rest].slice(0, 2);
 }

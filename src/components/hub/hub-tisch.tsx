@@ -1,6 +1,7 @@
 "use client";
 
 import type { HubDaten } from "@/components/hub/hub-daten";
+import type { Tables } from "@/lib/supabase/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
@@ -47,6 +48,8 @@ export type BuehneDaten = HubDaten & {
 export type TischDaten = BuehneDaten & {
   /** Lernstand aller Karten je Fach, für „x % der Karten sitzen“ */
   kartenStand: { fachId: string | null; intervall_tage: number }[];
+  /** Noten für die Gewichtung in „Jetzt dran“ (gleiche Rechnung wie die Aufgabenliste) */
+  noten?: Tables<"note">[];
 };
 
 /** Kürzel-Chip nur am Anfang einer Zeile (DESIGN.md Abschnitt 3) */
@@ -112,7 +115,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const tag = heute ?? tage[0];
 
   // Alle Aufgaben wie in der Aufgabenliste: „Jetzt dran“ ist die dringendste, die Art ist egal (Max 11.12.)
-  const alleAufgaben = useMemo(() => aufgabenAusZeilen({ todos: d.todos, deadlines: d.deadlines, pruefungen: d.pruefungen, noten: [] }), [d.todos, d.deadlines, d.pruefungen]);
+  const alleAufgaben = useMemo(() => aufgabenAusZeilen({ todos: d.todos, deadlines: d.deadlines, pruefungen: d.pruefungen, noten: d.noten ?? [] }), [d.todos, d.deadlines, d.pruefungen, d.noten]);
   const jLive = jetztDran({ aufgaben: alleAufgaben, pruefungen: d.pruefungen, karten: kartenJeFach }, jetzt);
   // Abgabe raus: Jetzt dran bleibt mit dem Satz stehen, bis Rückgängig abgelaufen ist
   const [abgabe, setAbgabe] = useState<{ j: NonNullable<typeof jLive>; satz: string | null } | null>(null);
