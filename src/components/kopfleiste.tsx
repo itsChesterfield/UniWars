@@ -179,7 +179,7 @@ export function Kopfleiste({
           <Heute />
         ) : (
           <p className="offline-satz" role="status" title="Offline. Speichern geht erst wieder mit Verbindung.">
-            Offline<span className="offline-lang">. Speichern geht erst wieder mit Verbindung.</span>
+            Offline<span className="offline-lang">, Speichern geht gerade nicht.</span>
           </p>
         )}
       </div>

@@ -25208,6 +25208,12 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
   flex: 0 1 auto;
 }
 
+/* Der Satz darf schrumpfen, statt in die Eingabe zu laufen */
+.kopfleiste .kopf-rechts,
+.kopfleiste .status {
+  min-width: 0;
+}
+
 @container kopf (max-width: 1100px) {
   .kopfleiste .offline-lang {
     display: none;
