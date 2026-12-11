@@ -15957,14 +15957,6 @@ dialog.menue::backdrop {
 }
 
 /* Offline braucht Platz für den Satz: Feld schmaler, KW und Uhrzeit treten zurück */
-.kopfleiste:has(.offline-satz) .eingabe-alles {
-  width: min(280px, 28%);
-}
-
-.kopfleiste:has(.offline-satz) .heute-rest {
-  display: none;
-}
-
 .rpunkt .tip kbd {
   font-family: var(--font-body), system-ui, sans-serif;
 }
@@ -16086,10 +16078,6 @@ html[data-eingebettet] .arbeitsflaeche {
   }
 
   /* Offline braucht am Handy den Platz des Pfads; zwei Zeilen passen in die Kopfleiste */
-  .kopfleiste:has(.offline-satz) .pfad {
-    display: none;
-  }
-
   .kopfleiste .offline-satz {
     white-space: normal;
     font-size: var(--text-klein);
@@ -25120,4 +25108,130 @@ input[type="radio"] {
   width: 10px;
   height: 10px;
   background: var(--color-error);
+}
+
+/* ===== Aufräumen 11.12. (9): Befunde der Qualitätsprüfung ===== */
+
+/* Auswahlfelder (base-select): Text mittig, Pfeil wie überall als Winkel statt „▼“ */
+@supports (appearance: base-select) {
+  select {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  select.field,
+  .field select,
+  label select {
+    display: flex;
+  }
+
+  select::picker-icon {
+    content: "";
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
+/* Nachfragen nach dem Termin: eine Frage nach der anderen statt zwei übereinander */
+body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
+  display: none;
+}
+
+/* Eingabe für alles: das Beispiel weicht mit Auslassungspunkten, wenn die Leiste schmal wird (Einstellungen bei 1180 px) */
+.kopfleiste .eingabe-alles-beispiel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Termine: kurze Blöcke zeigen den Titel in einer Zeile mit Auslassungspunkten, nie halb abgeschnitten */
+@media (max-width: 760px) {
+  .tz-termin-titel {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* Lernrunde: „Abfragen mit“ auf der getönten Knopffläche braucht Text 2 für 4,5:1 */
+.kk-abrufart-vor {
+  color: var(--text-2);
+}
+
+/* Links im Fließtext sind unterstrichen (WCAG 1.4.1), nicht nur fett */
+.ki-einwilligung a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+}
+
+/* PDF-Leiste: Gruppen durch Abstand statt Linie (Linien nur als Achse) */
+.pdf-leiste .pdf-gruppe {
+  margin-left: var(--space-2);
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Schmale PDF-Leiste scrollt: rechts läuft sie aus, damit man sieht, dass mehr kommt */
+@container (max-width: 760px) {
+  .pdf-reader .pdf-leiste {
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
+  }
+}
+
+/* Noten, Rechner: Überschriften der Teile brechen um statt abgeschnitten zu werden */
+.rechner-teil h3 {
+  overflow-wrap: anywhere;
+}
+
+/* Fehler eines Bereichs: links an der Inhaltskante wie Leer- und „nicht mehr da“-Zustände, statt eingerückt und schmal umbrochen */
+.zustand.z-fehler:not(.z-region) {
+  margin: var(--space-10) 0 var(--space-12);
+  padding: 0;
+}
+
+.zustand.z-fehler:not(.z-region) :is(h1, h2) {
+  max-width: 32ch;
+  font-size: var(--text-titel);
+  line-height: 1.2;
+}
+
+/* Offline-Satz rechts statt des Datums; wird die Leiste schmal, bleibt nur „Offline“ (ganzer Satz im Tooltip) */
+.kopfleiste .offline-satz {
+  flex: 0 1 auto;
+}
+
+@container kopf (max-width: 1100px) {
+  .kopfleiste .offline-lang {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .kopfleiste .offline-lang {
+    display: none;
+  }
+
+  .kopfleiste .offline-satz {
+    white-space: nowrap;
+  }
+}
+
+/* Klausuren im Hub: am Handy die Frage über die volle Breite, die Knöpfe gemeinsam darunter */
+@container tisch (max-width: 640px) {
+  .tisch-ergebnis > span {
+    flex-basis: 100%;
+  }
+}
+
+/* PDF-Fläche ist per Tab erreichbar; der Fokus zeigt sich als Rahmen innen, damit er nicht abgeschnitten wird */
+.pdf-flaeche:focus-visible {
+  outline-offset: -2px;
 }

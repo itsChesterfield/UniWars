@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { MaterialAmZiel } from "@/components/dateiablage/material-verknuepfungen";
 
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
@@ -19,7 +20,7 @@ import { track } from "@/lib/analytics";
 import { Icon } from "@/components/nav-icon";
 import { Skelett } from "@/components/skelett";
 import { FokusZeit } from "@/components/work-station/fokus-zeit";
-import { absolutesDatum } from "@/lib/countdown";
+import { absolutesDatum, restzeitGross } from "@/lib/countdown";
 
 const TYP_LABEL: Record<DetailZielTyp, string> = {
   todo: "To-Do",
@@ -171,19 +172,23 @@ export function DetailAnsicht({
               <p className="detail-meta">
                 {daten.fach && (
                   <>
-                    <span className="dot" style={{ background: daten.fach.farbe ?? "var(--text-3)" }} aria-hidden />
+                    <span className="dot" style={{ background: fachFarbe(daten.fach.farbe) ?? "var(--text-3)" }} aria-hidden />
                     {daten.fach.name},{" "}
                   </>
                 )}
                 {daten.faelligAm ? formatKurz(daten.faelligAm) : "Kein Termin"}
               </p>
             </div>
-            {daten.countdownTage !== null && (
-              <div className="detail-countdown">
-                <span className="zahl">{daten.countdownTage}</span>
-                <span>{daten.countdownTage === 1 ? "Tag" : "Tage"}</span>
-              </div>
-            )}
+            {daten.faelligAm && (() => {
+              // Gleiche Rechnung wie in Hub und Aufgaben („6 Stunden übrig“), nicht aufgerundete Tage (Prüfung 11.12.: „1 Tag“ bei 6 Stunden)
+              const r = restzeitGross(daten.faelligAm);
+              return (
+                <div className="detail-countdown">
+                  <span className="zahl">{r.wert}</span>
+                  <span>{r.ueberfaellig ? `${r.einheit} überfällig` : r.einheit}</span>
+                </div>
+              );
+            })()}
           </header>
 
           <section className="detail-abschnitt" aria-labelledby="detail-mitglieder">

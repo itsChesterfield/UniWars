@@ -149,12 +149,6 @@ export function Kopfleiste({
           <span>{titel}</span>
         )}
       </div>
-      {!online && (
-        <p className="offline-satz" role="status">
-          Offline. Speichern geht erst wieder mit Verbindung.
-        </p>
-      )}
-
       <Suspense fallback={null}><FaecherImHub /></Suspense>
       </div>
       {/* Eingabe für alles: öffnet die Palette, die Art, Fach, Datum, Zeit und Ort ohne KI erkennt (Aufgabe 17, Schritt 5) */}
@@ -180,7 +174,14 @@ export function Kopfleiste({
         {/* Idee-Flagge in der Kopfleiste statt schwebend unten rechts: dort lag sie auf Knöpfen (Testbefund 1.12.) */}
         <IdeaFlagAuto />
         <NotificationBell initial={benachrichtigungen} initialEinladungen={einladungen} />
-        <Heute />
+        {/* Offline steht rechts an der Stelle des Datums, damit Pfad und Eingabe auf ihrer Achse bleiben (Prüfung 11.12.) */}
+        {online ? (
+          <Heute />
+        ) : (
+          <p className="offline-satz" role="status" title="Offline. Speichern geht erst wieder mit Verbindung.">
+            Offline<span className="offline-lang">. Speichern geht erst wieder mit Verbindung.</span>
+          </p>
+        )}
       </div>
 
       {kiVerfuegbar && (

@@ -1063,7 +1063,10 @@ export function PdfReader({
           ref={scrollRef}
           onScroll={beimScrollen}
           onWheel={beimRad}
-          tabIndex={-1}
+          // Per Tab erreichbar, damit man die Seiten auch mit Pfeiltasten scrollen kann (axe: scrollable-region-focusable)
+          tabIndex={0}
+          role="region"
+          aria-label="PDF-Seiten"
           onPointerDown={(e) => {
             if (e.pointerType !== "mouse" || e.button !== 0) return;
             zeigerUnten.current = true;
