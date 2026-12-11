@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Icon } from "@/components/nav-icon";
 import { zahlSatz } from "@/lib/bereichskopf";
 
 export type Lage = {
@@ -45,7 +44,6 @@ export function Bereichskopf({
             {lage?.href ? (
               <Link href={lage.href} className="bk-lage-link">
                 {lage.text}
-                <Icon name="pfeil-rechts" groesse={16} />
               </Link>
             ) : (
               lage?.text

@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -600,7 +601,7 @@ export function WorkStation({
           ) : (
             <ul className="entry-list">
               {heute.map((e) => {
-                const farbe = { "--c": e.farbe ?? "var(--text-3)" } as CSSProperties;
+                const farbe = { "--c": fachFarbe(e.farbe) ?? "var(--text-3)" } as CSSProperties;
                 return (
                   <li key={e.fachId ?? "allgemein"} className="entry-row fach-zeile">
                     <span className="fach-farbe" style={farbe} aria-hidden />

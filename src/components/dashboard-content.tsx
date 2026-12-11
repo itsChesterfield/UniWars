@@ -24,6 +24,7 @@ import {
 import { Zustand } from "@/components/zustand";
 import { gesamtnote } from "@/lib/noten";
 import { FortschrittSeite } from "@/components/fortschritt-views";
+import { LernstandPruefungen } from "@/components/lernstand-pruefungen";
 import { SegmentedCard } from "@/components/segmented-card";
 import { ErfassenKnopf, HauptErfassenKnopf } from "@/components/erfassen-knopf";
 import type { Speiseplan } from "@/lib/mensa";
@@ -164,6 +165,7 @@ export function DashboardContent({
         <SegmentedCard
           title="Termine"
           titelVerstecken
+          startSchmal="heute"
           className={klasse}
           aktion={
             <KalenderButton
@@ -423,7 +425,12 @@ export function DashboardContent({
           {bereich === "fortschritt" && (
             <div className="dashboard-grid">
               <div className="span-12">
-                <FortschrittSeite lernSessions={lernSessions} faecher={faecher} settings={settings} />
+                <FortschrittSeite
+                  lernSessions={lernSessions}
+                  faecher={faecher}
+                  settings={settings}
+                  lernstand={<LernstandPruefungen pruefungen={pruefungen} faecher={faecher} karten={karten} kartenStand={kartenStand} serverJetzt={serverJetzt} />}
+                />
               </div>
             </div>
           )}

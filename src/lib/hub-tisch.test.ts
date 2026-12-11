@@ -179,6 +179,12 @@ test("Dein Tag beginnt eine Stunde vor jetzt", () => {
   assert.equal(tagesplan([stunde("VL", 9, 10)], FR, null, false, planFenster(FR)).filter((b) => b.art !== "luecke").length, 0);
 });
 
+test("Dein Tag schneidet einen laufenden Termin nicht ab", () => {
+  // FR liegt um 12 Uhr: Fenster ab 11; die Vorlesung 9:30 bis 11:30 reicht hinein, also ab 9
+  assert.deepEqual(planFenster(FR, [stunde("VL", 9.5, 11.5)]), { von: 9, bis: 20 });
+  assert.deepEqual(planFenster(FR, [stunde("VL", 9, 10)]), { von: 11, bis: 20 }, "vorbei vor dem Fenster: bleibt draußen");
+});
+
 test("Restzeit in Std. und Min., Sekunden erst in der letzten Stunde", () => {
   assert.deepEqual(restZeit("2026-12-04T13:29:30Z", FR), { text: "2 Std. 9 Min.", tickt: false });
   assert.deepEqual(restZeit("2026-12-04T13:20:00Z", FR), { text: "2 Std.", tickt: false });

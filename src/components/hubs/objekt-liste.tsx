@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -185,7 +186,7 @@ export function ObjektListe({
             }
             return (
               <li key={d.id} className="entry-row fach-zeile">
-                <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--linie-2)" } as React.CSSProperties} aria-hidden />
+                <span className="fach-farbe" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--linie-2)" } as React.CSSProperties} aria-hidden />
                 <div className="entry-info">
                   <Link href={href} className={`entry-title objekt-name${d.titel ? "" : " ohne"}`}>
                     {name}
