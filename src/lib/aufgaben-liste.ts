@@ -140,3 +140,33 @@ export function ansichtZahlen(aufgaben: readonly Aufgabe[], jetzt: Date): Record
     erledigt: aufgaben.filter((a) => erledigtDieseWoche(a, jetzt)).length,
   };
 }
+
+export type OrdnerArt = "abgaben" | "pruefungen" | "aufgaben" | "inbox" | "ueberfaellig" | "erledigt";
+
+export const ORDNER: { art: OrdnerArt; name: string }[] = [
+  { art: "abgaben", name: "Abgaben" },
+  { art: "pruefungen", name: "Prüfungen" },
+  { art: "aufgaben", name: "Aufgaben" },
+  { art: "inbox", name: "Inbox" },
+  { art: "ueberfaellig", name: "Überfällig" },
+  { art: "erledigt", name: "Erledigt" },
+];
+
+/**
+ * Ordner statt Umschalter (Rückmeldung Max, 11.12.): jede Aufgabe liegt in genau einem Ordner.
+ * Abgaben und Prüfungen haben eigene Ordner (nie in der Inbox); offene Aufgaben ohne Fach oder Zeitraum liegen in der Inbox;
+ * Überfälliges und Erledigtes (diese Woche, nach Fach) in eigenen Ordnern. Innerhalb nach Dringlichkeit.
+ */
+export function ordnerInhalt(aufgaben: readonly Aufgabe[], jetzt: Date, fachReihenfolge: readonly string[]): Record<OrdnerArt, Gruppe[]> {
+  const offen = aufgaben.filter((a) => istOffen(a) && !istUeberfaellig(a, jetzt));
+  const sortiert = (liste: Aufgabe[]) => [{ fachId: null, aufgaben: nachDringlichkeit(liste, jetzt, aufgaben) }];
+  const ueberfaellig = ansichtInhalt("ueberfaellig", aufgaben, jetzt, fachReihenfolge);
+  return {
+    abgaben: sortiert(offen.filter((a) => a.art === "ABGABE")),
+    pruefungen: sortiert(offen.filter((a) => a.art === "PRUEFUNG")),
+    aufgaben: sortiert(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a))),
+    inbox: sortiert(offen.filter((a) => a.art === "AUFGABE" && istInInbox(a))),
+    ueberfaellig,
+    erledigt: ansichtInhalt("erledigt", aufgaben, jetzt, fachReihenfolge),
+  };
+}

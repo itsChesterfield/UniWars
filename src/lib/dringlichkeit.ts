@@ -120,3 +120,29 @@ export function nachDringlichkeit<A extends Aufgabe>(aufgaben: readonly A[], jet
   const werte = new Map(aufgaben.map((a) => [a, dringlichkeit(a, jetzt, ue)]));
   return [...aufgaben].sort((x, y) => (werte.get(y) ?? 0) - (werte.get(x) ?? 0) || x.titel.localeCompare(y.titel, "de"));
 }
+
+/**
+ * Warum steht eine Aufgabe oben? Die zwei größten Teile der Dringlichkeit in Worten (Rückmeldung Max, 11.12.).
+ * Leer, wenn nichts davon ins Gewicht fällt.
+ */
+export function dringlichkeitGrund(a: Aufgabe, jetzt: Date, ueberlastWert = 1): string[] {
+  const teile = dringlichkeitTeile(a, jetzt, ueberlastWert);
+  const t = tageUebrig(a, jetzt);
+  const ziel = zielZeitpunkt(a);
+  const tageBis = ziel ? berlinTageZwischen(jetzt, ziel) : null;
+  const wann = tageBis === null ? "" : tageBis <= 0 ? "heute" : tageBis === 1 ? "morgen" : `in ${tageBis} Tagen`;
+  const stunden = Math.round(restarbeitStunden(a) * 2) / 2;
+  const gruende: { punkte: number; text: string }[] = [];
+  const bis = tageBis === null ? "" : tageBis <= 0 ? "bis heute" : tageBis === 1 ? "bis morgen" : `in ${tageBis} Tagen`;
+  if (teile.zeitdruck >= 10 && t !== null) gruende.push({ punkte: teile.zeitdruck, text: `${String(stunden).replace(".", ",")} h Arbeit ${bis}` });
+  else if (teile.naehe >= 4) gruende.push({ punkte: teile.naehe, text: `fällig ${wann}` });
+  if (teile.puffer > 0) gruende.push({ punkte: teile.puffer + 1, text: "eigene Deadline vorbei" });
+  if (a.art !== "AUFGABE" && a.gewichtung) gruende.push({ punkte: teile.note, text: `${String(a.gewichtung).replace(".", ",")} % der Note` });
+  if (a.wichtigkeit === "HOCH") gruende.push({ punkte: teile.wichtigkeit, text: "als wichtig markiert" });
+  if (teile.zeitraum > 0) gruende.push({ punkte: teile.zeitraum, text: "Bearbeitungszeitraum läuft" });
+  if (teile.alter >= 7) gruende.push({ punkte: teile.alter, text: `liegt seit ${Math.round(teile.alter)} Tagen` });
+  return gruende
+    .sort((x, y) => y.punkte - x.punkte)
+    .slice(0, 2)
+    .map((g) => g.text);
+}

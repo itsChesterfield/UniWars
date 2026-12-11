@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo, useState, useTransition, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { toggleTodoErledigt, deleteTodo } from "@/app/todo/actions";
 import { toggleDeadlineErledigt, deleteDeadline } from "@/app/deadline/actions";
 import { deletePruefung } from "@/app/pruefung/actions";
 import { fokusMinutenJeAufgabe, zeitVergleichText, type FokusSitzung } from "@/lib/fokus-zeit";
 import { ART_NAMEN, aufgabeSchluessel, fortschrittProzent, type Aufgabe } from "@/lib/aufgabe";
-import { zeitraumAbgelaufen } from "@/lib/aufgabe-regeln";
-import { ANSICHTEN, BLOCK_HOECHSTENS, aufgabenAusZeilen, ansichtInhalt, ansichtZahlen, blockAbgabenPruefungen, type Ansicht } from "@/lib/aufgaben-liste";
+import { istOffen, zeitraumAbgelaufen } from "@/lib/aufgabe-regeln";
+import { ORDNER, aufgabenAusZeilen, ordnerInhalt, type OrdnerArt } from "@/lib/aufgaben-liste";
+import { dringlichkeitGrund, ueberlast } from "@/lib/dringlichkeit";
 import { absolutesDatum, restMillisekunden, restzeitGross } from "@/lib/countdown";
 import { fachFarbe } from "@/lib/fach-farben";
 import type { FachOption } from "@/lib/fach-option";
@@ -31,13 +32,18 @@ import { vorlageAusAufgabe } from "@/lib/vorlage";
 
 const WICHTIGKEIT_TEXT = { HOCH: "wichtig", MITTEL: null, NIEDRIG: "unwichtig" } as const;
 
-const LEER: Record<Ansicht, { titel: string; text: string }> = {
-  dringlichkeit: { titel: "Nichts Offenes.", text: "Neue Aufgaben erfasst du mit Strg+O, die dringendste steht dann oben." },
-  fach: { titel: "Nichts Offenes.", text: "Offene Aufgaben stehen hier nach Fach sortiert." },
-  inbox: { titel: "Die Inbox ist leer.", text: "Aufgaben ohne Fach oder Bearbeitungszeitraum landen hier, bis du sie einplanst." },
-  ueberfaellig: { titel: "Nichts überfällig.", text: "Was mehr als zwei Tage über der Deadline liegt, sammelt sich hier." },
-  erledigt: { titel: "Diese Woche noch nichts erledigt.", text: "Abgehaktes erscheint hier bis Sonntag, ab Montag beginnt die Woche neu." },
+/** Text, wenn ein Ordner leer ist */
+const LEER: Record<OrdnerArt, string> = {
+  abgaben: "Keine offene Abgabe.",
+  pruefungen: "Keine anstehende Prüfung.",
+  aufgaben: "Nichts Offenes. Neue Aufgaben erfasst du mit Strg+O.",
+  inbox: "Die Inbox ist leer. Aufgaben ohne Fach oder Bearbeitungszeitraum landen hier, bis du sie einplanst.",
+  ueberfaellig: "Nichts überfällig. Was mehr als zwei Tage über der Deadline liegt, sammelt sich hier.",
+  erledigt: "Diese Woche noch nichts erledigt. Abgehaktes erscheint hier bis Sonntag.",
 };
+
+/** Am Anfang offen: Abgaben, Prüfungen, Aufgaben und die Inbox; Überfällig und Erledigt zugeklappt. */
+const START_OFFEN: Record<OrdnerArt, boolean> = { abgaben: true, pruefungen: true, aufgaben: true, inbox: true, ueberfaellig: false, erledigt: false };
 
 export function AufgabenAnsichten({
   deadlines,
@@ -67,9 +73,10 @@ export function AufgabenAnsichten({
 }) {
   const router = useRouter();
   const jetzt = useMemo(() => new Date(serverJetzt), [serverJetzt]);
-  const [ansicht, setAnsicht] = useState<Ansicht>(() => ANSICHTEN.find((x) => x.ansicht === startAnsicht)?.ansicht ?? "dringlichkeit");
-  const [erinnerungOffen, setErinnerungOffen] = useState(inboxErinnerung);
-  const [alleImBlock, setAlleImBlock] = useState(false);
+  const [offen, setOffen] = useState<Record<OrdnerArt, boolean>>(() => ({
+    ...START_OFFEN,
+    ...(startAnsicht === "inbox" || startAnsicht === "ueberfaellig" || startAnsicht === "erledigt" ? { [startAnsicht]: true } : {}),
+  }));
   const [lokal, setLokal] = useState<Record<string, boolean>>({});
   const [bearbeiten, setBearbeiten] = useState<Aufgabe | null>(null);
   const [neuPlanen, setNeuPlanen] = useState<Aufgabe | null>(null);
@@ -91,9 +98,8 @@ export function AufgabenAnsichten({
   );
   const fokusMinuten = useMemo(() => fokusMinutenJeAufgabe(fokusSitzungen, todos, deadlines), [fokusSitzungen, todos, deadlines]);
   const fachReihenfolge = useMemo(() => faecher.map((f) => f.id), [faecher]);
-  const block = blockAbgabenPruefungen(aufgaben, jetzt);
-  const gruppen = ansichtInhalt(ansicht, aufgaben, jetzt, fachReihenfolge);
-  const zahlen = ansichtZahlen(aufgaben, jetzt);
+  const ordner = ordnerInhalt(aufgaben, jetzt, fachReihenfolge);
+  const ue = useMemo(() => ueberlast(aufgaben.filter(istOffen), jetzt), [aufgaben, jetzt]);
   const sichtbar = (a: Aufgabe) => !ablage.weg.has(`${a.quelle}-${a.id}`);
   const fachVon = (id: string | null) => faecher.find((f) => f.id === id);
 
@@ -141,6 +147,7 @@ export function AufgabenAnsichten({
       aufgabe={a}
       fach={fachVon(a.fachId)}
       fokusMin={fokusMinuten.get(`${a.quelle}:${a.id}`) ?? 0}
+      grund={istOffen(a) ? dringlichkeitGrund(a, jetzt, ue) : []}
       jetzt={jetzt}
       userId={userId}
       eigeneDeadline={a.quelle === "deadline" && deadlines.find((d) => d.id === a.id)?.user_id === userId}
@@ -156,27 +163,24 @@ export function AufgabenAnsichten({
     />
   );
 
-  function ansichtWaehlen(neu: Ansicht) {
-    setAnsicht(neu);
-    if (neu === "inbox") inboxGelesen();
+  function umschalten(art: OrdnerArt) {
+    const neu = !offen[art];
+    setOffen((alt) => ({ ...alt, [art]: neu }));
   }
 
-  // Inbox offen: Erinnerung gelesen (einmal), danach verschwindet der Punkt an „Aufgaben“
-  function inboxGelesen() {
-    if (!erinnerungOffen) return;
-    setErinnerungOffen(false);
-    startTransition(async () => {
-      try {
-        await inboxErinnerungenGelesen();
-        router.refresh();
-      } catch {
-        // Punkt bleibt; beim nächsten Öffnen der Inbox neuer Versuch
-        setErinnerungOffen(true);
-      }
-    });
-  }
+  // Aus der Glocke (?ansicht=inbox): zum Ordner springen
+  useEffect(() => {
+    if (startAnsicht) document.getElementById(`aufgaben-ordner-${startAnsicht}`)?.scrollIntoView({ block: "start" });
+  }, [startAnsicht]);
 
-  const blockSichtbar = block.filter(sichtbar);
+  // Die Inbox ist beim Öffnen der Seite aufgeklappt: Erinnerung gilt als gelesen, der Punkt an „Aufgaben“ verschwindet
+  useEffect(() => {
+    if (!inboxErinnerung) return;
+    void inboxErinnerungenGelesen().then(() => router.refresh(), () => undefined);
+  }, [inboxErinnerung, router]);
+
+
+  const ordnerZahl = (art: OrdnerArt) => ordner[art].reduce((n, g) => n + g.aufgaben.filter(sichtbar).length, 0);
   return (
     <div className="aufgaben-ansichten">
       {fehler && (
@@ -188,74 +192,67 @@ export function AufgabenAnsichten({
         {hinweis}
       </p>
 
-      <section className="aufgaben-block" aria-labelledby="aufgaben-block-titel">
-        <h2 id="aufgaben-block-titel" className="abschnitt-titel">
-          Abgaben und Prüfungen
-        </h2>
-        {blockSichtbar.length === 0 ? (
-          <p className="aufgaben-leer">In den nächsten 14 Tagen steht keine Abgabe und keine Prüfung an.</p>
-        ) : (
-          <>
-            <ul className="entry-list">{(alleImBlock ? blockSichtbar : blockSichtbar.slice(0, BLOCK_HOECHSTENS)).map(zeile)}</ul>
-            {blockSichtbar.length > BLOCK_HOECHSTENS && (
-              <button type="button" className="knopf leise klein" onClick={() => setAlleImBlock((x) => !x)} aria-expanded={alleImBlock}>
-                {alleImBlock ? "Weniger anzeigen" : `Alle ${blockSichtbar.length} anzeigen`}
-              </button>
-            )}
-          </>
-        )}
-      </section>
-
-      <section className="aufgaben-liste" aria-labelledby="aufgaben-liste-titel">
-        <div className="aufgaben-liste-kopf">
-          <h2 id="aufgaben-liste-titel" className="sr-only">
-            Aufgaben
-          </h2>
-          <div className="segment aufgaben-umschalter" role="group" aria-label="Ansicht wählen">
-            {ANSICHTEN.map((x) => (
-              <button key={x.ansicht} type="button" aria-pressed={ansicht === x.ansicht} onClick={() => ansichtWaehlen(x.ansicht)}>
-                {x.name}
-                {(x.ansicht === "inbox" || x.ansicht === "ueberfaellig") && zahlen[x.ansicht] > 0 && <span className="zahl"> {zahlen[x.ansicht]}</span>}
-              </button>
-            ))}
-          </div>
-          <div className="aufgaben-werkzeuge">
-            <button type="button" className="knopf leise klein" onClick={() => setVorlagenOffen("anlegen")}>
-              Aus Vorlage
-            </button>
-            <button type="button" className="icon-knopf" aria-label="Vorlagen verwalten" title="Vorlagen verwalten" onClick={() => setVorlagenOffen("verwalten")}>
-              <Icon name="einstellungen" />
-            </button>
-          </div>
+      <div className="aufgaben-liste-kopf">
+        <h2 className="abschnitt-titel">Aufgaben</h2>
+        <div className="aufgaben-werkzeuge">
+          <button type="button" className="knopf leise klein" onClick={() => setVorlagenOffen("anlegen")}>
+            Aus Vorlage
+          </button>
+          <button type="button" className="icon-knopf" aria-label="Vorlagen verwalten" title="Vorlagen verwalten" onClick={() => setVorlagenOffen("verwalten")}>
+            <Icon name="einstellungen" />
+          </button>
         </div>
+      </div>
 
-        {ansicht === "inbox" && zahlen.inbox > 0 && (
-          <p className="aufgaben-hinweis">{inboxText(zahlen.inbox)}. Mit Fach und Bearbeitungszeitraum verlassen sie die Inbox.</p>
-        )}
-        {gruppen.every((g) => g.aufgaben.filter(sichtbar).length === 0) ? (
-          <Zustand art="leer" region ebene={3} titel={LEER[ansicht].titel} aktion={ansicht === "dringlichkeit" ? <ErfassenKnopf modus="SONSTIGE">Aufgabe erfassen</ErfassenKnopf> : undefined}>
-            {LEER[ansicht].text}
-          </Zustand>
-        ) : (
-          gruppen.map((g) => {
-            const liste = g.aufgaben.filter(sichtbar);
-            if (liste.length === 0) return null;
-            const gruppiert = ansicht === "fach" || ansicht === "erledigt";
-            const fach = fachVon(g.fachId);
-            return (
-              <div key={g.fachId ?? "ohne"} className="aufgaben-gruppe">
-                {gruppiert && (
-                  <h3 className="aufgaben-gruppe-titel">
-                    {fach && <span className="fach-quadrat" style={{ "--c": fachFarbe(fach.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden="true" />}
-                    {fach?.name ?? "Ohne Fach"}
-                  </h3>
-                )}
-                <ul className="entry-list">{liste.map(zeile)}</ul>
-              </div>
-            );
-          })
-        )}
-      </section>
+      {aufgaben.length === 0 ? (
+        <Zustand art="leer" region ebene={3} titel="Noch keine Aufgaben." aktion={<ErfassenKnopf modus="SONSTIGE">Aufgabe erfassen</ErfassenKnopf>}>
+          Neue Aufgaben, Abgaben und Prüfungen erfasst du mit Strg+O. Die dringendste steht dann oben in ihrem Ordner.
+        </Zustand>
+      ) : (
+        ORDNER.map(({ art, name }) => {
+          const zahl = ordnerZahl(art);
+          const istOffenOrdner = offen[art];
+          const gruppiert = art === "erledigt";
+          return (
+            <section key={art} id={`aufgaben-ordner-${art}`} className={`aufgaben-ordner ordner-${art}${zahl === 0 ? " leer" : ""}`}>
+              <h3 className="aufgaben-ordner-titel">
+                <button type="button" className="aufgaben-ordner-kopf" aria-expanded={istOffenOrdner} onClick={() => umschalten(art)}>
+                  <span className="aufgaben-ordner-pfeil" aria-hidden="true">
+                    <Icon name="runter" />
+                  </span>
+                  <span>{name}</span>
+                  <span className="zahl aufgaben-ordner-zahl">{zahl}</span>
+                  {art === "inbox" && inboxErinnerung && zahl > 0 && <span className="haupt-notch-punkt" role="img" aria-label="neue Erinnerung" />}
+                </button>
+              </h3>
+              {istOffenOrdner &&
+                (zahl === 0 ? (
+                  <p className="aufgaben-leer">{LEER[art]}</p>
+                ) : (
+                  <>
+                    {art === "inbox" && <p className="aufgaben-hinweis">{inboxText(zahl)}. Mit Fach und Bearbeitungszeitraum verlassen sie die Inbox.</p>}
+                    {ordner[art].map((g) => {
+                      const liste = g.aufgaben.filter(sichtbar);
+                      if (liste.length === 0) return null;
+                      const fach = fachVon(g.fachId);
+                      return (
+                        <div key={g.fachId ?? "ohne"} className="aufgaben-gruppe">
+                          {gruppiert && (
+                            <h4 className="aufgaben-gruppe-titel">
+                              {fach && <span className="fach-quadrat" style={{ "--c": fachFarbe(fach.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden="true" />}
+                              {fach?.name ?? "Ohne Fach"}
+                            </h4>
+                          )}
+                          <ul className="entry-list">{liste.map(zeile)}</ul>
+                        </div>
+                      );
+                    })}
+                  </>
+                ))}
+            </section>
+          );
+        })
+      )}
 
       {bearbeiten && (
         <AufgabeBearbeiten
@@ -315,6 +312,7 @@ function AufgabeZeile({
   aufgabe: a,
   fach,
   fokusMin,
+  grund,
   jetzt,
   userId,
   eigeneDeadline,
@@ -331,6 +329,8 @@ function AufgabeZeile({
   aufgabe: Aufgabe;
   fach: FachOption | undefined;
   fokusMin: number;
+  /** Warum die Aufgabe oben steht (höchstens zwei Gründe) */
+  grund: string[];
   jetzt: Date;
   userId: string;
   eigeneDeadline: boolean;
@@ -371,7 +371,7 @@ function AufgabeZeile({
   return (
     <li
       id={`aufgabe-${a.quelle}-${a.id}`}
-      className={`entry-row entry-row-mit-unteraufgaben aufgabe-zeile${a.erledigt ? " entry-erledigt" : ""}${a.art !== "AUFGABE" ? ` aufgabe-${a.art.toLowerCase()}` : ""}`}
+      className={`entry-row entry-row-mit-unteraufgaben aufgabe-zeile${a.erledigt ? " entry-erledigt" : ""}${a.art !== "AUFGABE" && !a.istUnteraufgabe ? ` aufgabe-${a.art.toLowerCase()}` : ""}`}
     >
       <div className="entry-row-main">
         {a.quelle === "pruefung" ? (
@@ -388,6 +388,11 @@ function AufgabeZeile({
             {a.art !== "AUFGABE" && <span className={`aufgabe-art ${a.art === "PRUEFUNG" ? "pruefung" : a.istUnteraufgabe ? "" : "abgabe"}`}>{ART_NAMEN[a.art]}</span>}
           </span>
           {meta.length > 0 && <span className="entry-meta">{meta.join(", ")}</span>}
+          {grund.length > 0 && (
+            <span className="aufgabe-grund">
+              <b>Warum oben:</b> {grund.join(", ")}
+            </span>
+          )}
           {fortschritt !== null && (
             <span className="aufgabe-fortschritt" role="img" aria-label={`${a.unteraufgaben.erledigt} von ${a.unteraufgaben.gesamt} Unteraufgaben erledigt`}>
               <span className="aufgabe-fortschritt-spur">

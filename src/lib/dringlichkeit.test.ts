@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Aufgabe } from "./aufgabe.ts";
-import { dringlichkeit, dringlichkeitTeile, nachDringlichkeit, restarbeitStunden, tageUebrig, ueberlast } from "./dringlichkeit.ts";
+import { dringlichkeit, dringlichkeitGrund, dringlichkeitTeile, nachDringlichkeit, restarbeitStunden, tageUebrig, ueberlast } from "./dringlichkeit.ts";
 
 // Montag, 14.12.2026, 10:00 Uhr in Berlin
 const montag = new Date("2026-12-14T09:00:00Z");
@@ -129,4 +129,15 @@ test("Note: 40 × Gewichtung, mindestens 5, nur Abgabe und Prüfung", () => {
 test("Alter: höchstens 20 und nur ohne jedes Datum", () => {
   assert.equal(dringlichkeitTeile(aufgabe({ erstelltAm: "2026-10-01T10:00:00+02:00" }), montag).alter, 20);
   assert.equal(dringlichkeitTeile(aufgabe({ erstelltAm: "2026-10-01T10:00:00+02:00", bearbeitungBis: "2026-12-20" }), montag).alter, 0);
+});
+
+test("Grund: die zwei größten Teile in Worten", () => {
+  // Hausarbeit: 6 h bis morgen (eigene Deadline), Note 40 %
+  assert.deepEqual(dringlichkeitGrund(hausarbeit, montag), ["6 h Arbeit bis morgen", "40 % der Note"]);
+  // Klausur: als wichtig markiert (30) vor Note 60 % (24), Lernzeitraum beginnt erst
+  assert.deepEqual(dringlichkeitGrund(klausur, montag), ["als wichtig markiert", "60 % der Note"]);
+  // Skript ohne Datum: liegt seit 12 Tagen
+  assert.deepEqual(dringlichkeitGrund(skript, montag), ["liegt seit 12 Tagen"]);
+  // Nichts Besonderes: kein Grund
+  assert.deepEqual(dringlichkeitGrund(aufgabe({}), montag), []);
 });

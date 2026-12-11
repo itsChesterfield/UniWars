@@ -23999,11 +23999,11 @@ html[data-bewegung="reduziert"] .archiv-frage {
   text-decoration: underline;
 }
 
-/* --- Aufgaben-Ansichten (FEA-148 Paket 3): fester Block, Umschalter, gemeinsame Zeile --- */
+/* --- Aufgaben-Ansichten (FEA-148 Paket 3): Ordner und gemeinsame Zeile --- */
 .aufgaben-ansichten {
   display: flex;
   flex-direction: column;
-  gap: var(--space-10);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -24023,16 +24023,6 @@ html[data-bewegung="reduziert"] .archiv-frage {
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-}
-
-.aufgaben-umschalter {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.aufgaben-umschalter button {
-  flex: none;
-  white-space: nowrap;
 }
 
 .aufgaben-werkzeuge {
@@ -24595,4 +24585,97 @@ html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
     outline: 2px solid var(--akzent);
     outline-offset: 2px;
   }
+}
+
+/* Ordner statt Umschalter (Rückmeldung 11.12.): aufklappbar, Abgaben und Prüfungen in ihrer Signalfarbe */
+.aufgaben-ordner {
+  border-top: 1px solid var(--linie);
+  padding-top: var(--space-2);
+}
+.aufgaben-ordner-titel {
+  margin: 0;
+  font-size: var(--text-standard);
+  font-weight: 600;
+}
+.aufgaben-ordner-kopf {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--space-10);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.aufgaben-ordner-kopf:hover {
+  color: var(--text-2);
+}
+.aufgaben-ordner-kopf:focus-visible {
+  outline: 2px solid var(--akzent);
+  outline-offset: 2px;
+}
+.aufgaben-ordner-pfeil {
+  display: inline-flex;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+.aufgaben-ordner-kopf[aria-expanded="false"] .aufgaben-ordner-pfeil {
+  transform: rotate(-90deg);
+}
+.aufgaben-ordner-zahl {
+  color: var(--text-3);
+  font-weight: 400;
+}
+.ordner-abgaben .aufgaben-ordner-kopf {
+  color: var(--signal-abgabe);
+}
+.ordner-pruefungen .aufgaben-ordner-kopf {
+  color: var(--signal-pruefung);
+}
+.ordner-ueberfaellig:not(.leer) .aufgaben-ordner-zahl {
+  color: var(--color-error);
+  font-weight: 600;
+}
+.aufgaben-ordner.leer .aufgaben-ordner-kopf span:not(.aufgaben-ordner-zahl) {
+  color: var(--text-2);
+}
+/* Gleicher Punkt wie an „Aufgaben“ in der Notch, hier in Akzentfarbe */
+.aufgaben-ordner-kopf .haupt-notch-punkt {
+  margin-left: 0;
+  color: var(--akzent);
+}
+.aufgaben-ordner > .aufgaben-leer,
+.aufgaben-ordner > .aufgaben-hinweis {
+  margin: 0 0 var(--space-3) var(--space-8);
+}
+.aufgaben-ordner .aufgaben-gruppe {
+  margin-bottom: var(--space-3);
+}
+
+/* Abgaben und Prüfungen heben sich als ganze Zeile ab, die Fachfarbe bleibt das Quadrat */
+.aufgabe-zeile.aufgabe-abgabe,
+.aufgabe-zeile.aufgabe-pruefung {
+  --signal: var(--signal-abgabe);
+  margin-bottom: var(--space-1);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-karte);
+  background: color-mix(in srgb, var(--signal) 7%, transparent);
+}
+.aufgabe-zeile.aufgabe-pruefung {
+  --signal: var(--signal-pruefung);
+}
+
+/* Warum die Aufgabe oben steht */
+.aufgabe-grund {
+  display: block;
+  margin-top: var(--space-half);
+  font-size: var(--text-meta);
+  color: var(--text-2);
+}
+.aufgabe-grund b {
+  color: var(--akzent-text);
+  font-weight: 600;
 }

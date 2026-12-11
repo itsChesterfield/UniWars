@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aufgabenAusZeilen, ansichtInhalt, ansichtZahlen, blockAbgabenPruefungen, nachFachGruppieren, BLOCK_HOECHSTENS } from "./aufgaben-liste.ts";
+import { aufgabenAusZeilen, ansichtInhalt, ansichtZahlen, blockAbgabenPruefungen, nachFachGruppieren, ordnerInhalt, BLOCK_HOECHSTENS, ORDNER } from "./aufgaben-liste.ts";
 
 const jetzt = new Date("2026-12-16T11:00:00Z"); // Mi 12:00 Berlin
 
@@ -74,4 +74,27 @@ test("nachFachGruppieren: Reihenfolge der Fächer, ohne Fach zuletzt, leere Grup
   });
   const gruppen = nachFachGruppieren(liste, ["f1", "f2", "f3"]);
   assert.deepEqual(gruppen.map((g) => [g.fachId, g.aufgaben.map((a) => a.id)]), [["f1", ["c"]], ["f2", ["a"]], [null, ["b", "d"]]]);
+});
+
+test("Ordner: jede Aufgabe genau einmal, Abgaben und Prüfungen nie in der Inbox", () => {
+  const alle = aufgabenAusZeilen({
+    todos: [
+      todo({ id: "t1" }),
+      todo({ id: "t2", fach_id: null }),
+      todo({ id: "t3", erledigt: true, erledigt_am: "2026-12-15T10:00:00Z" }),
+      todo({ id: "t4", bearbeitung_von: "2026-12-01", bearbeitung_bis: "2026-12-05" }),
+    ],
+    deadlines: [deadline({ id: "d1" }), deadline({ id: "d2", typ: "FRIST", fach_id: null })],
+    pruefungen: [pruefung({ id: "p1" })],
+    noten: [],
+  });
+  const o = ordnerInhalt(alle, jetzt, ["f1", "f2"]);
+  const ids = (k: keyof typeof o) => o[k].flatMap((g) => g.aufgaben.map((a) => a.id)).sort();
+  assert.deepEqual(ids("abgaben"), ["d1"]);
+  assert.deepEqual(ids("pruefungen"), ["p1"]);
+  assert.deepEqual(ids("aufgaben"), ["t1"]);
+  assert.deepEqual(ids("inbox"), ["d2", "t2"]);
+  assert.deepEqual(ids("ueberfaellig"), ["t4"]);
+  assert.deepEqual(ids("erledigt"), ["t3"]);
+  assert.equal(ORDNER.length, 6);
 });
