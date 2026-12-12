@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, type CSSProperties } from "react";
+import { fachFarbe } from "@/lib/fach-farben";
+import { useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { fehltageAendern } from "@/app/fach/actions";
 import type { Tables } from "@/lib/supabase/types";
@@ -22,14 +23,20 @@ export function FortschrittSeite({
   lernSessions,
   faecher,
   settings,
+  lernstand,
 }: {
   lernSessions: LernSession[];
   faecher: Fach[];
   settings: Settings;
+  /** Lernstand je Prüfung als zweites Feld neben dem Wochenblatt (Didi 11.12.) */
+  lernstand?: ReactNode;
 }) {
   return (
     <div className="fortschritt-seite">
-      <Wochenblatt sitzungen={lernSessions} />
+      <div className="fortschritt-oben">
+        <Wochenblatt sitzungen={lernSessions} />
+        {lernstand}
+      </div>
       <LernzeitWoche lernSessions={lernSessions} faecher={faecher} settings={settings} />
       <AnwesenheitUebersicht faecher={faecher} />
       <BachelorStand faecher={faecher} />
@@ -86,10 +93,10 @@ function LernzeitWoche({
               const fach = faecher.find((f) => f.id === fachId);
               return (
                 <li key={fachId ?? "ohne"} className="entry-row fach-zeile">
-                  <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+                  <span className="fach-farbe" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />
                   <div className="entry-info">
                     <span className="entry-title">{fach?.name ?? "Ohne Fach"}</span>
-                    <span className="balkenf" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden>
+                    <span className="balkenf" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden>
                       <i style={{ width: `${(minuten / fachMax) * 100}%` }} />
                     </span>
                   </div>
@@ -156,7 +163,7 @@ export function AnwesenheitUebersicht({ faecher: initialFaecher }: { faecher: Fa
           {relevante.map((f) => {
             const max = f.max_fehltage;
             const stufe = max == null ? "" : f.fehltage_genutzt >= max ? " grenze" : f.fehltage_genutzt >= max - 1 ? " knapp" : "";
-            const farbe = { "--c": f.farbe ?? "var(--text-3)" } as CSSProperties;
+            const farbe = { "--c": fachFarbe(f.farbe) ?? "var(--text-3)" } as CSSProperties;
             return (
               <li key={f.id} className={`entry-row fach-zeile anwesenheit${stufe}`}>
                 <span className="fach-farbe" style={farbe} aria-hidden />
