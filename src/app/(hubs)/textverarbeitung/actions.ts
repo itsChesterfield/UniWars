@@ -32,9 +32,11 @@ export async function dokumentAnlegen(fachId: string | null): Promise<string> {
 
 type Aenderung = { titel?: string; inhalt?: Json; klartext?: string; woerter?: number };
 
-/** ALL-08: Autospeichern. */
-export async function dokumentSpeichern(id: string, aenderung: Aenderung): Promise<string> {
-  const { supabase } = await nutzer();
+/** Eine andere Sitzung darf zwischen Lesen und Schreiben eine neuere Fassung anlegen. */
+export async function dokumentSpeichern(id: string, aenderung: Aenderung, basis: string, konto: string) {
+  const { supabase, userId } = await nutzer();
+  if (konto !== userId) throw new Error("Bitte melde dich erneut an.");
+  if (!basis || !Number.isFinite(Date.parse(basis))) throw new Error("Ungültiger Dokumentstand");
   const update: Aenderung = {};
   if (typeof aenderung.titel === "string") update.titel = aenderung.titel.slice(0, 300);
   if (aenderung.inhalt !== undefined) {
@@ -44,9 +46,13 @@ export async function dokumentSpeichern(id: string, aenderung: Aenderung): Promi
   }
   if (typeof aenderung.klartext === "string") update.klartext = aenderung.klartext.slice(0, 500000);
   if (typeof aenderung.woerter === "number") update.woerter = Math.max(0, Math.floor(aenderung.woerter));
-  const { data, error } = await supabase.from("dokument").update(update).eq("id", id).select("geaendert_am").single();
-  if (error) throw new Error(error.message);
-  return data.geaendert_am;
+  const { data, error } = await supabase.from("dokument").update(update).eq("id", id)
+    .eq("geaendert_am", basis).select("geaendert_am").maybeSingle();
+  if (error) throw new Error("Dokument konnte nicht gespeichert werden");
+  if (data) return { ok: true as const, stand: data.geaendert_am };
+  const aktuell = await supabase.from("dokument").select("titel,inhalt,klartext,woerter,geaendert_am").eq("id", id).maybeSingle();
+  if (aktuell.error || !aktuell.data) throw new Error("Dokument ist nicht verfügbar");
+  return { ok: false as const, server: aktuell.data };
 }
 
 export async function dokumentFachSetzen(id: string, fachId: string | null) {

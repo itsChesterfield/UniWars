@@ -57,9 +57,9 @@ test("erkenneTyp: Treffer mitten im Satz wird erkannt, nicht nur am Anfang", () 
   });
 });
 
-test("erkenneTyp: kein Treffer -> ABGABE unsicher", () => {
-  assert.deepEqual(erkenneTyp("Wäsche waschen"), { typ: "ABGABE", sicher: false });
-  assert.deepEqual(erkenneTyp(""), { typ: "ABGABE", sicher: false });
+test("erkenneTyp: kein Treffer -> gewöhnliche Aufgabe", () => {
+  assert.deepEqual(erkenneTyp("Wäsche waschen"), { typ: "SONSTIGE", sicher: false });
+  assert.deepEqual(erkenneTyp(""), { typ: "SONSTIGE", sicher: false });
 });
 
 test("erkenneDatum: relative deutsche Ausdrücke", () => {
@@ -71,4 +71,12 @@ test("erkenneDatum: relative deutsche Ausdrücke", () => {
 test("erkenneDatum: kein Datum im Text -> null", () => {
   assert.equal(erkenneDatum("Wäsche waschen"), null);
   assert.equal(erkenneDatum("Hausarbeit"), null);
+});
+
+test("Schnellerfassung trennt die Anmeldung vom Prüfungstermin", () => {
+  for (const titel of ["Prüfungsanmeldung", "Klausuranmeldung", "zur Prüfung anmelden", "Anmeldung zur Prüfung"]) {
+    assert.deepEqual(erkenneTyp(titel), { typ: "SONSTIGE", sicher: true });
+  }
+  assert.equal(erkenneTyp("Semesterbeitrag überweisen").typ, "SONSTIGE");
+  assert.equal(erkenneTyp("Bericht über die Prüfungsanmeldung").typ, "ABGABE");
 });

@@ -100,11 +100,11 @@ export function BildAuswahl({
         <p className="empty-state">Noch keine Bilder in der Dateiablage.</p>
       ) : (
         <ul className="bild-raster">
-          {bilder.map((b) => (
+          {bilder.map((b, index) => (
             <li key={b.id}>
               <button type="button" onClick={() => onWahl(b)} title={b.name}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- Bild aus privatem Storage über Weiterleitung */}
-                <img src={bildUrl(b.id)} alt={b.name} loading="lazy" />
+                <img src={bildUrl(b.id)} alt={b.name} loading={index === 0 ? "eager" : "lazy"} />
                 <span>{b.name}</span>
               </button>
             </li>

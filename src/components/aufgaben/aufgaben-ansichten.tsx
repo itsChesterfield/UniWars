@@ -9,7 +9,7 @@ import { fokusMinutenJeAufgabe, zeitVergleichText, type FokusSitzung } from "@/l
 import { ART_NAMEN, aufgabeSchluessel, fortschrittProzent, type Aufgabe } from "@/lib/aufgabe";
 import { istOffen, zeitraumAbgelaufen } from "@/lib/aufgabe-regeln";
 import { ORDNER, aufgabenAusZeilen, ordnerInhalt, type OrdnerArt } from "@/lib/aufgaben-liste";
-import { dringlichkeitGrund, ueberlast } from "@/lib/dringlichkeit";
+import { dringlichkeitGrund, elternHeuteDran } from "@/lib/dringlichkeit";
 import { absolutesDatum, restMillisekunden, restzeitGross } from "@/lib/countdown";
 import { fachFarbe } from "@/lib/fach-farben";
 import type { FachOption } from "@/lib/fach-option";
@@ -101,7 +101,7 @@ export function AufgabenAnsichten({
   const fokusMinuten = useMemo(() => fokusMinutenJeAufgabe(fokusSitzungen, todos, deadlines), [fokusSitzungen, todos, deadlines]);
   const fachReihenfolge = useMemo(() => faecher.map((f) => f.id), [faecher]);
   const ordner = ordnerInhalt(aufgaben, jetzt, fachReihenfolge);
-  const ue = useMemo(() => ueberlast(aufgaben.filter(istOffen), jetzt), [aufgaben, jetzt]);
+  const heuteDran = useMemo(() => elternHeuteDran(aufgaben, jetzt), [aufgaben, jetzt]);
   const sichtbar = (a: Aufgabe) => !ablage.weg.has(`${a.quelle}-${a.id}`);
   const fachVon = (id: string | null) => faecher.find((f) => f.id === id);
 
@@ -149,7 +149,7 @@ export function AufgabenAnsichten({
       aufgabe={a}
       fach={fachVon(a.fachId)}
       fokusMin={fokusMinuten.get(`${a.quelle}:${a.id}`) ?? 0}
-      grund={istOffen(a) ? dringlichkeitGrund(a, jetzt, ue) : []}
+      grund={istOffen(a) ? dringlichkeitGrund(a, jetzt, heuteDran) : []}
       jetzt={jetzt}
       userId={userId}
       eigeneDeadline={a.quelle === "deadline" && deadlines.find((d) => d.id === a.id)?.user_id === userId}

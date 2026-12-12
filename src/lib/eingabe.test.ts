@@ -120,3 +120,9 @@ test("Paket 5: Abgabe ohne Fach lässt sich nicht anlegen", () => {
   assert.equal(fehlt(lies("Protokoll Statistik abgeben morgen")), null);
   assert.equal(fehlt(lies("Rückmeldung morgen")), null, "Frist ohne Fach bleibt erlaubt");
 });
+
+test("Prüfungsanmeldung bleibt eine Aufgabe und behält den Titel", () => {
+  const e = lies("Prüfungsanmeldung");
+  assert.equal(e.art, "AUFGABE");
+  assert.equal(e.titel, "Prüfungsanmeldung");
+});
