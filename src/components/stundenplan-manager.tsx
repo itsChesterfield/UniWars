@@ -3,7 +3,7 @@
 import { fachFarbe } from "@/lib/fach-farben";
 import Link from "next/link";
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 import {
   createStundenplanEintrag,
   updateStundenplanEintrag,
@@ -263,11 +263,11 @@ export function StundenplanManager({
         if (editId) {
           const updated = await updateStundenplanEintrag(editId, form);
           setEintraege((prev) => prev.map((x) => (x.id === editId ? updated : x)));
-          posthog.capture("stundenplan_eintrag_bearbeitet", { eintrag_id: editId });
+          track("stundenplan_eintrag_bearbeitet", { eintrag_id: editId });
         } else {
           const created = await createStundenplanEintrag(form);
           setEintraege((prev) => [...prev, created]);
-          posthog.capture("stundenplan_eintrag_angelegt", { eintrag_id: created.id });
+          track("stundenplan_eintrag_angelegt", { eintrag_id: created.id });
         }
         setFormOpen(false);
       } catch (err) {
@@ -282,7 +282,7 @@ export function StundenplanManager({
       try {
         await deleteStundenplanEintrag(id);
         setEintraege((prev) => prev.filter((x) => x.id !== id));
-        posthog.capture("stundenplan_eintrag_geloescht", { eintrag_id: id });
+        track("stundenplan_eintrag_geloescht", { eintrag_id: id });
         setFormOpen(false);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unbekannter Fehler");

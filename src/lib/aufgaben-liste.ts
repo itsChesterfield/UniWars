@@ -63,7 +63,8 @@ export function aufgabenAusZeilen(daten: {
 
   const todos = daten.todos.map((t) => {
     const a = ausTodo(t, { unteraufgaben: unter.get(`todo:${t.id}`) });
-    return { ...a, istUnteraufgabe: t.parent_id !== null && todoIds.has(t.parent_id) };
+    const istUnteraufgabe = t.parent_id !== null && todoIds.has(t.parent_id);
+    return { ...a, istUnteraufgabe, eltern: istUnteraufgabe ? `todo:${t.parent_id}` : null };
   });
   const deadlines = daten.deadlines.map((d) => {
     const a = ausDeadline(d, { unteraufgaben: unter.get(`deadline:${d.id}`), note: noteDeadline.get(d.id) });
@@ -71,7 +72,8 @@ export function aufgabenAusZeilen(daten: {
       (d.todo_id !== null && todoIds.has(d.todo_id)) ||
       (d.pruefung_id !== null && pruefungIds.has(d.pruefung_id)) ||
       (d.parent_deadline_id !== null && deadlineIds.has(d.parent_deadline_id));
-    return { ...a, istUnteraufgabe: elternSichtbar };
+    const eltern = !elternSichtbar ? null : d.todo_id ? `todo:${d.todo_id}` : d.pruefung_id ? `pruefung:${d.pruefung_id}` : `deadline:${d.parent_deadline_id}`;
+    return { ...a, istUnteraufgabe: elternSichtbar, eltern };
   });
   const pruefungen = daten.pruefungen.map((p) => ausPruefung(p, { unteraufgaben: unter.get(`pruefung:${p.id}`), note: notePruefung.get(p.id) }));
   return [...deadlines, ...pruefungen, ...todos];
@@ -115,7 +117,7 @@ export function ansichtInhalt(ansicht: Ansicht, aufgaben: readonly Aufgabe[], je
     case "fach":
       return nachFachGruppieren(nachDringlichkeit(offenAktuell, jetzt, aufgaben), fachReihenfolge);
     case "inbox":
-      return [{ fachId: null, aufgaben: nachDringlichkeit(aufgaben.filter(istInInbox), jetzt, aufgaben) }];
+      return [{ fachId: null, aufgaben: nachDringlichkeit(aufgaben.filter((a) => istInInbox(a, jetzt)), jetzt, aufgaben) }];
     case "ueberfaellig": {
       const liste = aufgaben.filter((a) => istUeberfaellig(a, jetzt));
       const zeit = (a: Aufgabe) => new Date(a.fertigBis ?? a.bearbeitungBis ?? a.erstelltAm).getTime();
@@ -135,7 +137,7 @@ export function ansichtZahlen(aufgaben: readonly Aufgabe[], jetzt: Date): Record
   return {
     dringlichkeit: aufgaben.filter((a) => istOffen(a) && !istUeberfaellig(a, jetzt)).length,
     fach: aufgaben.filter((a) => istOffen(a) && !istUeberfaellig(a, jetzt)).length,
-    inbox: aufgaben.filter(istInInbox).length,
+    inbox: aufgaben.filter((a) => istInInbox(a, jetzt)).length,
     ueberfaellig: aufgaben.filter((a) => istUeberfaellig(a, jetzt)).length,
     erledigt: aufgaben.filter((a) => erledigtDieseWoche(a, jetzt)).length,
   };
@@ -174,8 +176,8 @@ export function ordnerInhalt(aufgaben: readonly Aufgabe[], jetzt: Date, fachReih
   return {
     abgaben: sortiert(offen.filter((a) => a.art === "ABGABE")),
     pruefungen: sortiert(offen.filter((a) => a.art === "PRUEFUNG")),
-    aufgaben: fachOrdnerNachDringlichkeit(nachDringlichkeit(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a)), jetzt, aufgaben)),
-    inbox: sortiert(offen.filter((a) => a.art === "AUFGABE" && istInInbox(a))),
+    aufgaben: fachOrdnerNachDringlichkeit(nachDringlichkeit(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a, jetzt)), jetzt, aufgaben)),
+    inbox: sortiert(aufgaben.filter((a) => istInInbox(a, jetzt))),
     ueberfaellig,
     erledigt: ansichtInhalt("erledigt", aufgaben, jetzt, fachReihenfolge),
   };

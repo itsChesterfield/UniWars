@@ -1,22 +1,17 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { ablehnen, einwilligen, einwilligungsStatus, type Einwilligung } from "@/lib/analytics";
-
-const keinAbo = () => () => {};
+import { useSyncExternalStore } from "react";
+import { ablehnen, einwilligen, einwilligungsStatus, einwilligungAbonnieren, type Einwilligung } from "@/lib/analytics";
 
 export function AnalyticsEinstellung() {
-  const gespeichert = useSyncExternalStore<Einwilligung>(keinAbo, einwilligungsStatus, () => "pending");
-  const [lokal, setLokal] = useState<Einwilligung | null>(null);
-  const erlaubt = (lokal ?? gespeichert) === "granted";
+  const gespeichert = useSyncExternalStore<Einwilligung>(einwilligungAbonnieren, einwilligungsStatus, () => "pending");
+  const erlaubt = gespeichert === "granted";
 
   function umschalten() {
     if (erlaubt) {
       ablehnen();
-      setLokal("denied");
     } else {
       einwilligen();
-      setLokal("granted");
     }
   }
 
@@ -24,7 +19,10 @@ export function AnalyticsEinstellung() {
     <div className="einst-zeile">
       <span>
         Nutzungsanalyse
-        <small>Anonyme Zahlen, welche Funktionen genutzt werden.</small>
+        <small>
+          PostHog kann Nutzung und Fehler deinem Konto zuordnen.{" "}
+          <a className="link" href="/datenschutz#nutzungsanalyse" target="_blank" rel="noopener noreferrer">Mehr erfahren</a>
+        </small>
       </span>
       <button type="button" className="schalter" role="switch" aria-checked={erlaubt} aria-label="Nutzungsanalyse" onClick={umschalten} />
     </div>

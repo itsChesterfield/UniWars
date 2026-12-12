@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient as browserClient } from "@/lib/supabase/client";
 import { track } from "@/lib/analytics";
@@ -107,7 +107,8 @@ export function QuickAdd({
   ohneKnopf?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [modus, setModus] = useState<QuickAddModus>("ABGABE");
+  const [startModus, setStartModus] = useState<QuickAddModus>("SONSTIGE");
+  const [modus, setModus] = useState<QuickAddModus>("SONSTIGE");
   const [typManuellGesetzt, setTypManuellGesetzt] = useState(false);
   const [notenWert, setNotenWert] = useState("");
   const [notenGewicht, setNotenGewicht] = useState("1");
@@ -230,7 +231,9 @@ export function QuickAdd({
     function oeffnen(e: Event) {
       const d = (e as CustomEvent<{ modus?: QuickAddModus; titel?: string; quelle?: string }>).detail ?? {};
       // Vorauswahl ist nur ein Vorschlag: Die Erkennung darf sie noch ändern
-      if (d.modus && ALLE_MODI.includes(d.modus)) setModus(d.modus);
+      const vorauswahl = d.modus && ALLE_MODI.includes(d.modus) ? d.modus : "SONSTIGE";
+      setStartModus(vorauswahl);
+      setModus(vorauswahl);
       if (typeof d.titel === "string") setTitel(d.titel);
       setOpen(true);
       track("schnell_erfassen_geoeffnet", { quelle: d.quelle ?? "befehlspalette" });
@@ -251,9 +254,9 @@ export function QuickAdd({
         setAnhaenge((prev) => (prev.some((a) => a.url === url) ? prev : [...prev, { url, titel: hostname(url) }]));
       }
 
-      if (!typManuellGesetzt && titel.trim() !== "") {
+      if (!typManuellGesetzt && startModus !== "FACH" && startModus !== "NOTE") {
         const erkannt = erkenneTyp(titel);
-        if (erkannt.sicher) setModus(erkannt.typ);
+        setModus(erkannt.sicher ? erkannt.typ : startModus);
       }
 
       if (!datumManuellGesetzt) {
@@ -262,28 +265,34 @@ export function QuickAdd({
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [titel, typManuellGesetzt, datumManuellGesetzt]);
+  }, [titel, startModus, typManuellGesetzt, datumManuellGesetzt]);
 
+  const kiUebernehmen = useEffectEvent((erkannt: ErfassenErkannt) => {
+    setKi({ fuer: titel, erkannt });
+    const regel = erkenneTyp(titel);
+    if (!typManuellGesetzt && !(regel.sicher && regel.typ === "SONSTIGE")) setModus(KI_ZU_MODUS[erkannt.art]);
+    if (!fachManuell && erkannt.fach) {
+      const f = faecher.find((x) => x.name === erkannt.fach);
+      if (f) setFachId(f.id);
+    }
+    if (!datumManuellGesetzt && erkannt.wann) {
+      setDatumZeit(erkannt.wann.includes("T") ? erkannt.wann : `${erkannt.wann}T${erkannt.art === "PRUEFUNG" ? "09:00" : "23:59"}`);
+    }
+    if (erkannt.raum) setRaum(erkannt.raum);
+  });
+
+  const kiErkennungAktiv = open && modus !== "FACH" && modus !== "NOTE";
   // KI erkennt, was es ist (Prüfung, Gruppenarbeit …), dazu Fach, Zeitpunkt, Raum – nach kurzer Tipp-Pause
   useEffect(() => {
     const satz = titel.trim();
-    if (!open || satz.length < 6 || modus === "FACH" || modus === "NOTE") return;
+    if (!kiErkennungAktiv || satz.length < 6) return;
     let aktuell = true;
     const timer = setTimeout(() => {
       setKiLaeuft(true);
       erfassenErkennen(satz)
         .then((erkannt) => {
           if (!aktuell || !erkannt) return;
-          setKi({ fuer: titel, erkannt });
-          if (!typManuellGesetzt) setModus(KI_ZU_MODUS[erkannt.art]);
-          if (!fachManuell && erkannt.fach) {
-            const f = faecher.find((x) => x.name === erkannt.fach);
-            if (f) setFachId(f.id);
-          }
-          if (!datumManuellGesetzt && erkannt.wann) {
-            setDatumZeit(erkannt.wann.includes("T") ? erkannt.wann : `${erkannt.wann}T${erkannt.art === "PRUEFUNG" ? "09:00" : "23:59"}`);
-          }
-          if (erkannt.raum) setRaum(erkannt.raum);
+          kiUebernehmen(erkannt);
         })
         .catch(() => undefined)
         .finally(() => aktuell && setKiLaeuft(false));
@@ -292,9 +301,7 @@ export function QuickAdd({
       aktuell = false;
       clearTimeout(timer);
     };
-    // Nur auf neuen Text reagieren; die übrigen Werte werden beim Eintreffen gelesen
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [titel, open]);
+  }, [titel, kiErkennungAktiv]);
 
   function entferneAnhang(url: string) {
     setAnhaenge((prev) => prev.filter((a) => a.url !== url));
@@ -512,12 +519,14 @@ export function QuickAdd({
           type="button"
           className="btnp"
           onClick={() => {
+            setStartModus("SONSTIGE");
+            setModus("SONSTIGE");
             setOpen(true);
             track("schnell_erfassen_geoeffnet", { quelle: "button" });
           }}
           title="Schnell erfassen"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="butt" strokeLinejoin="miter">
             <path d="M12 5v14M5 12h14" />
           </svg>
           Schnell erfassen
@@ -567,8 +576,7 @@ export function QuickAdd({
                         type="button"
                         className="erfassen-uebernehmen"
                         onClick={() => {
-                          setModus(KI_ZU_MODUS[ki.erkannt.art]);
-                          setTypManuellGesetzt(false);
+                          waehleModus(KI_ZU_MODUS[ki.erkannt.art]);
                         }}
                       >
                         übernehmen

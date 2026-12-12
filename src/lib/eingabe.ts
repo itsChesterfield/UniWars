@@ -4,7 +4,8 @@
  * bleibt Titel. Die Dauer wird nach Art angenommen und so gekennzeichnet, wenn sie nicht dasteht.
  * Rein und mit fester Uhr testbar; die Palette zeigt das Ergebnis als Chips und legt erst auf Enter an.
  */
-import { berlinDatum, berlinMitternacht } from "./zeit.ts";
+import { istPruefungsanmeldung } from "./pruefungsanmeldung.ts";
+import { berlinDatum, berlinZeitpunkt } from "./zeit.ts";
 import { fachKuerzel } from "./hub-tisch.ts";
 
 export type EingabeArt = "PRUEFUNG" | "ABGABE" | "TERMIN" | "AUFGABE";
@@ -178,6 +179,7 @@ export function eingabeLesen(text: string, k: { faecher: { id: string; name: str
   let artWort: string | null = null;
   let artDauer: number | null = null;
   for (const a of ARTEN) {
+    if (a.art === "PRUEFUNG" && istPruefungsanmeldung(klein)) continue;
     const w = a.woerter.find((x) => (x === "vl" ? / vl /.test(klein) : klein.includes(x)));
     if (w) {
       art = a.art;
@@ -223,7 +225,7 @@ export function eingabeLesen(text: string, k: { faecher: { id: string; name: str
       .trim() || [artWort ? artWort[0].toUpperCase() + artWort.slice(1) : "", fach?.name ?? ""].join(" ").trim();
 
   const d: string | null = datum;
-  const start = d ? new Date(berlinMitternacht(d).getTime() + (von ?? (art === "ABGABE" || art === "AUFGABE" ? 23 * 60 + 59 : 0)) * 60_000).toISOString() : null;
+  const start = d ? berlinZeitpunkt(d, 0, von ?? (art === "ABGABE" || art === "AUFGABE" ? 23 * 60 + 59 : 0)).toISOString() : null;
 
   return { art, artWort, fach, datum: d, datumText: d ? datumText(d) : null, von, bis, ct, raum, dauer, start, titel, hinweise };
 }

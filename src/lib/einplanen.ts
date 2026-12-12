@@ -3,7 +3,7 @@
  * Eingeplant wird mit dem vorhandenen Feld `todo.faellig_am`: Eine heute fällige Aufgabe ohne Uhrzeit bekommt
  * den Beginn der freien Lücke. Fristen bekommen das erst mit einem eigenen Zeitfeld (Max).
  */
-import { berlinDatum, berlinMitternacht, berlinUhrzeit } from "./zeit.ts";
+import { berlinDatum, berlinMitternacht, berlinUhrzeit, berlinZeitpunkt } from "./zeit.ts";
 import { dauerText } from "./freude.ts";
 import type { Ereignis } from "./hub-buehne.ts";
 
@@ -21,7 +21,7 @@ export const ohneUhrzeit = (iso: string) => ["00:00", "23:59"].includes(berlinUh
 /** Beginn der Lücke, frühestens jetzt, auf die nächste Viertelstunde aufgerundet (ISO) */
 export function einplanZeit(lueckeVon: number, jetzt: Date): string {
   const von = Math.ceil(Math.max(lueckeVon, stunde(jetzt)) * 4) / 4;
-  return new Date(berlinMitternacht(berlinDatum(jetzt)).getTime() + von * 3_600_000).toISOString();
+  return berlinZeitpunkt(berlinDatum(jetzt), 0, von * 60, jetzt).toISOString();
 }
 
 type Todo = { id: string; titel: string; fach_id: string | null; faellig_am: string | null; erledigt: boolean; parent_id: string | null };

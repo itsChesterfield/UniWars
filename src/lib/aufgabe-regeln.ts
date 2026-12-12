@@ -15,10 +15,10 @@ export function istOffen(a: Aufgabe): boolean {
 
 /**
  * Inbox: offene Aufgabe (Art AUFGABE), der ein Fach oder ein Endpunkt („Fertig bis“) fehlt.
- * Der Bearbeitungszeitraum spielt keine Rolle. Abgaben und Prüfungen haben eigene Ordner.
+ * Überfällige Aufgaben, Abgaben und Prüfungen haben eigene Ordner.
  */
-export function istInInbox(a: Aufgabe): boolean {
-  return istOffen(a) && a.art === "AUFGABE" && (a.fachId === null || a.fertigBis === null);
+export function istInInbox(a: Aufgabe, jetzt: Date): boolean {
+  return istOffen(a) && a.art === "AUFGABE" && (a.fachId === null || a.fertigBis === null) && !istUeberfaellig(a, jetzt);
 }
 
 /**
