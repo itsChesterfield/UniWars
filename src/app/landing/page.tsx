@@ -73,7 +73,7 @@ export default function LandingPage() {
         </section>
         <section className="uni-page-section" id="uni-studio" data-uni-panel tabIndex={-1} aria-labelledby="uni-studio-title">
             <div className="uni-wrap uni-feature" data-uni-reveal>
-              <div className="uni-feature-copy"><h2 id="uni-studio-title" data-uni-stage="heading">Vom Lesen zum Lernen</h2><p data-uni-stage="copy">Wenn du im Skript hängenbleibst, frag UniVerse Studio direkt beim Lesen. Für dein nächstes Lernziel kann es dir passende Schritte für den Tag vorschlagen.</p></div>
+              <div className="uni-feature-copy"><h2 id="uni-studio-title" data-uni-stage="heading">Eine KI, die mit dir lernt, nicht für dich</h2><p data-uni-stage="copy">Wer sich von der KI nur Lösungen geben lässt, schneidet in der Prüfung schlechter ab. Das zeigt eine Studie der University of Pennsylvania<sup>1</sup>. Deshalb nimmt dir UniVerse Studio das Denken nicht ab: Wenn du im Skript hängen bleibst, frag direkt beim Lesen nach, und es hilft dir, selbst weiterzukommen. Für dein nächstes Lernziel schlägt es dir passende Schritte für den Tag vor.</p><p className="uni-feature-quelle" data-uni-stage="copy"><sup>1</sup> <a href="https://doi.org/10.1073/pnas.2422633122" target="_blank" rel="noopener noreferrer">Bastani et al., PNAS 2025</a></p></div>
               <figure className="uni-reel uni-reel-studio" data-uni-stage="media">
                 <video className="uni-video" width="1192" height="980" muted playsInline loop preload="none" poster="/universe-landing/studio.webp" src="/universe-landing/studio.mp4" aria-label="UniVerse Studio beantwortet eine Frage zur Tagesplanung und schlägt drei Lernblöcke vor" />
               </figure>
