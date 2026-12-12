@@ -75,3 +75,51 @@ Gilt für Aufgaben, Abgaben und Prüfungen. Beim nächsten Öffnen der App nach 
 ## Offen
 
 Nichts. Wartet auf Freigabe von Max.
+
+---
+
+# Prüfung der PRs von Dietrich (#197 bis #200)
+
+Stand: 12.12.2026. Geprüft auf dem zusammengeführten Stand aus aktuellem `main` (mit #196) und allen vier PRs.
+
+## Ergebnis
+
+- Keine Merge-Konflikte, auch nicht mit der neuen Reihenfolge aus #196.
+- Typprüfung, Lint (0 Fehler), 660 Tests, `npm run build` und `npx next build --webpack` grün. GitHub-Prüfung und Vercel-Vorschau bei allen vier grün.
+- Hub und Aufgabenliste angesehen (1440 und 390 px, hell und dunkel): „Jetzt dran“ und „Warum oben“ funktionieren weiter.
+- Merge-Reihenfolge: A (#197) unabhängig, danach B (#198), C (#199), D (#200). Am besten vor diesem Plan mergen, weil beide dieselbe Hub-Datei ändern.
+
+## Entscheidungen von Max zu Dietrichs offenen Fragen
+
+- **„Klausuren“ im Hub bleibt.** Prüfungen sind ein eigener großer Bereich, der noch ausgearbeitet wird. Dietrichs PR lässt den Abschnitt drin und blendet ihn nur aus, wenn nichts ansteht; da ist nichts zu ändern.
+- **Mindmap und Whiteboard:** Fachfarbe nur für Dateien, die einem Fach zugeordnet sind (sie sollen unter Dateien in ihr Fach einsortiert werden können). Ohne Fach bleibt die bisherige Farbliste.
+- **Eigenes Datumsfeld:** wird gebaut, weil englische Browser „mm/dd/yyyy“ zeigen.
+- **Lernraum, Quelle ohne Datei löst Serverfehler aus:** muss behoben werden, hat aber keine Eile, weil der Lernraum zum Release erst mal gesperrt wird.
+
+## Nachbessern (macht nichts kaputt, sollte aber gemacht werden)
+
+1. **Fester Abstand statt Token** (#198)
+   - Problem: `globals.css`, `.fortschritt-oben`: `gap: var(--space-10) 56px`. 56 px ist kein Token, das verstößt gegen die Designregeln.
+   - Lösung: `var(--space-12)` (48 px) oder `var(--space-16)` (64 px). Ein Token mit 56 px gibt es nicht.
+
+2. **„Überfällig“ bei vergangenen Prüfungen** (#200)
+   - Problem: Die Detailansicht zeigt bei einer vorbeigegangenen Prüfung „3 Tage überfällig“. Eine Prüfung kann man nicht verpassen wie eine Abgabe.
+   - Lösung: Bei einer vergangenen Prüfung „vorbei“ zeigen oder die Restzeit weglassen. „Überfällig“ nur bei Aufgaben und Abgaben.
+
+3. **„Termine“ springt am Handy** (#198)
+   - Problem: Beim Laden zeigt das Handy kurz die Woche und springt dann auf „Heute“, weil erst der Browser die Bildschirmbreite kennt (`startSchmal` in `segmented-card.tsx`).
+   - Lösung: Beide Ansichten ausliefern und per CSS-Media-Query nach Breite die passende zeigen, bis man selbst umschaltet. Dann springt nichts.
+
+4. **Neue Hallmark-Warnung** (#198 bis #200)
+   - Problem: Mit den PRs kommt eine Warnung F7 dazu („gleiche Gestaltung auf 7 Selektoren“). Welches neue Element sie auslöst, ist nicht genau eingegrenzt, vermutlich der Balken im neuen „Lernstand je Prüfung“.
+   - Lösung: Hallmark über die geänderten Dateien laufen lassen und dem betroffenen Element eine eigene Form oder Fläche geben. Neuer Code soll ohne Warnung sein.
+
+5. **Wort „Frist“ in neuem Text** (#198)
+   - Problem: Unter „Leg fest, was als Nächstes kommt.“ steht weiter „Die nächste Frist ist …“.
+   - Lösung: Für Dietrich nichts zu tun, erledigt sich mit Punkt 1 dieses Plans (alles heißt „Aufgabe“).
+
+## Neue Aufgaben für Dietrich
+
+- Mindmap und Whiteboard: Fachfarbe nur für Dateien mit Fach (siehe oben).
+- Eigenes Datumsfeld überall, wo Termine und Aufgaben angelegt werden: deutsches Format „TT.MM.JJJJ“, unabhängig von der Browsersprache.
+- Später: Serverfehler im Lernraum bei einer Quelle ohne Datei beheben.
