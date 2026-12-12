@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Editor } from "@tiptap/react";
@@ -375,7 +376,7 @@ export function NotizenHub({
                         aria-current={n.id === auswahlId ? "true" : undefined}
                         onClick={(e) => (e.ctrlKey || e.metaKey ? inZweiterAnsichtOeffnen(`/notizen?id=${n.id}`, "rechts") : oeffnen(n.id))}
                       >
-                        <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--linie-2)" } as React.CSSProperties} title={fach?.name} aria-hidden />
+                        <span className="fach-farbe" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--linie-2)" } as React.CSSProperties} title={fach?.name} aria-hidden />
                         <span className={`notiz-name${n.titel ? "" : " ohne"}`}>
                           {n.titel || OHNE_TITEL} <KiMarkierung an={n.ki_erzeugt} />
                         </span>

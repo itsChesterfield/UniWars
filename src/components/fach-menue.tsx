@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useEffect, type CSSProperties } from "react";
 import { usePathname, useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
@@ -48,7 +49,7 @@ export function FachMenue({ faecher }: { faecher: FachOption[] }) {
       knopfInhalt={
         aktiv ? (
           <>
-            <i className="menue-farbe" style={{ "--c": aktiv.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+            <i className="menue-farbe" style={{ "--c": fachFarbe(aktiv.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />
             <span className="fach-menue-name">{aktiv.name}</span>
             <span className="sr-only">, Filter ändern</span>
           </>
@@ -58,7 +59,7 @@ export function FachMenue({ faecher }: { faecher: FachOption[] }) {
       }
       punkte={[
         { label: "Alle Fächer", gewaehlt: aktiv === null, onClick: () => waehlen(null) },
-        ...faecher.map((f) => ({ label: f.name, farbe: f.farbe, gewaehlt: aktiv?.id === f.id, onClick: () => waehlen(f.id) })),
+        ...faecher.map((f) => ({ label: f.name, farbe: fachFarbe(f.farbe), gewaehlt: aktiv?.id === f.id, onClick: () => waehlen(f.id) })),
       ]}
     />
   );

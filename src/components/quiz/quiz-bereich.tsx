@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -139,7 +140,7 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
             const meta = q.status === "in_bearbeitung" ? (fach?.name ?? "Ohne Fach") : q.status === "fehler" && q.fehler ? q.fehler : zahlen.join(", ");
             return (
               <li key={q.id} className="entry-row fach-zeile">
-                <span className="fach-farbe" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+                <span className="fach-farbe" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />
                 <div className="entry-info">
                   <Link href={`/karteikarten/quiz/${q.id}`} className="entry-title kk-name">
                     {q.titel}
