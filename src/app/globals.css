@@ -24707,7 +24707,7 @@ html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
   left: calc(100% + var(--space-2));
 }
 
-/* Kurze Blöcke (unter 45 Min.): Titel in einer Zeile, Ort im Tooltip statt abgeschnitten */
+/* Kurze Blöcke (bis 1 Std.): Titel und Meta in einer Zeile, Titel mit Auslassungspunkten statt abgeschnitten */
 .tisch-block.kurz {
   flex-direction: row;
   align-items: center;
@@ -24723,7 +24723,10 @@ html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
 }
 
 .tisch-block.kurz .tisch-meta {
-  display: none;
+  flex: none;
+  margin: 0 0 0 auto;
+  padding-left: var(--space-2);
+  white-space: nowrap;
 }
 
 /* Fortschritt: Wochenblatt und Lernstand je Prüfung nebeneinander, unter 1100 px untereinander */

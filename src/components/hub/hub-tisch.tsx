@@ -517,7 +517,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
               <div
                 key={b.id}
                 data-block={b.id}
-                className={`tisch-block ${b.art}${b.bis - b.von < 0.75 ? " kurz" : ""}${b.vorbei ? " vorbei" : ""}`}
+                className={`tisch-block ${b.art}${b.bis - b.von < 1.25 ? " kurz" : ""}${b.vorbei ? " vorbei" : ""}`}
                 style={stil}
               >
                 <span className="tisch-block-titel">
