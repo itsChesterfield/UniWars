@@ -145,8 +145,8 @@ const EXTRA = [{ s: 'einstellungen', i: 'zahnrad', n: 'Einstellungen', g: 'Konto
 /* Persönliche Einstellungen: Design, Darstellung, Symbolleiste. Getrennt vom späteren Design-Rezept. */
 const PERS_STD = () => ({ design: 'nacht', schrift: 'normal', dichte: 'normal', bewegung: 'system', reihe: ALLE.map(b => b.s), aus: [] });
 S.pers = PERS_STD();
-try { const p = JSON.parse(localStorage.getItem('uv-pers')); if (p && Array.isArray(p.reihe)) { const gueltig = p.reihe.filter(x => ALLE.some(b => b.s === x)); ALLE.forEach(b => { if (!gueltig.includes(b.s)) gueltig.push(b.s); }); S.pers = { ...S.pers, ...p, reihe: gueltig, aus: (p.aus || []).filter(x => gueltig.includes(x)) }; } else { const t = localStorage.getItem('uv-dummy-b3'); if (t) S.pers.design = t; } } catch (_) {}
-const persSichern = () => { try { localStorage.setItem('uv-pers', JSON.stringify(S.pers)); } catch (_) {} };
+try { const p = JSON.parse(localStorage.getItem('uv-pers')); if (p && Array.isArray(p.reihe)) { const gueltig = p.reihe.filter(x => ALLE.some(b => b.s === x)); ALLE.forEach(b => { if (!gueltig.includes(b.s)) gueltig.push(b.s); }); S.pers = { ...S.pers, ...p, reihe: gueltig, aus: (p.aus || []).filter(x => gueltig.includes(x)) }; } else { const t = localStorage.getItem('uv-dummy-b3'); if (t) S.pers.design = t; } } catch {}
+const persSichern = () => { try { localStorage.setItem('uv-pers', JSON.stringify(S.pers)); } catch {} };
 const sichtbar = () => S.pers.reihe.filter(s => !S.pers.aus.includes(s));
 
 function railZeichnen() {
@@ -161,7 +161,7 @@ function railZeichnen() {
   $('#rail').innerHTML = h;
   $('.mobilnav').innerHTML = sichtbar().slice(0, 4).map(s => `<a href="#/${s}" data-b="${s}">${ic(bereich(s).i)}${KURZ[s]}</a>`).join('') + `<button type="button" id="mehr">${ic('suche')}Alles</button>`;
   $('#profil').onclick = e => { e.stopPropagation(); profilMenue(); };
-  $('#profilMobil') && ($('#profilMobil').onclick = e => { e.stopPropagation(); profilMenue(); });
+  if ($('#profilMobil')) { $('#profilMobil').onclick = e => { e.stopPropagation(); profilMenue(); }; }
   $('#mehr').onclick = () => auf();
   $('#studioKnopf').onclick = () => studioUmschalten();
   if (typeof letzterB !== 'undefined' && letzterB) markiere(bereich(letzterB));
@@ -205,7 +205,7 @@ function profilMenue() {
 }
 
 /* ---------- Uhr, Countdown, Timer ---------- */
-const T = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], TK = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], M = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const T = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], M = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const heuteText = () => { const d = new Date(); return `${T[d.getDay()]}, ${d.getDate()}. ${M[d.getMonth()]}`; };
 function takt() {
   const d = new Date();
@@ -230,15 +230,15 @@ setInterval(takt, 1000);
 /* ---------- Routing und Übergänge ---------- */
 /* Übergang mit Richtung: Markierung gleitet, Inhalt kommt 12 px aus der Klickrichtung, Skelett erst ab 300 ms. */
 const PARAM = new URLSearchParams(location.search);
-let GESPEICHERT = {}; try { GESPEICHERT = JSON.parse(localStorage.getItem('uv-einstellung')) || {}; } catch (_) {}
+let GESPEICHERT = {}; try { GESPEICHERT = JSON.parse(localStorage.getItem('uv-einstellung')) || {}; } catch {}
 const wahlAus = (k, erlaubt, std) => erlaubt.includes(PARAM.get(k)) ? PARAM.get(k) : erlaubt.includes(GESPEICHERT[k]) ? GESPEICHERT[k] : std;
 /* Entschieden (Didi, 16.11., 22:35): Übergang mit Richtung, Anordnen im Hub, Personalisierung als eigene Seite, Design-Schalter standardmäßig aus */
 const OPT = { ue: '2', last: wahlAus('last', ['schnell', 'normal', 'langsam'], 'normal'), schalter: wahlAus('schalter', ['an', 'aus'], 'aus') };
 const LADEZEIT = { schnell: 80, normal: 450, langsam: 1500 }, SKELETT_AB = 300, SKELETT_MIN = 400;
 function optSichern() {
   const p = new URLSearchParams(location.search); Object.entries(OPT).forEach(([k, v]) => p.set(k, v));
-  try { history.replaceState(null, '', `${location.pathname}?${p}${location.hash}`); } catch (_) {}
-  try { localStorage.setItem('uv-einstellung', JSON.stringify({ last: OPT.last, schalter: OPT.schalter })); } catch (_) {}
+  try { history.replaceState(null, '', `${location.pathname}?${p}${location.hash}`); } catch {}
+  try { localStorage.setItem('uv-einstellung', JSON.stringify({ last: OPT.last, schalter: OPT.schalter })); } catch {}
   document.documentElement.dataset.ue = OPT.ue; document.documentElement.dataset.schalter = OPT.schalter;
 }
 document.documentElement.dataset.ue = OPT.ue; document.documentElement.dataset.schalter = OPT.schalter;
@@ -275,7 +275,7 @@ function einsetzen(r, b, nav) {
   ansicht.innerHTML = v; ansicht.removeAttribute('aria-busy');
   $('.flaeche').classList.remove('laedt');
   if (nav) { $('.flaeche').scrollTop = 0; window.scrollTo(0, 0); }
-  nach && nach(); takt(); $$('[data-suche]').forEach(x => x.onclick = auf);
+  if (nach) { nach(); } takt(); $$('[data-suche]').forEach(x => x.onclick = auf);
   steuerungAktualisieren();
   const sb = $('#studio .sd-sieht b'); if (sb) sb.textContent = studioSieht();
 }
@@ -343,7 +343,7 @@ function skelettHtml(s) {
 }
 
 /* ---------- Bausteine ---------- */
-const faecherK = (mitProzent = true) => `<section class="kgruppe" aria-label="Fächer"><h3 class="gt">Fächer</h3><ul class="kliste">${Object.entries(F).map(([k, [n, c]], i) => { const w = [72, 48, 61, 35][i]; return `<li><a class="keintrag" href="#/dateiablage/${k}" style="--c:var(--${c})"><span class="f"></span><span class="n">${n}<span class="balkenk" style="--c:var(--${c})"><i style="width:${w}%"></i></span></span>${mitProzent ? `<span class="z">${w} %</span>` : ''}</a></li>`; }).join('')}</ul></section>`;
+const faecherK = (mitProzent = true) => `<section class="kgruppe" aria-label="Fächer"><h3 class="gt">Fächer</h3><ul class="kliste">${Object.values(F).map(([n, c], i) => { const w = [72, 48, 61, 35][i]; return `<li><a class="keintrag" href="#/dateiablage/${k}" style="--c:var(--${c})"><span class="f"></span><span class="n">${n}<span class="balkenk" style="--c:var(--${c})"><i style="width:${w}%"></i></span></span>${mitProzent ? `<span class="z">${w} %</span>` : ''}</a></li>`; }).join('')}</ul></section>`;
 const semesterK = () => { let w = ''; for (let i = 1; i <= 14; i++) w += `<li class="${i < 4 ? 'durch' : i === 4 ? 'jetzt' : i >= 13 ? 'pruefung' : ''}"${i === 4 ? ' aria-current="step"' : ''}><span class="zahl">${i}</span></li>`; return `<section class="semester" aria-labelledby="ks"><div class="skopf"><h3 class="gt" id="ks">Wintersemester</h3><span>Woche 4 von 14</span></div><ol class="streifen" aria-label="14 Wochen, Woche 4 läuft, Prüfungen in Woche 13 und 14">${w}</ol><p class="legende"><span><i class="l-jetzt"></i>jetzt</span><span><i class="l-pr"></i>Prüfungen</span></p></section>`; };
 const fristenK = () => `<section class="kgruppe" aria-label="Fristen"><h3 class="gt">Fristen</h3><ul class="kliste">${[['ml', 'Statistik-Übung', 'morgen, 23:59', 'W4', '#/pdf/uebung3'], ['vt', 'Referat VT', '9. Dezember', 'W9', '#/notizen/vt-gruppe'], ['kp', 'Klausur Klinische', '3. Februar', 'W13', '#/karteikarten']].map(([f, t, s, w, h]) => `<li><a class="keintrag" href="${h}" style="--c:var(--${F[f][1]})"><span class="f"></span><span class="n">${t}<small>${s}</small></span><span class="z">${w}</span></a></li>`).join('')}</ul></section>`;
 const seitenkopf = (h, p, rechts = '') => `<header class="seitenkopf"><div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>${rechts ? `<div class="rechts">${rechts}</div>` : ''}</header>`;
@@ -364,9 +364,9 @@ const VOREIN = {
   alles: [['naechstes', 1, 'L'], ['fakten', 1, 'M'], ['wiederholen', 1, 'S'], ['heute', 1, 'M'], ['vorschlag', 1, 'S'], ['woche', 1, 'L']]
 };
 const kopie = l => l.map(x => [...x]);
-const layoutLaden = () => { try { const l = JSON.parse(localStorage.getItem('uv-hub-layout-3')); if (Array.isArray(l) && l.length === 6 && l.every(x => GROESSEN[x[0]] && GROESSEN[x[0]].includes(x[2]))) return l; } catch (_) {} return kopie(VOREIN.ausgewogen); };
+const layoutLaden = () => { try { const l = JSON.parse(localStorage.getItem('uv-hub-layout-3')); if (Array.isArray(l) && l.length === 6 && l.every(x => GROESSEN[x[0]] && GROESSEN[x[0]].includes(x[2]))) return l; } catch {} return kopie(VOREIN.ausgewogen); };
 S.hub = layoutLaden(); S.planExtra = []; S.bearbeiten = false; S.undo = [];
-const layoutSichern = () => { try { localStorage.setItem('uv-hub-layout-3', JSON.stringify(S.hub)); } catch (_) {} };
+const layoutSichern = () => { try { localStorage.setItem('uv-hub-layout-3', JSON.stringify(S.hub)); } catch {} };
 const vorher = () => { S.undo.push(JSON.stringify(S.hub)); if (S.undo.length > 30) S.undo.shift(); };
 const tagesGruss = () => { const h = new Date().getHours(); return `${h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'}, Didi. Morgen ist die Statistik-Abgabe, deshalb steht Regression heute zuerst.`; };
 const VORSCHLAEGE = [['15:30', '15:55', 'f2', 'Regression wiederholen', '6 Karten fällig, passt vor die Statistik-Übung'], ['17:45', '18:05', 'f3', 'Testgütekriterien, Runde 2', 'heute schon gelernt, Abstand von drei Stunden'], ['20:15', '20:40', 'f4', 'Referat VT gliedern', 'Abgabe in Woche 9, noch kein Entwurf']];
@@ -436,10 +436,10 @@ function hubInhalt() {
     <div class="ablage" aria-label="Ausgeblendete Bausteine"><span class="info">${aus.length ? 'Ausgeblendet' : 'Alle Bausteine sind sichtbar.'}</span>${aus.map(([id]) => `<button class="knopf leise klein" type="button" data-ein="${S.hub.findIndex(([x]) => x === id)}">${ic('plus')}${BAUSTEINE[id]}</button>`).join('')}</div>`;
 }
 function hubVerdrahten() {
-  $('#fokusStart') && ($('#fokusStart').onclick = () => { S.timer.aufgabe = 1; S.timer.modus = 'fokus'; S.timer.laeuft = true; location.hash = '#/work-station'; });
+  if ($('#fokusStart')) { $('#fokusStart').onclick = () => { S.timer.aufgabe = 1; S.timer.modus = 'fokus'; S.timer.laeuft = true; location.hash = '#/work-station'; }; }
   $$('[data-v]').forEach(b => b.onclick = () => { S.planExtra.push(+b.dataset.v); hubNeu(); });
-  $('#alleEinplanen') && ($('#alleEinplanen').onclick = () => { VORSCHLAEGE.forEach((_, i) => { if (!S.planExtra.includes(i)) S.planExtra.push(i); }); hubNeu(); });
-  $('#wocheAus') && ($('#wocheAus').onclick = () => { vorher(); S.hub.find(([id]) => id === 'woche')[1] = 0; layoutSichern(); umordnen(); $('#anpassenKnopf')?.focus(); ansage('Diese Woche ausgeblendet. Über „Anpassen“ holst du sie zurück.'); });
+  if ($('#alleEinplanen')) { $('#alleEinplanen').onclick = () => { VORSCHLAEGE.forEach((_, i) => { if (!S.planExtra.includes(i)) S.planExtra.push(i); }); hubNeu(); }; }
+  if ($('#wocheAus')) { $('#wocheAus').onclick = () => { vorher(); S.hub.find(([id]) => id === 'woche')[1] = 0; layoutSichern(); umordnen(); $('#anpassenKnopf')?.focus(); ansage('Diese Woche ausgeblendet. Über „Anpassen“ holst du sie zurück.'); }; }
   hubKarte(); takt();
   if (!S.bearbeiten) return;
   const box = $('#hubBox');
@@ -464,8 +464,8 @@ function schieben(id, d) {
   [S.hub[i], S.hub[j]] = [S.hub[j], S.hub[i]]; return true;
 }
 const positionText = id => { const an = S.hub.filter(([, a]) => a).map(([x]) => x); return `${BAUSTEINE[id]}, Position ${an.indexOf(id) + 1} von ${an.length}.`; };
-function bearbeitenAn() { S.bearbeiten = true; S.undo = []; uebergang(() => { $('#pfad').innerHTML = hubPfad(); hubNeu(); $('#anpassenKnopf') && ($('#anpassenKnopf').onclick = bearbeitenAus); }); setTimeout(() => $('#hubBox [data-griff]')?.focus(), 260); ansage('Bearbeiten-Modus. Bausteine lassen sich verschieben, in der Breite ändern und ausblenden.'); }
-function bearbeitenAus() { S.bearbeiten = false; S.tastatur = null; layoutSichern(); uebergang(() => { $('#pfad').innerHTML = hubPfad(); hubNeu(); $('#anpassenKnopf') && ($('#anpassenKnopf').onclick = anpassenStart); }); setTimeout(() => $('#anpassenKnopf')?.focus(), 260); ansage('Anordnung gespeichert.'); }
+function bearbeitenAn() { S.bearbeiten = true; S.undo = []; uebergang(() => { $('#pfad').innerHTML = hubPfad(); hubNeu(); if ($('#anpassenKnopf')) { $('#anpassenKnopf').onclick = bearbeitenAus; } }); setTimeout(() => $('#hubBox [data-griff]')?.focus(), 260); ansage('Bearbeiten-Modus. Bausteine lassen sich verschieben, in der Breite ändern und ausblenden.'); }
+function bearbeitenAus() { S.bearbeiten = false; S.tastatur = null; layoutSichern(); uebergang(() => { $('#pfad').innerHTML = hubPfad(); hubNeu(); if ($('#anpassenKnopf')) { $('#anpassenKnopf').onclick = anpassenStart; } }); setTimeout(() => $('#anpassenKnopf')?.focus(), 260); ansage('Anordnung gespeichert.'); }
 const hubPfad = () => S.bearbeiten ? `${ic('hub')}<span>Hub anordnen</span>` : `${ic('hub')}<span>Zentraler Hub</span><button class="knopf leise klein anp-knopf" type="button" id="anpassenKnopf" aria-label="Hub anpassen">${ic('raster')}<span>Anpassen</span></button>`;
 const anpassenStart = () => bearbeitenAn();
 
@@ -478,7 +478,7 @@ VIEWS.hub = () => ({
   pfad: hubPfad(),
   k: semesterK() + faecherK() + fristenK(),
   v: `<div id="hubBox">${hubInhalt()}</div>`,
-  nach: () => { hubVerdrahten(); $('#anpassenKnopf') && ($('#anpassenKnopf').onclick = S.bearbeiten ? bearbeitenAus : anpassenStart); if (S.nachHub) { S.nachHub = false; setTimeout(anpassenStart, 120); } }
+  nach: () => { hubVerdrahten(); if ($('#anpassenKnopf')) { $('#anpassenKnopf').onclick = S.bearbeiten ? bearbeitenAus : anpassenStart; } if (S.nachHub) { S.nachHub = false; setTimeout(anpassenStart, 120); } }
 });
 
 /* ---------- Ziehen und Ablegen: eine Maschine für Hub, Panel und Symbolleiste ----------
@@ -578,7 +578,7 @@ VIEWS['work-station'] = () => {
       </section>
       <section class="ws-liste" aria-labelledby="ta"><div class="kopfzeile"><h2 id="ta">Aufgaben heute</h2><span class="info">${offen} offen</span></div><ul class="aufgaben" id="aufgaben"></ul></section></div>
       <section aria-labelledby="tw"><div class="kopfzeile"><h2 id="tw">Fokus diese Woche</h2><span class="info">heute <span class="zahl" data-fokusheute>${S.timer.heute}</span> Minuten</span></div>
-      <div class="wochenbalken" aria-label="Fokusminuten pro Tag">${[['Mo', 1, 48], ['Di', 0, 72], ['Mi', 0, 95], ['Do', 0, 40], ['Fr', 0, 0], ['Sa', 0, 0], ['So', 0, 57]].map(([t, h, m], i) => `<div class="${i === 0 ? 'heute' : ''}"><i style="height:${Math.max(2, m)}%"></i>${t}</div>`).join('')}</div></section>`,
+      <div class="wochenbalken" aria-label="Fokusminuten pro Tag">${[['Mo', 1, 48], ['Di', 0, 72], ['Mi', 0, 95], ['Do', 0, 40], ['Fr', 0, 0], ['Sa', 0, 0], ['So', 0, 57]].map(([t, , m], i) => `<div class="${i === 0 ? 'heute' : ''}"><i style="height:${Math.max(2, m)}%"></i>${t}</div>`).join('')}</div></section>`,
     nach: () => { $$('.modi button').forEach(b => b.onclick = () => { const t = S.timer; t.laeuft = false; t.modus = b.dataset.m; t.rest = t.modus === 'fokus' ? 1500 : 300; zeichneTimer(); }); $('#tStart').onclick = () => { S.timer.laeuft = !S.timer.laeuft; zeichneTimer(); }; $('#tReset').onclick = () => { const t = S.timer; t.laeuft = false; t.rest = t.modus === 'fokus' ? 1500 : 300; zeichneTimer(); }; aufgabenListe(); zeichneTimer(); }
   };
 };
@@ -668,8 +668,8 @@ VIEWS.notizen = r => {
       ${vs ? `<div class="vorschlaege"><p class="kopf2">${ic('funke')}Drei Karten aus dieser Notiz, für den Stapel ${STAPEL.find(s => s.f === n.f).n}.</p><ol>${n.vorschlag.map(([q, a]) => `<li><b>${esc(q)}</b><span>${esc(a)}</span></li>`).join('')}</ol><div class="fuss2">${S.uebernommen[STAPEL.find(s => s.f === n.f).id] && S.notizVorschlag === n.id && S.notizFertig ? `<span class="fach">Übernommen. Sie erscheinen morgen zum ersten Mal.</span>` : `<button class="knopf leise klein" type="button" id="vsWeg">Verwerfen</button><button class="knopf haupt klein" type="button" id="vsOk">In Stapel übernehmen</button>`}</div></div>` : ''}</article>`,
     nach: () => {
       $('#vorschlagen').onclick = () => { S.notizVorschlag = n.id; S.notizFertig = false; zeige(); };
-      $('#vsWeg') && ($('#vsWeg').onclick = () => { S.notizVorschlag = null; zeige(); });
-      $('#vsOk') && ($('#vsOk').onclick = () => { const s = STAPEL.find(x => x.f === n.f); s.karten += 3; S.uebernommen[s.id] = (S.uebernommen[s.id] || 0) + 3; S.notizFertig = true; zeige(); });
+      if ($('#vsWeg')) { $('#vsWeg').onclick = () => { S.notizVorschlag = null; zeige(); }; }
+      if ($('#vsOk')) { $('#vsOk').onclick = () => { const s = STAPEL.find(x => x.f === n.f); s.karten += 3; S.uebernommen[s.id] = (S.uebernommen[s.id] || 0) + 3; S.notizFertig = true; zeige(); }; }
     }
   };
 };
@@ -778,7 +778,7 @@ const ZUST = {
   },
   pdf: {
     leer: seiteLeer('pdf', 'Noch keine PDFs.', 'Lade Skripte und Übungsblätter hoch. Markierungen und Fragen bleiben an der Seite gespeichert.', fuellKnopf('PDF hochladen', 'hoch'), kLeer('Dokumente', 'Noch keine Dokumente.')),
-    fehler: mitView('pdf', o => { o.v = o.v.split('<div class="pdf-buehne">')[0] + `<div class="pdf-buehne">${leerHtml('pdf', 'Dieses PDF lässt sich nicht öffnen.', 'Die Datei ist beschädigt oder mit einem Passwort geschützt. Lade sie neu hoch, deine Markierungen bleiben erhalten.', wiederKnopf('Neu hochladen'), 'fehler')}</div>`; const n = o.nach; o.nach = () => { try { n(); } catch (_) {} }; })
+    fehler: mitView('pdf', o => { o.v = o.v.split('<div class="pdf-buehne">')[0] + `<div class="pdf-buehne">${leerHtml('pdf', 'Dieses PDF lässt sich nicht öffnen.', 'Die Datei ist beschädigt oder mit einem Passwort geschützt. Lade sie neu hoch, deine Markierungen bleiben erhalten.', wiederKnopf('Neu hochladen'), 'fehler')}</div>`; const n = o.nach; o.nach = () => { try { n(); } catch {} }; })
   },
   dateiablage: {
     leer: seiteLeer('ordner', 'Noch keine Dateien.', 'Lade Skripte, Übungsblätter und Mitschriften hoch. Sie landen automatisch im passenden Fach.', fuellKnopf('Hochladen', 'hoch'), kLeer('Ordner', 'Für jedes Fach entsteht ein Ordner.')),
@@ -832,7 +832,7 @@ function ansichtFuer(r, b) {
   if (off && o.v.includes(off[2])) o.v = o.v.replace(off[2], region('offline', off[0], off[1]) + off[2]);
   const nach = o.nach;
   o.nach = () => {
-    nach && nach();
+    if (nach) { nach(); }
     $$('[data-wieder]', ansicht).forEach(btn => btn.onclick = () => wiederholen(btn, r.b));
     $$('[data-fuellen]', ansicht).forEach(btn => btn.onclick = () => { delete S.zust[r.b]; uebergang(() => einsetzen(route(), bereich(r.b), false)); });
   };
@@ -977,7 +977,7 @@ VIEWS.pdf = r => {
     nach();
     $$('[data-farbe]').forEach(b => b.onclick = () => { S.pdf.farbe = +b.dataset.farbe; $$('[data-farbe]').forEach(x => x.setAttribute('aria-pressed', x === b)); document.documentElement.style.setProperty('--markierung-wahl', `var(--m${S.pdf.farbe})`); });
     $('#pdfFrage').onclick = () => { S.pdf.frage = !S.pdf.frage; zeige(); };
-    $('#pdfFrageForm') && ($('#pdfFrageForm').onsubmit = e => { e.preventDefault(); $('#pfAntwort').innerHTML = `<p>Laut Seite 2 sollen die standardisierten Koeffizienten interpretiert und verglichen werden. <a class="quelle" href="#/pdf/${d.id}/2">${ic('pdf')}Seite 2</a></p>`; });
+    if ($('#pdfFrageForm')) { $('#pdfFrageForm').onsubmit = e => { e.preventDefault(); $('#pfAntwort').innerHTML = `<p>Laut Seite 2 sollen die standardisierten Koeffizienten interpretiert und verglichen werden. <a class="quelle" href="#/pdf/${d.id}/2">${ic('pdf')}Seite 2</a></p>`; }; }
   };
   return o;
 };
@@ -1024,13 +1024,13 @@ VIEWS.karteikarten = r => {
     <div class="tab-rahmen"><table class="tabelle"><thead><tr><th scope="col">Quiz</th><th scope="col" class="weg">Fach</th><th scope="col" class="num">Fragen</th><th scope="col" class="num weg">Zuletzt richtig</th><th scope="col"><span class="vh">Aktion</span></th></tr></thead><tbody>${S.quiz.map(([t, f, n, e, d]) => `<tr><td><span class="name"><span class="ico">${ic('funke')}</span><span>${esc(t)}<small>${d}</small></span></span></td><td class="weg">${fach(f)}</td><td class="num">${n}</td><td class="num weg">${e}</td><td style="text-align:right"><button class="knopf leise klein" type="button" data-studio="Frag mich zu den schwachen Fragen aus dem Quiz ${esc(t)} ab.">Schwächen üben</button></td></tr>`).join('')}</tbody></table></div></section>`;
   const n = o.nach;
   o.nach = () => {
-    n && n();
-    $('#quizNeu') && ($('#quizNeu').onclick = () => { S.quizForm = { f: 'di', t: [0, 1, 4], n: 10 }; zeige(); $('[data-qf="di"]')?.focus(); });
+    if (n) { n(); }
+    if ($('#quizNeu')) { $('#quizNeu').onclick = () => { S.quizForm = { f: 'di', t: [0, 1, 4], n: 10 }; zeige(); $('[data-qf="di"]')?.focus(); }; }
     $$('[data-qf]').forEach(b => b.onclick = () => { S.quizForm.f = b.dataset.qf; zeige(); });
-    $$('[data-qt]').forEach(b => b.onclick = () => { const t = S.quizForm.t, i = +b.dataset.qt; t.includes(i) ? t.splice(t.indexOf(i), 1) : t.push(i); zeige(); $(`[data-qt="${i}"]`)?.focus(); });
+    $$('[data-qt]').forEach(b => b.onclick = () => { const t = S.quizForm.t, i = +b.dataset.qt; if (t.includes(i)) { t.splice(t.indexOf(i), 1); } else { t.push(i); } zeige(); $(`[data-qt="${i}"]`)?.focus(); });
     $$('[data-qn]').forEach(b => b.onclick = () => { S.quizForm.n = +b.dataset.qn; zeige(); });
-    $('#quizAbbr') && ($('#quizAbbr').onclick = () => { S.quizForm = null; zeige(); });
-    $('#quizOk') && ($('#quizOk').onclick = e => { const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="umlauf mini" aria-hidden="true"><i></i></span>Studio schreibt Fragen'; setTimeout(() => { const fm2 = S.quizForm; S.quiz.unshift([F[fm2.f][0], fm2.f, fm2.n, 'noch offen', 'gerade eben']); S.quizForm = null; zeige(); ansage('Quiz erstellt.'); }, 1100); });
+    if ($('#quizAbbr')) { $('#quizAbbr').onclick = () => { S.quizForm = null; zeige(); }; }
+    if ($('#quizOk')) { $('#quizOk').onclick = e => { const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="umlauf mini" aria-hidden="true"><i></i></span>Studio schreibt Fragen'; setTimeout(() => { const fm2 = S.quizForm; S.quiz.unshift([F[fm2.f][0], fm2.f, fm2.n, 'noch offen', 'gerade eben']); S.quizForm = null; zeige(); ansage('Quiz erstellt.'); }, 1100); }; }
   };
   return o;
 };
@@ -1043,12 +1043,12 @@ VIEWS.transkription = r => {
     <ul class="pod-liste">${S.podcasts.map(([t, f, d], i) => `<li><button class="symbolknopf gross" type="button" data-pod="${i}" aria-label="${esc(t)} ${S.podSpielt === i ? 'pausieren' : 'abspielen'}">${ic(S.podSpielt === i ? 'pause' : 'play')}</button><span class="n">${esc(t)}<small>${F[f][0]}, ${d}</small></span>${S.podSpielt === i ? '<span class="spur" aria-hidden="true"><i style="transform:scaleX(.18)"></i></span>' : ''}</li>`).join('')}</ul></section>`;
   const n = o.nach;
   o.nach = () => {
-    n && n();
-    $('#podNeu') && ($('#podNeu').onclick = () => { S.podForm = { f: 'kp', l: 'kurz' }; zeige(); });
+    if (n) { n(); }
+    if ($('#podNeu')) { $('#podNeu').onclick = () => { S.podForm = { f: 'kp', l: 'kurz' }; zeige(); }; }
     $$('[data-pf]').forEach(b => b.onclick = () => { S.podForm.f = b.dataset.pf; zeige(); });
     $$('[data-pl]').forEach(b => b.onclick = () => { S.podForm.l = b.dataset.pl; zeige(); });
-    $('#podAbbr') && ($('#podAbbr').onclick = () => { S.podForm = null; zeige(); });
-    $('#podOk') && ($('#podOk').onclick = e => { const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="umlauf mini" aria-hidden="true"><i></i></span>Wird gesprochen'; setTimeout(() => { const p = S.podForm; S.podcasts.unshift([`${F[p.f][0]}, ${p.l === 'kurz' ? 'kurz' : p.l === 'mittel' ? 'ausführlich' : 'in der Tiefe'}`, p.f, { kurz: '5 min', mittel: '10 min', lang: '20 min' }[p.l]]); S.podForm = null; zeige(); ansage('Podcast erstellt.'); }, 1200); });
+    if ($('#podAbbr')) { $('#podAbbr').onclick = () => { S.podForm = null; zeige(); }; }
+    if ($('#podOk')) { $('#podOk').onclick = e => { const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="umlauf mini" aria-hidden="true"><i></i></span>Wird gesprochen'; setTimeout(() => { const p = S.podForm; S.podcasts.unshift([`${F[p.f][0]}, ${p.l === 'kurz' ? 'kurz' : p.l === 'mittel' ? 'ausführlich' : 'in der Tiefe'}`, p.f, { kurz: '5 min', mittel: '10 min', lang: '20 min' }[p.l]]); S.podForm = null; zeige(); ansage('Podcast erstellt.'); }, 1200); }; }
     $$('[data-pod]').forEach(b => b.onclick = () => { const i = +b.dataset.pod; S.podSpielt = S.podSpielt === i ? -1 : i; zeige(); $(`[data-pod="${i}"]`)?.focus(); });
   };
   return o;
@@ -1097,7 +1097,7 @@ function studioZeichnen(fokus) {
   $('#sdNeu').onclick = () => { S.studio.verlauf = []; studioZeichnen(); ansage('Neuer Chat. Studio behält, was es über dich weiß.'); $('#sdFeld').focus(); };
   $('#sdPrivat').onclick = () => { S.studio.privat = !S.studio.privat; studioZeichnen(); $('#sdPrivat').focus(); };
   $('#sdGross').onclick = () => { S.studio.gross = !S.studio.gross; studioZeichnen(); $('#sdGross').focus(); };
-  $('#sdMarkWeg') && ($('#sdMarkWeg').onclick = () => { S.studio.markiert = ''; studioZeichnen(); $('#sdFeld').focus(); });
+  if ($('#sdMarkWeg')) { $('#sdMarkWeg').onclick = () => { S.studio.markiert = ''; studioZeichnen(); $('#sdFeld').focus(); }; }
   $$('[data-sdkarte]', el).forEach(b => b.onclick = () => { S.studio.verlauf[+b.dataset.sdkarte].erledigt = true; if (/Einplanen/.test(b.textContent)) VORSCHLAEGE.forEach((_, i) => { if (!S.planExtra.includes(i)) S.planExtra.push(i); }); studioZeichnen(); hubNeu(); ansage('Erledigt.'); });
   $('#sdForm').onsubmit = e => { e.preventDefault(); const t = $('#sdFeld').value.trim(); if (t) studioFrage(t); };
   const vl = $('#sdVerlauf'); vl.scrollTop = vl.scrollHeight;
@@ -1159,14 +1159,14 @@ function liste(q = '') {
   $$('.zeile', erg).forEach((z, n) => { z.onmouseenter = () => { wahl = n; mark(); }; z.onclick = () => los(n); });
 }
 const mark = () => $$('.zeile', erg).forEach((z, n) => { z.setAttribute('aria-selected', n === wahl); if (n === wahl) z.scrollIntoView({ block: 'nearest' }); });
-const los = n => { const e = treffer[n]; zu(); if (!e) return; typeof e[4] === 'function' ? e[4]() : (location.hash = e[4]); };
+const los = n => { const e = treffer[n]; zu(); if (!e) return; if (typeof e[4] === 'function') { e[4](); } else { location.hash = e[4]; } };
 function auf() { wahl = 0; feld.value = ''; liste(); pal.classList.add('offen'); setTimeout(() => feld.focus(), 30); }
 function zu() { pal.classList.remove('offen'); }
 feld.oninput = e => { wahl = 0; liste(e.target.value); };
 pal.onclick = e => { if (e.target === pal) zu(); };
 $('#mehr').onclick = auf;
 addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); pal.classList.contains('offen') ? zu() : auf(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); if (pal.classList.contains('offen')) { zu(); } else { auf(); } return; }
   if (!pal.classList.contains('offen')) return;
   const n = treffer.length;
   if (e.key === 'Escape') zu();
@@ -1226,11 +1226,11 @@ function persVerdrahten(box) {
   $$('[data-p-design]', box).forEach(b => b.onclick = () => designWahl(b.dataset.pDesign));
   $$('[data-p-vor]', box).forEach(b => b.onclick = () => { S.hub = kopie(VOREIN[b.dataset.pVor]); layoutSichern(); hubNeu(); persNeu(); ansage(`Hub: ${b.textContent}.`); });
   ['schrift', 'dichte', 'bewegung'].forEach(k => $$(`[data-p-${k}]`, box).forEach(b => b.onclick = () => { S.pers[k] = b.dataset['p' + k[0].toUpperCase() + k.slice(1)]; persSichern(); darstellungAnwenden(); persNeu(); }));
-  $$('[data-p-zeigen]', box).forEach(b => b.onclick = () => { const s = b.dataset.pZeigen, a = S.pers.aus; a.includes(s) ? a.splice(a.indexOf(s), 1) : a.push(s); persSichern(); railZeichnen(); persNeu(); ansage(`${bereich(s).n} ${a.includes(s) ? 'ausgeblendet' : 'wieder sichtbar'}.`); });
+  $$('[data-p-zeigen]', box).forEach(b => b.onclick = () => { const s = b.dataset.pZeigen, a = S.pers.aus; if (a.includes(s)) { a.splice(a.indexOf(s), 1); } else { a.push(s); } persSichern(); railZeichnen(); persNeu(); ansage(`${bereich(s).n} ${a.includes(s) ? 'ausgeblendet' : 'wieder sichtbar'}.`); });
   $$('[data-p-schieb]', box).forEach(b => b.onclick = () => { if (RAIL_ZIEH.schritt(b.dataset.fuer, +b.dataset.pSchieb)) { persSichern(); railZeichnen(); RAIL_ZIEH.zeichnen(); } });
   $$('[data-griff]', box).forEach(g => { g.onpointerdown = e => ziehStart(e, RAIL_ZIEH, g.dataset.griff); g.onkeydown = e => tasteZiehen(e, RAIL_ZIEH, g.dataset.griff); });
-  $('#pSchalter', box) && ($('#pSchalter', box).onclick = () => { OPT.schalter = OPT.schalter === 'an' ? 'aus' : 'an'; optSichern(); persNeu(); steuerungAktualisieren(); });
-  $('#pAnordnen', box) && ($('#pAnordnen', box).onclick = hubAnordnen);
+  if ($('#pSchalter', box)) { $('#pSchalter', box).onclick = () => { OPT.schalter = OPT.schalter === 'an' ? 'aus' : 'an'; optSichern(); persNeu(); steuerungAktualisieren(); }; }
+  if ($('#pAnordnen', box)) { $('#pAnordnen', box).onclick = hubAnordnen; }
 }
 function hubAnordnen() { if (route().b === 'hub') anpassenStart(); else { S.nachHub = true; location.hash = '#/hub'; } }
 function persOeffnen() { location.hash = '#/einstellungen/personalisierung'; }
@@ -1244,13 +1244,13 @@ VIEWS.einstellungen = r => {
       ? seitenkopf('Personalisierung', 'So sieht UniVerse für dich aus. Jede Änderung gilt sofort.') + `<div id="persBox" class="pers">${persHtml(false)}</div>`
       : seitenkopf(titel, '') + `<div class="pers">${EINST_SEITE[sub]()}</div>`,
     nach: () => {
-      $('#persBox') && persVerdrahten($('#persBox'));
+      if ($('#persBox')) { persVerdrahten($('#persBox')); }
       $$('[data-art]').forEach(b => b.onclick = () => { S.studioArt = b.dataset.art; zeige(); $(`[data-art="${b.dataset.art}"]`)?.focus(); });
       $$('[data-vergiss]').forEach(b => b.onclick = () => { S.gedaechtnis.splice(+b.dataset.vergiss, 1); zeige(); ansage('Vergessen.'); });
-      $('#alleVergessen') && ($('#alleVergessen').onclick = () => { S.gedaechtnis = []; zeige(); ansage('Studio hat alles vergessen.'); });
-      $('#dsKi') && ($('#dsKi').onclick = () => { S.kiAn = !S.kiAn; zeige(); $('#dsKi').focus(); });
-      $('#dsAn') && ($('#dsAn').onclick = () => { S.analyticsAn = !S.analyticsAn; zeige(); $('#dsAn').focus(); });
-      $('#kAbmelden') && ($('#kAbmelden').onclick = abgemeldet);
+      if ($('#alleVergessen')) { $('#alleVergessen').onclick = () => { S.gedaechtnis = []; zeige(); ansage('Studio hat alles vergessen.'); }; }
+      if ($('#dsKi')) { $('#dsKi').onclick = () => { S.kiAn = !S.kiAn; zeige(); $('#dsKi').focus(); }; }
+      if ($('#dsAn')) { $('#dsAn').onclick = () => { S.analyticsAn = !S.analyticsAn; zeige(); $('#dsAn').focus(); }; }
+      if ($('#kAbmelden')) { $('#kAbmelden').onclick = abgemeldet; }
     }
   };
 };
@@ -1284,9 +1284,9 @@ const HUBSEITE = {
       <section class="rechner" aria-labelledby="rch"><h2 id="rch">Rechner</h2><p class="hinweis0">Was passiert mit dem Schnitt, wenn die nächste Prüfung so ausgeht?</p><form id="rechner" class="rechner-feld"><label>Note<input name="note" inputmode="decimal" value="${esc(S.rechner.note)}" aria-describedby="rchErg"></label><label>ECTS<input name="ects" inputmode="numeric" value="${esc(S.rechner.ects)}" aria-describedby="rchErg"></label></form><p id="rchErg" class="rechner-erg" aria-live="polite">${gueltig ? `Neuer Schnitt <b class="zahl">${komma(neu, 2)}</b>` : 'Note zwischen 1,0 und 5,0 und ECTS bis 30 eingeben.'}</p></section></div>`;
   },
   fortschritt: () => `<div class="fortschritt-seite"><section aria-labelledby="fl"><div class="kopfzeile"><h2 id="fl">Lernzeit diese Woche</h2><span class="info">5 h 12 min, 12 Tage in Folge</span></div><div class="wochenbalken" aria-label="Lernminuten pro Tag">${[['Mo', 48], ['Di', 72], ['Mi', 95], ['Do', 40], ['Fr', 0], ['Sa', 0], ['So', 57]].map(([t, m], i) => `<div class="${i === 0 ? 'heute' : ''}"><i style="height:${Math.max(2, m)}%"></i>${t}</div>`).join('')}</div></section>
-    <section aria-labelledby="fa"><div class="kopfzeile"><h2 id="fa">Anwesenheit</h2><span class="info">aus dem Stundenplan</span></div><ul class="faecher">${Object.entries(F).map(([k, [n, c]], i) => { const w = [92, 75, 100, 83][i]; return `<li style="--c:var(--${c})"><span class="f"></span><span><strong>${n}</strong><span class="balkenf"><i style="width:${w}%"></i></span></span><span class="wert">${w} %</span></li>`; }).join('')}</ul></section>
+    <section aria-labelledby="fa"><div class="kopfzeile"><h2 id="fa">Anwesenheit</h2><span class="info">aus dem Stundenplan</span></div><ul class="faecher">${Object.values(F).map(([n, c], i) => { const w = [92, 75, 100, 83][i]; return `<li style="--c:var(--${c})"><span class="f"></span><span><strong>${n}</strong><span class="balkenf"><i style="width:${w}%"></i></span></span><span class="wert">${w} %</span></li>`; }).join('')}</ul></section>
     <section aria-labelledby="fb"><div class="kopfzeile"><h2 id="fb">Bachelorarbeit</h2><span class="info">ab 120 ECTS</span></div><div class="gesperrt"><p>Der Tracker für die Bachelorarbeit öffnet sich ab 120 ECTS. Du hast 84.</p><span class="balkenk" style="--c:var(--text-3)"><i style="width:70%"></i></span></div></section></div>`,
-  faecher: () => `<div class="tab-rahmen"><table class="tabelle"><thead><tr><th scope="col">Fach</th><th scope="col" class="num weg">ECTS</th><th scope="col" class="num">Lernstand</th><th scope="col" class="num weg">Termine pro Woche</th></tr></thead><tbody>${Object.entries(F).map(([k, [n, c]], i) => `<tr><td>${fach(k).replace(F[k][2], n)}</td><td class="num weg">${[6, 6, 5, 4][i]}</td><td class="num">${[72, 48, 61, 35][i]} %</td><td class="num weg">${[2, 2, 1, 2][i]}</td></tr>`).join('')}</tbody></table></div><div class="abschnitt-fuss"><button class="knopf haupt klein" type="button" data-fuellen-nicht>${ic('plus')}Fach hinzufügen</button><span class="info">Farbe, ECTS und Termine kommen aus dem Stundenplan.</span></div>`
+  faecher: () => `<div class="tab-rahmen"><table class="tabelle"><thead><tr><th scope="col">Fach</th><th scope="col" class="num weg">ECTS</th><th scope="col" class="num">Lernstand</th><th scope="col" class="num weg">Termine pro Woche</th></tr></thead><tbody>${Object.entries(F).map(([k, [n]], i) => `<tr><td>${fach(k).replace(F[k][2], n)}</td><td class="num weg">${[6, 6, 5, 4][i]}</td><td class="num">${[72, 48, 61, 35][i]} %</td><td class="num weg">${[2, 2, 1, 2][i]}</td></tr>`).join('')}</tbody></table></div><div class="abschnitt-fuss"><button class="knopf haupt klein" type="button" data-fuellen-nicht>${ic('plus')}Fach hinzufügen</button><span class="info">Farbe, ECTS und Termine kommen aus dem Stundenplan.</span></div>`
 };
 const hubUebersicht = VIEWS.hub;
 VIEWS.hub = r => {
@@ -1299,9 +1299,9 @@ VIEWS.hub = r => {
     nach: () => {
       $$('[data-ff]').forEach(b => b.onclick = () => { S.fachFilter = b.dataset.ff; zeige(); $(`[data-ff="${b.dataset.ff}"]`)?.focus(); });
       $$('[data-todo]').forEach(b => b.onclick = () => { const a = AUFG[+b.dataset.todo]; a[4] = a[4] ? 0 : 1; zeige(); $(`[data-todo="${b.dataset.todo}"]`)?.focus(); });
-      $('#aufgabeNeu') && ($('#aufgabeNeu').onclick = () => schnellAuf());
-      $('#rechner') && ($('#rechner').oninput = e => { S.rechner[e.target.name] = e.target.value; const p = e.target.selectionStart; zeige(); const f = $(`#rechner [name="${e.target.name}"]`); f.focus(); f.setSelectionRange(p, p); });
-      $('#rechner') && ($('#rechner').onsubmit = e => e.preventDefault());
+      if ($('#aufgabeNeu')) { $('#aufgabeNeu').onclick = () => schnellAuf(); }
+      if ($('#rechner')) { $('#rechner').oninput = e => { S.rechner[e.target.name] = e.target.value; const p = e.target.selectionStart; zeige(); const f = $(`#rechner [name="${e.target.name}"]`); f.focus(); f.setSelectionRange(p, p); }; }
+      if ($('#rechner')) { $('#rechner').onsubmit = e => e.preventDefault(); }
     }
   };
 };
@@ -1334,7 +1334,7 @@ function teilenZeichnen() {
   t.ondblclick = () => setz(50);
   t.onkeydown = e => { const d = { ArrowLeft: -5, ArrowUp: -5, ArrowRight: 5, ArrowDown: 5 }[e.key]; if (d) { e.preventDefault(); setz(S.split.teil + d); } if (e.key === 'Home') setz(25); if (e.key === 'End') setz(75); };
   t.onpointerdown = e => { e.preventDefault(); t.setPointerCapture(e.pointerId); a.classList.add('zieht-trenner'); const r = a.getBoundingClientRect(); t.onpointermove = ev => setz(S.split.quer ? (ev.clientX - r.left) / r.width * 100 : (ev.clientY - r.top) / r.height * 100); t.onpointerup = () => { t.onpointermove = null; a.classList.remove('zieht-trenner'); }; };
-  try { const f = $('.zw-frame'); f.onload = () => { try { const d = f.contentDocument.documentElement, h = document.documentElement; ['theme', 'schrift', 'dichte'].forEach(k => { d.dataset[k] = h.dataset[k]; }); } catch (_) {} }; } catch (_) {}
+  try { const f = $('.zw-frame'); f.onload = () => { try { const d = f.contentDocument.documentElement, h = document.documentElement; ['theme', 'schrift', 'dichte'].forEach(k => { d.dataset[k] = h.dataset[k]; }); } catch {} }; } catch {}
 }
 /* Ziehen aus der Symbolleiste: Ablagezonen am rechten und unteren Rand */
 document.addEventListener('dragstart', e => {
@@ -1362,7 +1362,7 @@ function glockeAuf(knopf) {
   p.querySelector('button, a')?.focus();
 }
 $$('.glocke').forEach(g => g.onclick = e => { e.stopPropagation(); glockeAuf(g); });
-$('#studioMobil') && ($('#studioMobil').onclick = () => studioUmschalten());
+if ($('#studioMobil')) { $('#studioMobil').onclick = () => studioUmschalten(); }
 glockeZeichnen();
 
 /* ---------- Automatisch abmelden: Hinweis 30 Sekunden vorher (wie im Repo nach 5 Minuten ohne Eingabe) ---------- */

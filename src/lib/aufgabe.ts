@@ -44,6 +44,8 @@ export type Aufgabe = {
   erledigtAm: string | null;
   /** Hängt unter einer anderen Aufgabe (eigene Liste der Eltern). */
   istUnteraufgabe: boolean;
+  /** Eltern als „quelle:id“, wenn sie in derselben Liste stehen (setzt aufgabenAusZeilen). */
+  eltern?: string | null;
   raum: string | null;
   dauerMinuten: number | null;
   wiederholRegel: string | null;

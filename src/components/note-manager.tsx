@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type CSSProperties } from "react";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 import { createNote, updateNote, deleteNote, type NoteInput } from "@/app/note/actions";
 import type { Tables } from "@/lib/supabase/types";
 import type { FachOption } from "@/lib/fach-option";
@@ -89,12 +89,12 @@ export function NoteManager({
         if (editId) {
           const updated = await updateNote(editId, form);
           setNotes((prev) => prev.map((n) => (n.id === editId ? updated : n)));
-          posthog.capture("note_bearbeitet", { note_id: editId });
+          track("note_bearbeitet", { note_id: editId });
         } else {
           const created = await createNote(form);
           setNotes((prev) => [...prev, created]);
           setNeu(created.id);
-          posthog.capture("note_angelegt", { note_id: created.id });
+          track("note_angelegt", { note_id: created.id });
         }
         setFormOpen(false);
       } catch (err) {
@@ -110,7 +110,7 @@ export function NoteManager({
       try {
         await deleteNote(id);
         setNotes((prev) => prev.filter((n) => n.id !== id));
-        posthog.capture("note_geloescht", { note_id: id });
+        track("note_geloescht", { note_id: id });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unbekannter Fehler");
       }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 import {
   createDeadline,
   updateDeadline,
@@ -133,11 +133,11 @@ export function DeadlineManager({
         if (editId) {
           const updated = await updateDeadline(editId, payload);
           setDeadlines((prev) => prev.map((d) => (d.id === editId ? updated : d)));
-          posthog.capture("deadline_bearbeitet", { deadline_id: editId });
+          track("deadline_bearbeitet", { deadline_id: editId });
         } else {
           const created = await createDeadline(payload);
           setDeadlines((prev) => [...prev, ...created]);
-          posthog.capture("deadline_angelegt", {
+          track("deadline_angelegt", {
             anzahl: created.length,
             wiederkehrend: Boolean(payload.wiederholenBisDatum),
           });
@@ -167,7 +167,7 @@ export function DeadlineManager({
     startTransition(async () => {
       try {
         await toggleDeadlineErledigt(d.id, naechsterStatus);
-        if (naechsterStatus) posthog.capture("deadline_erledigt", { deadline_id: d.id });
+        if (naechsterStatus) track("deadline_erledigt", { deadline_id: d.id });
       } catch (err) {
         setzen(d.erledigt);
         setError(err instanceof Error ? err.message : "Unbekannter Fehler");
@@ -182,7 +182,7 @@ export function DeadlineManager({
       try {
         await deleteDeadline(id);
         setDeadlines((prev) => prev.filter((d) => d.id !== id));
-        posthog.capture("deadline_geloescht", { deadline_id: id });
+        track("deadline_geloescht", { deadline_id: id });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unbekannter Fehler");
       }

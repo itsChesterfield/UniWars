@@ -6,7 +6,7 @@ import * as chrono from "chrono-node";
 import { materialRefs, type MaterialRef } from "../dateiablage/material.ts";
 import type { Nachricht } from "./anfrage.ts";
 import { KiEingabe } from "./fehler.ts";
-import { berlinDatum, berlinMitternacht, berlinUhrzeit, berlinWochentag, type Wochentag } from "../zeit.ts";
+import { berlinDatum, berlinMitternacht, berlinUhrzeit, berlinZeitpunkt, berlinWochentag, type Wochentag } from "../zeit.ts";
 
 // ---------------------------------------------------------------------------
 // Kontext (Context Engine, 8.2)
@@ -272,9 +272,7 @@ function berlinOffsetMinuten(d: Date): number {
 }
 
 /** Berliner Wanduhrzeit → Zeitpunkt (UTC). */
-export function berlinZeitpunkt(datumIso: string, stunde: number, minute: number): Date {
-  return new Date(berlinMitternacht(datumIso).getTime() + (stunde * 60 + minute) * 60_000);
-}
+export { berlinZeitpunkt } from "../zeit.ts";
 
 /**
  * Relative oder absolute Datumsangabe auflösen. Ohne Uhrzeit gilt 23:59 Uhr (Fristende).

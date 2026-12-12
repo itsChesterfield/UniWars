@@ -45,3 +45,10 @@ test("naechsteTermine: jeden Montag, Deadline Freitag", () => {
   );
   assert.deepEqual(n, { faellig_am: "2026-12-25T13:00:00.000Z", selbst_bis: null, bearbeitung_von: "2026-12-21", bearbeitung_bis: "2026-12-25" });
 });
+
+test("Wiederholung am Berliner Umstellungstag erhält den Kalendertag und die Sekunden", () => {
+  const regel = { anzahl: 1, einheit: "tag" } as const;
+  assert.equal(zeitpunktVerschieben("2027-03-27T22:30:45.123Z", regel), "2027-03-28T21:30:45.123Z");
+  assert.equal(zeitpunktVerschieben("2027-03-27T01:30:00Z", regel), "2027-03-28T01:30:00.000Z");
+  assert.equal(zeitpunktVerschieben("2027-10-30T00:30:00Z", regel), "2027-10-31T00:30:00.000Z");
+});

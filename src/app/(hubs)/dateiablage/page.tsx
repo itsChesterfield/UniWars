@@ -18,7 +18,7 @@ export default async function DateiablageSeite() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: dateien, error }, { data: faecher, error: fachFehler }, material, zuordnung, themen, info, freigabeTabellen, pdfStand, belegung] = await Promise.all([
+  const [{ data: dateien, error }, { data: faecher, error: fachFehler }, material, zuordnung, themen, info, freigabeTabellen, pdfStand, belegung, { art, land }] = await Promise.all([
     supabase.from("datei").select("*").order("erstellt_am", { ascending: false }),
     supabase.from("fach").select("id, name, farbe, aktiv, erstellt_am, semester_kennung").order("erstellt_am", { ascending: true }),
     hubMaterialLaden(supabase),
@@ -28,6 +28,7 @@ export default async function DateiablageSeite() {
     supabase.from("material_paket").select("id").limit(1),
     supabase.from("pdf_stand").select("datei_id, letzte_seite").eq("user_id", user.id),
     supabase.rpc("material_speicherbelegung"),
+    hochschuleArtLand(supabase),
   ]);
 
   if (tabelleFehlt(error)) {
@@ -47,7 +48,6 @@ export default async function DateiablageSeite() {
   if (basisZuordnung.error && !tabelleFehlt(basisZuordnung.error)) throw new Error("Fachzuordnungen konnten nicht geladen werden.");
   const zuordnungen: MaterialFachZuordnung[] = basisZuordnung.data ?? [];
   // FEA-163 Paket 7: archivierte Fächer stehen unter „Archiviert“, gruppiert nach ihrem Semester
-  const { art, land } = await hochschuleArtLand(supabase);
   const ordner: Ordner[] = [
     { id: null, name: "Lose Blätter", farbe: null },
     ...(faecher ?? []).map((f) => ({ id: f.id, name: f.name, farbe: f.farbe, archiv: f.aktiv ? null : fachSemester(f, art, land) })),

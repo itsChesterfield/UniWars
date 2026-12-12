@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(32);
 
 insert into auth.users (id, email) values
   ('92000000-0000-4000-8000-000000000001', 'workflow-eins@example.test'),
@@ -37,11 +37,21 @@ select lives_ok($$
 $$, 'KI-Vorschlag kann gespeichert werden');
 select is((select thema_id from public.material_ablage_fach where material_id='92000000-0000-4000-8000-000000000005'),
   '92000000-0000-4000-8000-000000000008'::uuid,'Manuelle Themenzuordnung hat Vorrang');
+-- Gewählte Reihenfolge im Testfach wie beim Ziehen im Browser übergeben.
 select lives_ok($$
   select public.material_themen_sortieren('92000000-0000-4000-8000-000000000004',
-    (select array_agg(id order by name desc) from public.material_thema))
+    array['92000000-0000-4000-8000-000000000008'::uuid,
+          (select id from public.material_thema where fach_id='92000000-0000-4000-8000-000000000004' and name='Vorschlag')])
 $$,'Gruppen lassen sich manuell umsortieren');
-select is((select position from public.material_thema where name='Von Hand'),1,'Manuelle Reihenfolge ist gespeichert');
+select is((select array_agg(name || position::text order by position) from public.material_thema where fach_id='92000000-0000-4000-8000-000000000004'),
+  array['Von Hand1','Vorschlag2'],'Manuelle Reihenfolge ist gespeichert');
+select lives_ok($$
+  select public.material_themen_sortieren('92000000-0000-4000-8000-000000000004',
+    array[(select id from public.material_thema where fach_id='92000000-0000-4000-8000-000000000004' and name='Vorschlag'),
+          '92000000-0000-4000-8000-000000000008'::uuid])
+$$,'Die gewählte Reihenfolge lässt sich umkehren');
+select is((select array_agg(name || position::text order by position) from public.material_thema where fach_id='92000000-0000-4000-8000-000000000004'),
+  array['Vorschlag1','Von Hand2'],'Auch die umgekehrte Reihenfolge ist gespeichert');
 select lives_ok($$
   insert into public.material_verknuepfung(art,material_id,ziel_art,ziel_id) values
   ('whiteboard','92000000-0000-4000-8000-000000000005','todo','92000000-0000-4000-8000-000000000006')

@@ -15,7 +15,7 @@ import { hochschuleSuchen, type HochschuleKurz } from "@/lib/hochschulen";
 import { track } from "@/lib/analytics";
 import { Icon } from "@/components/nav-icon";
 
-const FLAGGE: Record<string, string> = { DE: "🇩🇪", AT: "🇦🇹", CH: "🇨🇭" };
+const LAND: Record<string, string> = { DE: "Deutschland", AT: "Österreich", CH: "Schweiz" };
 
 // Liste nur einmal pro Sitzung laden (ca. 1.000 Einträge)
 let listeLaden: Promise<HochschuleKurz[]> | null = null;
@@ -144,8 +144,7 @@ export function Suche({
             >
               <span className="hs-name">{h.name}</span>
               <span className="hs-meta">
-                {FLAGGE[h.land]}{" "}
-                {[h.ort, h.domains[0]].filter(Boolean).join(", ")}
+                {[LAND[h.land] ?? h.land, h.ort, h.domains[0]].filter(Boolean).join(", ")}
               </span>
             </li>
           ))}
