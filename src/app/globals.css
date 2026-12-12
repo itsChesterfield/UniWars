@@ -9917,9 +9917,9 @@ dialog.ki-dialog-klein {
 
 .tra-punkt {
   flex: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
   background: var(--auf-fehler);
 }
 
