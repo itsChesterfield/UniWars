@@ -51,7 +51,19 @@ function berlinVersatz(datum: Date): number {
   return alsUtc - Math.floor(datum.getTime() / 1000) * 1000;
 }
 
-/** Zeitpunkt von 00:00 Uhr Berliner Zeit am angegebenen Tag (+ optional Tage). */
+/** Berliner Wanduhrzeit als Zeitpunkt. Bei der Zeitumstellung gilt die erste passende
+ * Stunde ab der Untergrenze. Eine übersprungene Uhrzeit rückt um die Sprungdauer vor. */
+export function berlinZeitpunkt(datumIso: string, stunde: number, minute: number, fruehestens?: Date): Date {
+  const [jahr, monat, tag] = datumIso.split("-").map(Number);
+  const wandzeit = Date.UTC(jahr, monat - 1, tag, stunde, minute);
+  const tagMs = 86_400_000;
+  const davor = wandzeit - berlinVersatz(new Date(wandzeit - tagMs));
+  const danach = wandzeit - berlinVersatz(new Date(wandzeit + tagMs));
+  const kandidaten = [davor, danach].sort((a, b) => a - b);
+  const passend = kandidaten.filter((ms) => ms + berlinVersatz(new Date(ms)) === wandzeit);
+  return new Date(passend.find((ms) => ms >= (fruehestens?.getTime() ?? -Infinity)) ?? passend.at(-1) ?? kandidaten[1]);
+}
+
 /** Kalendertage (Berlin) zwischen zwei Zeitpunkten, z. B. 23:50 → 00:10 = 1. */
 export function berlinTageZwischen(von: Date, bis: Date): number {
   const tag = (d: Date) => {

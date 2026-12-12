@@ -110,3 +110,13 @@ test("Nach dem Termin: einmal pro Termin, nur vorbei und höchstens 14 Tage alt,
   ];
   assert.deepEqual(nachTerminOffen(liste, jetzt).map((a) => a.id), ["verschoben", "vorbei", "geschrieben"]);
 });
+
+test("Inbox-Erinnerung zählt dieselben Berliner Kalendertage wie der Ordner", () => {
+  const basis = { art: "AUFGABE", quelle: "todo", fachId: null } as const;
+  const alt = aufgabe({ ...basis, fertigBis: "2026-12-09T22:59:00Z" });
+  const abgelaufen = aufgabe({ ...basis, bearbeitungBis: "2026-12-09" });
+  const grenze = aufgabe({ ...basis, fertigBis: "2026-12-09T23:00:00Z", bearbeitungBis: "2026-12-08" });
+  const jetzt = new Date("2026-12-11T23:15:00Z");
+  assert.deepEqual(erinnerungenFaellig([alt, abgelaufen], jetzt), []);
+  assert.deepEqual(erinnerungenFaellig([alt, abgelaufen, grenze], jetzt).map((e) => e.text), ["1 Aufgabe wartet in der Inbox"]);
+});

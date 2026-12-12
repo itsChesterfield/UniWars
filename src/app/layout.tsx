@@ -10,10 +10,14 @@ import { FRAME_NAME } from "@/lib/geteilte-ansicht";
 // Atkinson Hyperlegible Mono nur für tickende Zahlen; darum ohne Vorladen.
 const schrift = Atkinson_Hyperlegible_Next({
   variable: "--font-body",
+  adjustFontFallback: false,
+  fallback: ["Atkinson Ersatz", "Arial", "sans-serif"],
   subsets: ["latin", "latin-ext"],
 });
 const tickend = Atkinson_Hyperlegible_Mono({
   variable: "--font-tickend",
+  adjustFontFallback: false,
+  fallback: ["Atkinson Mono Ersatz", "monospace"],
   subsets: ["latin"],
   preload: false,
 });

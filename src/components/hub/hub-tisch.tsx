@@ -29,7 +29,7 @@ import { aufgabenAusZeilen } from "@/lib/aufgaben-liste";
 import { naechsteAbgabeOderPruefung } from "@/lib/gewichtung";
 import { restzeitGross, absolutesDatum } from "@/lib/countdown";
 import { ART_NAMEN } from "@/lib/aufgabe";
-import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
+import { TerminStatusMarken } from "@/components/termin-status-marken";
 
 const SPAETER_SCHLUESSEL = "universe-ergebnis-spaeter";
 
@@ -490,13 +490,18 @@ export function HubTisch({ d }: { d: TischDaten }) {
           </h2>
           <p className="tisch-meta">ab {fenster.von} Uhr</p>
         </div>
+        {plan.filter((block) => block.ausgefallen).map((block) => (
+          <p key={block.id} className="tisch-meta">
+            <span className="termin-ausfall">{block.titel}</span> fällt aus, {uhrText(block.von)} bis {uhrText(block.bis)} Uhr
+          </p>
+        ))}
         <div className="tisch-plan" style={{ "--stunden": fenster.bis - fenster.von } as CSSProperties}>
           {Array.from({ length: fenster.bis - fenster.von + 1 }, (_, i) => fenster.von + i).map((h) => (
             <span key={h} className="tisch-uhr" style={{ "--h": h - fenster.von } as CSSProperties}>
               {h % 24}:00
             </span>
           ))}
-          {plan.map((b) => {
+          {plan.filter((block) => !block.ausgefallen).map((b) => {
             const stil = { "--von": b.von - fenster.von, "--dauer": b.bis - b.von, "--spur": b.spur, "--spuren": b.spuren, "--c": fachFarbe(fach(b.fachId)?.farbe) ?? "var(--text-3)" } as CSSProperties;
             // Freier Abend: der Satz ersetzt die Lücken-Zeile
             if (b.art === "luecke" && frei) return null;
@@ -513,11 +518,11 @@ export function HubTisch({ d }: { d: TischDaten }) {
               <div
                 key={b.id}
                 data-block={b.id}
-                className={`tisch-block ${b.art}${b.vorbei ? " vorbei" : ""}${istAusfall(statusJe.get(b.id)) ? " ausfall" : ""}`}
-                style={istAusfall(statusJe.get(b.id)) ? ({ ...stil, "--c": "var(--text-3)" } as CSSProperties) : stil}
+                className={`tisch-block ${b.art}${b.vorbei ? " vorbei" : ""}`}
+                style={stil}
               >
                 <span className="tisch-block-titel">
-                  <span className={istAusfall(statusJe.get(b.id)) ? "termin-ausfall" : undefined}>{b.titel}</span>
+                  <span>{b.titel}</span>
                   <TerminStatusMarken status={statusJe.get(b.id)} />
                 </span>
                 {b.unter ? <span className="tisch-meta">{b.unter}</span> : null}

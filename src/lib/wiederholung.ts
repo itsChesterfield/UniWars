@@ -4,7 +4,7 @@
  * Das alte Format "woechentlich_bis_<Datum>" (alle Termine schon beim Anlegen erzeugt) bleibt lesbar,
  * legt aber nichts nach. Reine Funktionen, getestet in wiederholung.test.ts.
  */
-import { berlinDatum, berlinMitternacht, berlinUhrzeit } from "./zeit.ts";
+import { berlinDatum, berlinUhrzeit, berlinZeitpunkt } from "./zeit.ts";
 
 export type Einheit = "tag" | "woche" | "monat";
 export type Regel = { anzahl: number; einheit: Einheit };
@@ -75,14 +75,9 @@ export function tagVerschieben(tag: string, r: Regel): string {
 export function zeitpunktVerschieben(iso: string, r: Regel): string {
   const d = new Date(iso);
   const [h, min] = berlinUhrzeit(d).split(":").map(Number);
-  const rest = d.getTime() % 60_000;
-  const wand = (h * 60 + min) * 60_000 + rest;
-  const mitternacht = berlinMitternacht(tagVerschieben(berlinDatum(d), r)).getTime();
-  // Erst naiv, dann um den Unterschied der Wanduhr korrigieren (Tag mit Zeitumstellung)
-  let kandidat = mitternacht + wand;
-  const [h2, m2] = berlinUhrzeit(new Date(kandidat)).split(":").map(Number);
-  kandidat += wand - ((h2 * 60 + m2) * 60_000 + rest);
-  return new Date(kandidat).toISOString();
+  const ziel = berlinZeitpunkt(tagVerschieben(berlinDatum(d), r), h, min);
+  ziel.setUTCSeconds(d.getUTCSeconds(), d.getUTCMilliseconds());
+  return ziel.toISOString();
 }
 
 export type Termine = {

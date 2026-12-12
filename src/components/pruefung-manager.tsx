@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 import {
   createPruefung,
   updatePruefung,
@@ -104,11 +104,11 @@ export function PruefungManager({
         if (editId) {
           const updated = await updatePruefung(editId, payload);
           setPruefungen((prev) => prev.map((p) => (p.id === editId ? updated : p)));
-          posthog.capture("pruefung_bearbeitet", { pruefung_id: editId });
+          track("pruefung_bearbeitet", { pruefung_id: editId });
         } else {
           const created = await createPruefung(payload);
           setPruefungen((prev) => [...prev, created]);
-          posthog.capture("pruefung_angelegt", { pruefung_id: created.id });
+          track("pruefung_angelegt", { pruefung_id: created.id });
         }
         setFormOpen(false);
       } catch (err) {
@@ -124,7 +124,7 @@ export function PruefungManager({
       try {
         await deletePruefung(id);
         setPruefungen((prev) => prev.filter((p) => p.id !== id));
-        posthog.capture("pruefung_geloescht", { pruefung_id: id });
+        track("pruefung_geloescht", { pruefung_id: id });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unbekannter Fehler");
       }

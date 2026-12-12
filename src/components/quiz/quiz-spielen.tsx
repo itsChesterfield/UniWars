@@ -427,7 +427,7 @@ function Eingabe({ frage, antwort, setAntwort, gesperrt }: { frage: QuizFrage; a
                   setAntwort(neu);
                 }}
               >
-                <option value="">– wählen –</option>
+                <option value="">Bitte wählen</option>
                 {rechts.map((r) => (
                   <option key={r.i} value={r.i}>
                     {r.text}

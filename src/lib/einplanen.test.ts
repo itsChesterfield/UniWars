@@ -34,3 +34,11 @@ test("Zusammenfassung nach Bestanden nennt nur echte Lernzeit", () => {
   assert.equal(bestandenSatz("Statistik", "f1", s, JETZT), "Statistik bestanden. Dafür hast du in diesem Semester 9 Std. 20 Min. gelernt.");
   assert.equal(bestandenSatz("Statistik", "f3", s, JETZT), "Statistik bestanden.");
 });
+
+test("Einplanen verwendet die Berliner Zielzeit auch an beiden Zeitumstellungen", () => {
+  assert.equal(einplanZeit(14, new Date("2026-03-29T09:00Z")), "2026-03-29T12:00:00.000Z");
+  assert.equal(einplanZeit(14, new Date("2026-10-25T09:00Z")), "2026-10-25T13:00:00.000Z");
+  assert.equal(einplanZeit(2.5, new Date("2026-03-29T00:00Z")), "2026-03-29T01:30:00.000Z");
+  assert.equal(einplanZeit(2.5, new Date("2026-10-25T00:10Z")), "2026-10-25T00:30:00.000Z");
+  assert.equal(einplanZeit(2.5, new Date("2026-10-25T01:10Z")), "2026-10-25T01:30:00.000Z");
+});

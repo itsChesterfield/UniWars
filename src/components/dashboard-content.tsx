@@ -362,7 +362,7 @@ export function DashboardContent({
     bereich === "termine" ? (
       <HauptErfassenKnopf modus="TERMIN">Termin</HauptErfassenKnopf>
     ) : bereich === "aufgaben" ? (
-      <HauptErfassenKnopf>Aufgabe</HauptErfassenKnopf>
+      <HauptErfassenKnopf modus="SONSTIGE">Aufgabe</HauptErfassenKnopf>
     ) : bereich === "noten" ? (
       <HauptErfassenKnopf modus="NOTE">Note</HauptErfassenKnopf>
     ) : undefined;
