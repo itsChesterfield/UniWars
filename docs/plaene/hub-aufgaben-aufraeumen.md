@@ -32,7 +32,7 @@ Hub, Aufgabenliste und Erinnerungen zählen überall gleich. Nichts steht doppel
 ### 4. Überfällig
 
 - Überfälliges steht nicht mehr automatisch ganz oben (keine Stufe 1 nur wegen „zu spät“). Es zählt über seine Punkte, also über Wichtigkeit, Gewichtung und Nähe. Eine wichtige Prüfung bleibt damit vor einer unwichtigen überfälligen Kleinigkeit. „Heute fällig“ bleibt Stufe 1.
-- Sobald etwas überfällig ist, fragt ein Fenster nach: noch machen oder archivieren (Details unter „Offen“).
+- Sobald etwas überfällig ist, fragt ein Fenster nach: noch machen oder archivieren (siehe Punkt 8).
 - Ab 2 Tagen zu spät: verschwindet komplett aus dem Hub (Satz oben, „Jetzt dran“, „Danach“, Zähler) und liegt nur noch im Ordner „Überfällig“ der Aufgabenliste.
 
 ### 5. Satz oben im Hub
@@ -54,26 +54,24 @@ Hub, Aufgabenliste und Erinnerungen zählen überall gleich. Nichts steht doppel
 - Jede Zeile mit kurzem Grund, zum Beispiel „Abgabe in 4 Tagen“ oder „heute fällig“.
 - Keine Termine, nichts, was ab 2 Tagen überfällig ist.
 
+### 8. Fenster bei Überfälligem
+
+Gilt für Aufgaben, Abgaben und Prüfungen. Beim nächsten Öffnen der App nach dem Fertig-bis-Datum erscheint einmal ein Fenster:
+
+> **Mail an Prof schreiben** ist seit gestern fällig.
+> [Schon erledigt]  [Mache ich noch, neues Datum]  [Archivieren]
+
+- Schon erledigt: wird abgehakt.
+- Mache ich noch: neues Fertig-bis-Datum wählen, danach wieder normal.
+- Archivieren: geht nicht mehr. Verschwindet aus allen Listen und Zählern und liegt im Ordner „Erledigt“ mit dem Hinweis „archiviert“.
+- Abgaben und Prüfungen: Das bestehende Fenster („Erledigt? Ja / Nein“, bei Nein „Als 5,0 eintragen“ oder „Termin verschieben“) bekommt zusätzlich „Archivieren“.
+- Wird das Fenster weggeklickt, ohne zu antworten, landet der Eintrag nach 2 Tagen automatisch im Ordner „Überfällig“.
+- Braucht eine kleine Datenbank-Änderung: neues Feld „archiviert“ bei Aufgaben, Abgaben und Prüfungen. Die Live-Version kommt damit klar, weil sie das Feld nicht kennt und nicht benutzt.
+
 ## Später
 
 - Google-Kalender (zum Beispiel „Abgabe:“ vor normalen Aufgaben) erst mal nicht anfassen.
 
 ## Offen
 
-### Fenster bei überfälligen Aufgaben
-
-Vorschlag: Beim nächsten Öffnen der App nach dem Fertig-bis-Datum erscheint einmal ein Fenster:
-
-> **Mail an Prof schreiben** ist seit gestern fällig.
-> [Schon erledigt]  [Mache ich noch, neues Datum]  [Archivieren]
-
-- Schon erledigt: wird abgehakt.
-- Mache ich noch: neues Fertig-bis-Datum wählen, die Aufgabe ist danach wieder normal.
-- Archivieren: geht nicht mehr, verschwindet aus allen Listen und Zählern, bleibt aber auffindbar.
-
-Fragen dazu:
-1. Gilt das Fenster nur für Aufgaben, oder auch für Abgaben und Prüfungen? Für die gibt es schon ein Fenster („Erledigt? Ja / Nein“, bei Nein „Als 5,0 eintragen“ oder „Termin verschieben“). Dort könnte „Archivieren“ dazukommen.
-2. Wo landet Archiviertes: im Ordner „Erledigt“ mit Hinweis „archiviert“ oder in einem eigenen Ordner „Archiv“?
-3. Wer das Fenster wegklickt, ohne zu antworten: Soll es nach 2 Tagen automatisch in „Überfällig“ landen (wie bisher)?
-
-Hinweis: „Archivieren“ braucht eine kleine Datenbank-Änderung (neues Feld „archiviert“ bei Aufgaben). Die Live-Version kommt damit klar, weil sie das Feld einfach nicht kennt.
+Nichts. Wartet auf Freigabe von Max.
