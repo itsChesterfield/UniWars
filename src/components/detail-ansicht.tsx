@@ -182,11 +182,12 @@ export function DetailAnsicht({
             {daten.faelligAm && (() => {
               // Gleiche Rechnung wie in Hub und Aufgaben („6 Stunden übrig“), nicht aufgerundete Tage (Prüfung 11.12.: „1 Tag“ bei 6 Stunden)
               const r = restzeitGross(daten.faelligAm);
+              // Eine Prüfung verpasst man nicht wie eine Abgabe: danach steht nur „vorbei“ (Max 12.12.)
+              if (r.ueberfaellig && daten.typ === "pruefung") return <div className="detail-countdown"><span>vorbei</span></div>;
               return (
                 <div className="detail-countdown">
                   <span className="zahl">{r.wert}</span>
-                  {/* Eine Prüfung verpasst man nicht wie eine Abgabe: danach heißt es „vorbei“ (Max 12.12.) */}
-                  <span>{r.ueberfaellig ? (daten.typ === "pruefung" ? `${r.einheit} vorbei` : `${r.einheit} überfällig`) : r.einheit}</span>
+                  <span>{r.ueberfaellig ? `${r.einheit} überfällig` : r.einheit}</span>
                 </div>
               );
             })()}
