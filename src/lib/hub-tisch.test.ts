@@ -225,3 +225,15 @@ test("Lernstand mit Dosis für heute", () => {
   assert.equal(d[0].dosis, "62 % sitzen. Heute 24 Karten, etwa 10 Min.");
   assert.equal(d[1].dosis, null);
 });
+
+test("Einzelausfall bleibt sichtbar und gibt nur seine eigene Lernzeit frei", () => {
+  const vorlesung = stunde("Mathe", 10, 12);
+  const ausfall: Ereignis = { ...vorlesung, status: { ort: "PRAESENZ", besonderheit: "AUSFALL", abweichend: true } };
+  const plan = (termine: Ereignis[]) => tagesplan(termine, null, null, false, { von: 9, bis: 13 });
+  const luecke = (termine: Ereignis[]) => plan(termine).filter((b) => b.art === "luecke").map((b) => [b.von, b.bis]);
+  assert.ok(plan([ausfall]).some((b) => b.id === ausfall.id && b.ausgefallen));
+  assert.deepEqual(luecke([ausfall]), [[9, 13]]);
+  assert.deepEqual(luecke([ausfall, stunde("Seminar", 11, 12)]), [[9, 11]]);
+  assert.equal(plan([ausfall, stunde("Seminar", 11, 12)]).find((b) => b.id === "Seminar")?.spuren, 1);
+  assert.deepEqual(luecke([vorlesung]), [[9, 10]]);
+});

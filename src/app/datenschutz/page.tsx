@@ -15,7 +15,7 @@ export default function DatenschutzSeite() {
         <Link href="/">← Zurück zu UniVerse</Link>
       </p>
       <h1>Datenschutzerklärung</h1>
-      <p className="muted">Stand: 3. Dezember 2026</p>
+      <p className="muted">Stand: 11. Dezember 2026</p>
 
       <h2 id="verantwortlich">Verantwortlicher</h2>
       <p>
@@ -32,8 +32,9 @@ export default function DatenschutzSeite() {
 
       <h2 id="ueberblick">Kurz zusammengefasst</h2>
       <p>
-        Wir verarbeiten nur die Daten, die für UniVerse nötig sind. Wir verkaufen keine Daten, zeigen keine Werbung und nutzen
-        keine Analyse- oder Tracking-Werkzeuge. Schriften liefern wir selbst aus, dein Browser lädt dafür nichts von Google.
+        Wir verkaufen keine Daten und zeigen keine Werbung. Du entscheidest, ob du die{" "}
+        <a className="link" href="#nutzungsanalyse">Nutzungsanalyse mit PostHog</a> erlaubst.
+        Schriften liefern wir selbst aus, dein Browser lädt dafür nichts von Google.
       </p>
 
       <h2 id="hosting">Aufruf der Webseite und Hosting (Vercel)</h2>
@@ -68,10 +69,22 @@ export default function DatenschutzSeite() {
 
       <h2 id="cookies">Cookies und Speicher im Browser</h2>
       <p>
-        Wir setzen nur Cookies, die technisch nötig sind: für deine Anmeldung und, wenn du den Google Kalender verbindest, kurz
-        für die sichere Verbindung. Im Speicher deines Browsers merken wir uns außerdem Einstellungen wie Design, Ansicht oder
-        Entwürfe, damit du nicht neu anfangen musst. Diese Daten verlassen dein Gerät nicht. Dafür brauchen wir keine
-        Einwilligung (§ 25 Abs. 2 TDDDG). Tracking- oder Werbe-Cookies gibt es nicht.
+        Wir verwenden Cookies für deine Anmeldung und vorübergehend für die Verbindung mit Google Kalender.
+        Im Browser speichern wir außerdem Einstellungen wie Design, Ansicht und deine Entscheidung zur Nutzungsanalyse.
+        Damit du bei einem Speicherfehler weiterarbeiten kannst, legt der Texteditor eine lokale Kopie deines Entwurfs an.
+        Beim Speichern wird das Dokument an UniVerse übertragen.
+      </p>
+
+      <h2 id="nutzungsanalyse">Freiwillige Nutzungsanalyse mit PostHog</h2>
+      <p>
+        Nur wenn du zustimmst, laden wir PostHog. Damit sehen wir, welche Funktionen genutzt werden und wo Fehler
+        auftreten. PostHog kann dafür Cookies und den Browserspeicher verwenden. Wir übermitteln Seitenaufrufe,
+        Interaktionen und technische Fehlerdaten. Wenn du angemeldet bist, können wir auch deine Konto-ID und deinen
+        Anzeigenamen übermitteln. So lassen sich Ereignisse deinem Konto zuordnen.
+      </p>
+      <p>
+        Du kannst die Analyse ablehnen und UniVerse weiter nutzen. Unter „Nutzungsanalyse“ in den Einstellungen kannst du
+        deine Auswahl für diesen Browser ändern. Wenn du widerrufst, stoppen wir die weitere Erfassung.
       </p>
 
       {/* ENTWURF: vor dem Go-live juristisch prüfen, Kontakt für den Widerruf ergänzen. */}

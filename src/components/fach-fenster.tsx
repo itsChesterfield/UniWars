@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 import { updateFach, archiveFach, type FachInput } from "@/app/fach/actions";
 import type { Tables } from "@/lib/supabase/types";
 import type { ErfassungMitEintrag } from "@/lib/anwesenheit";
@@ -64,7 +64,7 @@ export function FachFenster({
       try {
         const neu = await updateFach(fach.id, form);
         setStand(neu);
-        posthog.capture("fach_bearbeitet", { fach_id: fach.id });
+        track("fach_bearbeitet", { fach_id: fach.id });
         meldung("Fach gespeichert.", "hinweis");
         router.refresh();
         schliessen();
@@ -79,7 +79,7 @@ export function FachFenster({
     starten(async () => {
       try {
         await archiveFach(fach.id);
-        posthog.capture("fach_archiviert", { fach_id: fach.id });
+        track("fach_archiviert", { fach_id: fach.id });
         meldung(`${fach.name} archiviert. Die Unterlagen findest du in der Dateiablage unter „Archiviert“.`, "hinweis");
         router.refresh();
         schliessen();

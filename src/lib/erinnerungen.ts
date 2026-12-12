@@ -66,7 +66,7 @@ export function erinnerungenFaellig(aufgaben: readonly Aufgabe[], jetzt: Date, l
     }
   }
 
-  const inbox = aufgaben.filter(istInInbox).length;
+  const inbox = aufgaben.filter((a) => istInInbox(a, jetzt)).length;
   if (inbox > 0 && (letzteInbox === null || berlinTageZwischen(new Date(letzteInbox), jetzt) >= INBOX_ABSTAND_TAGE)) {
     liste.push({ anlass: `inbox-${heute}`, refQuelle: null, refId: null, text: inboxText(inbox) });
   }
