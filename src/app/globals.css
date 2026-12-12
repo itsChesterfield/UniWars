@@ -9933,7 +9933,7 @@ dialog.ki-dialog-klein {
 .tra-welle i {
   flex: 0 0 3px;
   height: 100%;
-  border-radius: var(--radius-s);
+  border-radius: 1px;
   background: var(--akzent);
   opacity: 0.8;
   transform-origin: 50% 50%;
