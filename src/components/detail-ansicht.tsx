@@ -185,7 +185,8 @@ export function DetailAnsicht({
               return (
                 <div className="detail-countdown">
                   <span className="zahl">{r.wert}</span>
-                  <span>{r.ueberfaellig ? `${r.einheit} überfällig` : r.einheit}</span>
+                  {/* Eine Prüfung verpasst man nicht wie eine Abgabe: danach heißt es „vorbei“ (Max 12.12.) */}
+                  <span>{r.ueberfaellig ? (daten.typ === "pruefung" ? `${r.einheit} vorbei` : `${r.einheit} überfällig`) : r.einheit}</span>
                 </div>
               );
             })()}
