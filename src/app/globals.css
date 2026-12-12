@@ -24730,7 +24730,7 @@ html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
 .fortschritt-oben {
   display: grid;
   grid-template-columns: minmax(0, 640px) minmax(0, 1fr);
-  gap: var(--space-10) 56px;
+  gap: var(--space-10) var(--space-12);
   align-items: start;
 }
 
@@ -24914,6 +24914,34 @@ html[data-bewegung="reduziert"] .aufgabe-fortschritt-spur i {
 
   .tisch-tage-achse .tisch-tage-tag {
     grid-row: 1 / span 9;
+  }
+}
+
+/* Segmentkarte mit eigener Startansicht fürs Handy: beide Ansichten sind da, die Breite entscheidet (bis man selbst wählt) */
+.segment button[data-start="breit"] {
+  background: var(--flaeche-3);
+  color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .seg-nur-breit {
+    display: none;
+  }
+
+  .segment button[data-start="breit"] {
+    background: none;
+    color: var(--text-2);
+  }
+
+  .segment button[data-start="schmal"] {
+    background: var(--flaeche-3);
+    color: var(--text);
+  }
+}
+
+@media (min-width: 601px) {
+  .seg-nur-schmal {
+    display: none;
   }
 }
 
