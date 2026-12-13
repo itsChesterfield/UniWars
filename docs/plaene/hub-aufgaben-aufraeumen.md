@@ -87,7 +87,8 @@ Stand: 12.12.2026. Geprüft auf dem zusammengeführten Stand aus aktuellem `main
 - Keine Merge-Konflikte, auch nicht mit der neuen Reihenfolge aus #196.
 - Typprüfung, Lint (0 Fehler), 660 Tests, `npm run build` und `npx next build --webpack` grün. GitHub-Prüfung und Vercel-Vorschau bei allen vier grün.
 - Hub und Aufgabenliste angesehen (1440 und 390 px, hell und dunkel): „Jetzt dran“ und „Warum oben“ funktionieren weiter.
-- Merge-Reihenfolge: A (#197) unabhängig, danach B (#198), C (#199), D (#200). Am besten vor diesem Plan mergen, weil beide dieselbe Hub-Datei ändern.
+- Merge-Reihenfolge: A (#197) unabhängig, danach B (#198), C (#199), D (#200).
+- **Stand 13.12.: alle vier sind in `main` gemergt**, dazu #201 und #202. Dieser Plan baut auf diesem Stand auf.
 
 ## Entscheidungen von Max zu Dietrichs offenen Fragen
 
@@ -96,25 +97,27 @@ Stand: 12.12.2026. Geprüft auf dem zusammengeführten Stand aus aktuellem `main
 - **Eigenes Datumsfeld:** wird gebaut, weil englische Browser „mm/dd/yyyy“ zeigen.
 - **Lernraum, Quelle ohne Datei löst Serverfehler aus:** muss behoben werden, hat aber keine Eile, weil der Lernraum zum Release erst mal gesperrt wird.
 
-## Nachbessern (macht nichts kaputt, sollte aber gemacht werden)
+## Nachbessern
 
-1. **Fester Abstand statt Token** (#198)
+Stand 13.12.: Punkte 1 bis 4 hat Dietrich vor dem Merge behoben (geprüft in `main`). Punkt 5 erledigt dieser Plan.
+
+1. **Erledigt: Fester Abstand statt Token** (#198, jetzt `var(--space-12)`)
    - Problem: `globals.css`, `.fortschritt-oben`: `gap: var(--space-10) 56px`. 56 px ist kein Token, das verstößt gegen die Designregeln.
    - Lösung: `var(--space-12)` (48 px) oder `var(--space-16)` (64 px). Ein Token mit 56 px gibt es nicht.
 
-2. **„Überfällig“ bei vergangenen Prüfungen** (#200)
+2. **Erledigt: „Überfällig“ bei vergangenen Prüfungen** (#200, jetzt „vorbei“)
    - Problem: Die Detailansicht zeigt bei einer vorbeigegangenen Prüfung „3 Tage überfällig“. Eine Prüfung kann man nicht verpassen wie eine Abgabe.
    - Lösung: Bei einer vergangenen Prüfung „vorbei“ zeigen oder die Restzeit weglassen. „Überfällig“ nur bei Aufgaben und Abgaben.
 
-3. **„Termine“ springt am Handy** (#198)
+3. **Erledigt: „Termine“ springt am Handy** (#198, Ansicht per CSS nach Breite)
    - Problem: Beim Laden zeigt das Handy kurz die Woche und springt dann auf „Heute“, weil erst der Browser die Bildschirmbreite kennt (`startSchmal` in `segmented-card.tsx`).
    - Lösung: Beide Ansichten ausliefern und per CSS-Media-Query nach Breite die passende zeigen, bis man selbst umschaltet. Dann springt nichts.
 
-4. **Neue Hallmark-Warnung** (#198 bis #200)
+4. **Erledigt: Neue Hallmark-Warnung** (#198 bis #200, Balken und Punkte mit eigener Form)
    - Problem: Mit den PRs kommt eine Warnung F7 dazu („gleiche Gestaltung auf 7 Selektoren“). Welches neue Element sie auslöst, ist nicht genau eingegrenzt, vermutlich der Balken im neuen „Lernstand je Prüfung“.
    - Lösung: Hallmark über die geänderten Dateien laufen lassen und dem betroffenen Element eine eigene Form oder Fläche geben. Neuer Code soll ohne Warnung sein.
 
-5. **Wort „Frist“ in neuem Text** (#198)
+5. **Offen, Teil dieses Plans: Wort „Frist“ in neuem Text** (#198)
    - Problem: Unter „Leg fest, was als Nächstes kommt.“ steht weiter „Die nächste Frist ist …“.
    - Lösung: Für Dietrich nichts zu tun, erledigt sich mit Punkt 1 dieses Plans (alles heißt „Aufgabe“).
 
