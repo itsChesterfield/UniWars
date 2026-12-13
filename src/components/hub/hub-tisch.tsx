@@ -584,8 +584,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
           </h2>
           <p className="tisch-meta">{vierzehn.satz}</p>
         </div>
-        {/* Ohne Einträge sagt der Satz alles; eine leere Achse wäre nur Leerraum (Didi 11.12.) */}
-        {vierzehn.tage.some((t) => t.eintraege.length) ? (
+        {/* Die Datumsleiste bleibt auch ohne Einträge stehen (Didi 13.12.) */}
         <div className="tisch-tage-rollen">
         <ol className="tisch-tage-achse" style={{ gridTemplateColumns: vierzehn.tage.map((t) => (t.wochenende && !t.eintraege.length ? "minmax(0, 0.5fr)" : "minmax(0, 1fr)")).join(" ") }}>
           {vierzehn.tage.map((t) => (
@@ -604,7 +603,6 @@ export function HubTisch({ d }: { d: TischDaten }) {
           ))}
         </ol>
         </div>
-        ) : null}
       </section>
       </Rahmen>
 
