@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,7 +28,7 @@ type Ding =
 
 const B = 200;
 const H = 112;
-const farbe = (f: FachOption | null) => ({ "--c": f?.farbe ?? "var(--text-3)" }) as CSSProperties;
+const farbe = (f: FachOption | null) => ({ "--c": fachFarbe(f?.farbe) ?? "var(--text-3)" }) as CSSProperties;
 const karten = (n: number) => `${n} ${n === 1 ? "Karte" : "Karten"}`;
 
 /**
@@ -144,6 +145,19 @@ export function Himmel({
                   {f > 0 && <span className="kk-akzent">{f} fällig, </span>}
                   {s} Stapel{q > 0 && `, ${q} Quiz`}
                 </span>
+                {/* Anlegen im Kopf des Fachs statt am Ende der Reihe: dort wurden die Knöpfe beim Scrollen angeschnitten */}
+                <span className="kk-band-neu">
+                  <button type="button" className="knopf leise klein" onClick={() => neuerStapel(fach?.id ?? null)}>
+                    <Icon name="plus" groesse={16} />
+                    Neuer Stapel
+                  </button>
+                  {kiVerfuegbar && (
+                    <button type="button" className="knopf leise klein" onClick={() => neuesQuiz(fach?.id ?? null)}>
+                      <Icon name="plus" groesse={16} />
+                      Neues Quiz
+                    </button>
+                  )}
+                </span>
               </div>
               <Reihe beschriftung={fach?.name ?? "Ohne Fach"}>
                 {eintraege.map((d) => (
@@ -177,18 +191,6 @@ export function Himmel({
                     />
                   </li>
                 ))}
-                <li className="kk-band-neu">
-                  <button type="button" className="knopf leise kk-neu-knopf" onClick={() => neuerStapel(fach?.id ?? null)}>
-                    <Icon name="plus" groesse={16} />
-                    Neuer Stapel
-                  </button>
-                  {kiVerfuegbar && (
-                    <button type="button" className="knopf leise kk-neu-knopf" onClick={() => neuesQuiz(fach?.id ?? null)}>
-                      <Icon name="plus" groesse={16} />
-                      Neues Quiz
-                    </button>
-                  )}
-                </li>
               </Reihe>
             </section>
           );

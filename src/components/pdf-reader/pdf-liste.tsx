@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/nav-icon";
@@ -151,7 +152,7 @@ export function PdfListe({ startPdfs, startOrdner, faecher }: { startPdfs: PdfEi
   const [fehler, setFehler] = useState<string | null>(null);
 
   const ordner: Ordner[] = [
-    ...faecher.map((f) => ({ schluessel: `f:${f.id}`, name: f.name, farbe: f.farbe, eigen: false, id: f.id })),
+    ...faecher.map((f) => ({ schluessel: `f:${f.id}`, name: f.name, farbe: fachFarbe(f.farbe), eigen: false, id: f.id })),
     ...[...eigene]
       .sort((a, b) => a.name.localeCompare(b.name, "de"))
       .map((o) => ({ schluessel: `o:${o.id}`, name: o.name, farbe: null, eigen: true, id: o.id })),
@@ -423,7 +424,6 @@ export function PdfListe({ startPdfs, startOrdner, faecher }: { startPdfs: PdfEi
                     <span className="pdf-ordner-name">{o.name}</span>
                     <span className="pdf-ordner-zahl">
                       {anzahl(o.schluessel)} {anzahl(o.schluessel) === 1 ? "PDF" : "PDFs"}
-                      {!o.eigen && ", aus dem Fach"}
                     </span>
                   </button>
                   {o.eigen && (

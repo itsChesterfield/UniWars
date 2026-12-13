@@ -24,7 +24,7 @@ export function AnhangAblage({ nachrichtId, schliessen }: { nachrichtId: string;
       try {
         const antwort = await chatDateiUebernehmen(nachrichtId, fach || null, kopie);
         if (antwort.status === "update_noetig") {
-          setFehler("Ein weiteres Fach lässt sich nach dem Datenbankupdate zuordnen.");
+          setFehler("Ein weiteres Fach lässt sich hier noch nicht zuordnen.");
         } else {
           setErgebnis(antwort);
         }

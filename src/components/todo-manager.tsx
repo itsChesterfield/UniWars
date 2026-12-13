@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 import {
   createTodo,
   updateTodo,
@@ -97,11 +97,11 @@ export function TodoManager({
         if (editId) {
           const updated = await updateTodo(editId, form);
           setTodos((prev) => prev.map((t) => (t.id === editId ? updated : t)));
-          posthog.capture("todo_bearbeitet", { todo_id: editId });
+          track("todo_bearbeitet", { todo_id: editId });
         } else {
           const created = await createTodo(form);
           setTodos((prev) => [...prev, created]);
-          posthog.capture("todo_angelegt", { todo_id: created.id });
+          track("todo_angelegt", { todo_id: created.id });
         }
         setFormOpen(false);
       } catch (err) {
@@ -128,7 +128,7 @@ export function TodoManager({
     startTransition(async () => {
       try {
         await toggleTodoErledigt(t.id, naechsterStatus);
-        if (naechsterStatus) posthog.capture("todo_erledigt", { todo_id: t.id });
+        if (naechsterStatus) track("todo_erledigt", { todo_id: t.id });
       } catch (err) {
         setzen(t.erledigt);
         setError(err instanceof Error ? err.message : "Unbekannter Fehler");
@@ -143,7 +143,7 @@ export function TodoManager({
       try {
         await deleteTodo(id);
         setTodos((prev) => prev.filter((t) => t.id !== id));
-        posthog.capture("todo_geloescht", { todo_id: id });
+        track("todo_geloescht", { todo_id: id });
       } catch (err) {
         setError(err instanceof Error ? err.message : "Unbekannter Fehler");
       }

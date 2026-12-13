@@ -14,12 +14,12 @@ import { meldung } from "@/components/meldung";
 import { SCHNELL_ERFASSEN } from "@/components/quick-add";
 import { fehlerMelden } from "@/lib/analytics";
 import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
-import { bestandenImSemester, bestandenSatz, einplanZeit, eingeplanteAufgaben, ergebnisOffen, ohneUhrzeit } from "@/lib/einplanen";
+import { bestandenSatz, einplanZeit, eingeplanteAufgaben, ergebnisOffen, ohneUhrzeit } from "@/lib/einplanen";
 import { ABEND_SCHLUESSEL, ABGABE_HALT, ERLEDIGT, abendFrei, abendZeigen, abgabeSatz } from "@/lib/freude";
 import { alsNaechstes, dateiTyp, kuerzen, wannKurz, woche, zuletztText } from "@/lib/hub-buehne";
 import { fachFarbe } from "@/lib/fach-farben";
 import {
-  fachKuerzel, hubSatz, jetztDran, jetztStunde, jetztWort, kartenMinuten, mensaZeile, minutenWort, mitDosis, naechsterTermin, planFenster, pruefungsLeiste, restZeit, sitztJeFach, tagesplan, uhrText, vierzehnTage, wochenRueckblick,
+  fachKuerzel, hubSatz, jetztDran, jetztStunde, jetztWort, kartenMinuten, mensaZeile, minutenWort, naechsterTermin, planFenster, restZeit, sitztJeFach, tagesplan, uhrText, vierzehnTage, wochenRueckblick,
 } from "@/lib/hub-tisch";
 import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
 import { bewegungReduziert, darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
@@ -29,7 +29,7 @@ import { aufgabenAusZeilen } from "@/lib/aufgaben-liste";
 import { naechsteAbgabeOderPruefung } from "@/lib/gewichtung";
 import { restzeitGross, absolutesDatum } from "@/lib/countdown";
 import { ART_NAMEN } from "@/lib/aufgabe";
-import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marken";
+import { TerminStatusMarken } from "@/components/termin-status-marken";
 
 const SPAETER_SCHLUESSEL = "universe-ergebnis-spaeter";
 
@@ -124,7 +124,6 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const j = abgabe?.j ?? jLive;
   const jFach = j ? fach(j.fachId) : undefined;
   const sitzt = sitztJeFach(d.kartenStand);
-  const lernstand = mitDosis(pruefungsLeiste({ pruefungen: d.pruefungen, sitzt, karten: kartenJeFach, fachName }, jetzt).spalten, sitzt);
   const vierzehn = vierzehnTage(d, jetzt);
 
   // Voller Tag: weitere Fristen heute stehen statt „Dazu offen“ unter Jetzt dran
@@ -139,8 +138,8 @@ export function HubTisch({ d }: { d: TischDaten }) {
   // Lücke im Tagesplan: Lernrunde zum Fach von Jetzt dran, wenn dort Karten fällig sind
   const lernFach = j?.fachId ? kartenJeFach.filter((k) => k.fachId === j.fachId).reduce((n, k) => n + k.anzahl, 0) : 0;
   // Dein Tag: ab eine Stunde vor jetzt, nur volle Stunden (Entwurf 6.12.)
-  const fenster = planFenster(tag.heute ? jetzt : null);
   const tagEreignisse = tag.heute ? [...tag.ereignisse, ...eingeplanteAufgaben(todos, jetzt)].sort((a, b) => a.von - b.von) : tag.ereignisse;
+  const fenster = planFenster(tag.heute ? jetzt : null, tagEreignisse.filter((e) => e.art !== "frist"));
   // Status je Unterrichtsblock (FEA-130): Ausfall, Online, Gastvortrag
   const statusJe = new Map(tag.ereignisse.filter((e) => e.status).map((e) => [e.id, e.status]));
   const plan = tagesplan(tagEreignisse, tag.heute ? jetzt : null, lernFach && jFach ? { fach: jFach.name, minuten: kartenMinuten(lernFach) } : null, false, fenster);
@@ -308,7 +307,6 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const spaeterRoh = useBrowserWert(SPAETER_SCHLUESSEL, "");
   const spaeter = spaeterRoh.startsWith(`${heuteIso}:`) ? spaeterRoh.slice(heuteIso.length + 1).split(",") : [];
   const offenErgebnis = ergebnisOffen(d.pruefungen, jetzt).filter((p) => !spaeter.includes(p.id) || ergebnis[p.id]);
-  const bestanden = bestandenImSemester(d.pruefungen, jetzt).filter((p) => !ergebnis[p.id]);
   const ergebnisSetzen = async (id: string, status: "BESTANDEN" | "NICHT_BESTANDEN" | null) => {
     try {
       await pruefungErgebnis(id, status ?? "ANSTEHEND");
@@ -397,8 +395,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
             </>
           ) : (
             <>
+              {/* Der Satz darüber sagt schon, dass nichts ansteht; hier steht der nächste Schritt (Befund 11.12.: doppelte Aussage) */}
               <h2 id="tisch-jetzt-titel" className="tisch-jetzt-titel">
-                Heute ist nichts fällig.
+                Leg fest, was als Nächstes kommt.
               </h2>
               <p className="tisch-jetzt-meta">
                 {naechsteFrist ? `Die nächste Frist ist ${wannKurz(naechsteFrist.faellig_am, jetzt)}: ${naechsteFrist.titel}.` : "Keine Frist und keine fälligen Karten."}
@@ -490,13 +489,18 @@ export function HubTisch({ d }: { d: TischDaten }) {
           </h2>
           <p className="tisch-meta">ab {fenster.von} Uhr</p>
         </div>
+        {plan.filter((block) => block.ausgefallen).map((block) => (
+          <p key={block.id} className="tisch-meta">
+            <span className="termin-ausfall">{block.titel}</span> fällt aus, {uhrText(block.von)} bis {uhrText(block.bis)} Uhr
+          </p>
+        ))}
         <div className="tisch-plan" style={{ "--stunden": fenster.bis - fenster.von } as CSSProperties}>
           {Array.from({ length: fenster.bis - fenster.von + 1 }, (_, i) => fenster.von + i).map((h) => (
             <span key={h} className="tisch-uhr" style={{ "--h": h - fenster.von } as CSSProperties}>
               {h % 24}:00
             </span>
           ))}
-          {plan.map((b) => {
+          {plan.filter((block) => !block.ausgefallen).map((b) => {
             const stil = { "--von": b.von - fenster.von, "--dauer": b.bis - b.von, "--spur": b.spur, "--spuren": b.spuren, "--c": fachFarbe(fach(b.fachId)?.farbe) ?? "var(--text-3)" } as CSSProperties;
             // Freier Abend: der Satz ersetzt die Lücken-Zeile
             if (b.art === "luecke" && frei) return null;
@@ -513,11 +517,11 @@ export function HubTisch({ d }: { d: TischDaten }) {
               <div
                 key={b.id}
                 data-block={b.id}
-                className={`tisch-block ${b.art}${b.vorbei ? " vorbei" : ""}${istAusfall(statusJe.get(b.id)) ? " ausfall" : ""}`}
-                style={istAusfall(statusJe.get(b.id)) ? ({ ...stil, "--c": "var(--text-3)" } as CSSProperties) : stil}
+                className={`tisch-block ${b.art}${b.bis - b.von < 1.25 ? " kurz" : ""}${b.vorbei ? " vorbei" : ""}`}
+                style={stil}
               >
                 <span className="tisch-block-titel">
-                  <span className={istAusfall(statusJe.get(b.id)) ? "termin-ausfall" : undefined}>{b.titel}</span>
+                  <span>{b.titel}</span>
                   <TerminStatusMarken status={statusJe.get(b.id)} />
                 </span>
                 {b.unter ? <span className="tisch-meta">{b.unter}</span> : null}
@@ -580,8 +584,9 @@ export function HubTisch({ d }: { d: TischDaten }) {
           </h2>
           <p className="tisch-meta">{vierzehn.satz}</p>
         </div>
+        {/* Die Datumsleiste bleibt auch ohne Einträge stehen (Didi 13.12.) */}
         <div className="tisch-tage-rollen">
-        <ol className="tisch-tage-achse" style={{ gridTemplateColumns: vierzehn.tage.map((t) => (t.wochenende ? "minmax(0, 0.5fr)" : "minmax(0, 1fr)")).join(" ") }}>
+        <ol className="tisch-tage-achse" style={{ gridTemplateColumns: vierzehn.tage.map((t) => (t.wochenende && !t.eintraege.length ? "minmax(0, 0.5fr)" : "minmax(0, 1fr)")).join(" ") }}>
           {vierzehn.tage.map((t) => (
             <li key={t.datum} className={t.wochenende ? "we" : undefined}>
               <p className="tisch-tage-tag">{t.kurz}</p>
@@ -602,11 +607,13 @@ export function HubTisch({ d }: { d: TischDaten }) {
       </Rahmen>
 
       <Rahmen id="lernstand" platz="links" ordnung={wahl.reihe.indexOf("lernstand")} {...r}>
+        {/* Lernstand je Prüfung steht seit 11.12. im Fortschritt; hier bleiben nur die Fragen rund um die Klausur */}
+        {offenErgebnis.length || (klausurVorschlag && cluster) ? (
         <section className="tisch-lernstand" aria-labelledby="tisch-lernstand-titel">
           <h2 id="tisch-lernstand-titel" className="tisch-abschnitt">
-            Lernstand je Prüfung
+            Klausuren
           </h2>
-          {lernstand.length || offenErgebnis.length || Object.keys(ergebnis).length ? (
+          {offenErgebnis.length ? (
             <ul>
               {offenErgebnis.map((p) => {
                 const f = fach(p.fach_id);
@@ -653,53 +660,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
                   </li>
                 );
               })}
-              {lernstand.map((s) =>
-                s.dosis ? (
-                  <li key={s.id} className="tisch-lz">
-                    <div>
-                      <p className="tisch-lz-name">
-                        <Kuerzel name={s.titel} farbe={fach(s.fachId)?.farbe} />
-                        {s.titel}
-                      </p>
-                      <p className="tisch-meta">Klausur {s.wann}</p>
-                    </div>
-                    <div>
-                      <span className="tisch-balken" style={{ "--c": fachFarbe(fach(s.fachId)?.farbe) ?? "var(--text)", "--anteil": s.anteil } as CSSProperties} role="img" aria-label={`${Math.round(s.anteil * 100)} Prozent sitzen`}>
-                        <i />
-                      </span>
-                      <p className="tisch-meta">{s.dosis}</p>
-                    </div>
-                    {s.faellig ? (
-                      <Link className="knopf neben" href={s.fachId ? `/karteikarten/lernen?fachId=${s.fachId}` : "/karteikarten/lernen"}>
-                        Lernrunde starten
-                      </Link>
-                    ) : (
-                      <span />
-                    )}
-                  </li>
-                ) : (
-                  <li key={s.id} className="tisch-lz-leer">
-                    {s.titel}, Klausur {s.wann}: noch keine Karten.{" "}
-                    <Link className="tisch-link" href="/karteikarten">
-                      Karten anlegen
-                    </Link>
-                  </li>
-                ),
-              )}
             </ul>
-          ) : (
-            <p className="tisch-meta">Keine Prüfung eingetragen.</p>
-          )}
-          {bestanden.length ? (
-            <p className="tisch-meta tisch-bestanden-liste">
-              Bestanden in diesem Semester:{" "}
-              {bestanden.map((p, i) => (
-                <span key={p.id}>
-                  <span className="fach-quadrat" style={{ "--c": fachFarbe(fach(p.fach_id)?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden="true" /> {fach(p.fach_id)?.name ?? p.titel}
-                  {i < bestanden.length - 1 ? ", " : "."}
-                </span>
-              ))}
-            </p>
           ) : null}
           {klausurVorschlag && cluster ? (
             <p className="tisch-klausur tisch-ergebnis">
@@ -713,6 +674,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
             </p>
           ) : null}
         </section>
+        ) : null}
       </Rahmen>
 
       <Rahmen id="zuletzt" platz="rechts" ordnung={wahl.reihe.indexOf("zuletzt")} {...r}>

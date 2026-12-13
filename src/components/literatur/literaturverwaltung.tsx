@@ -576,8 +576,9 @@ function QuelleEinwerfen({ fachId, onGespeichert }: { fachId: string | null; onG
 
   return (
     <section className="lit-einwerfen" aria-labelledby="lit-einwerfen-titel">
+      <h2 id="lit-einwerfen-titel" className="sr-only">Quelle aus Link oder DOI</h2>
       <form className="lit-einwerfen-zeile" onSubmit={erkennen}>
-        <label id="lit-einwerfen-titel" htmlFor="lit-einwerfen-feld" className="sr-only">
+        <label htmlFor="lit-einwerfen-feld" className="sr-only">
           Link oder DOI
         </label>
         <input

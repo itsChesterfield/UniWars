@@ -1,22 +1,20 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { ablehnen, einwilligen, einwilligungsStatus, type Einwilligung } from "@/lib/analytics";
-
-const keinAbo = () => () => {};
+import { useSyncExternalStore } from "react";
+import { ablehnen, einwilligen, einwilligungsStatus, einwilligungAbonnieren, type Einwilligung } from "@/lib/analytics";
 
 export function AnalyticsBanner() {
-  const status = useSyncExternalStore<Einwilligung>(keinAbo, einwilligungsStatus, () => "granted");
-  const [entschieden, setEntschieden] = useState(false);
+  const status = useSyncExternalStore<Einwilligung>(einwilligungAbonnieren, einwilligungsStatus, () => "granted");
 
-  if (status !== "pending" || entschieden) return null;
+  if (status !== "pending") return null;
 
   return (
     <div className="analytics-banner" role="dialog" aria-label="Einwilligung zur Nutzungsanalyse">
       <p>
-        Dürfen wir anonymisiert erfassen, wie du UniVerse nutzt? Das hilft uns, die App zu
-        verbessern. Dafür speichern wir Daten in deinem Browser. Du kannst das jederzeit in den
-        Einstellungen ändern.
+        Dürfen wir mit PostHog erfassen, wie du UniVerse nutzt und wo Fehler auftreten? Dafür speichern
+        wir Daten im Browser und können deine Konto-ID und deinen Anzeigenamen übermitteln. Du kannst
+        deine Wahl in den Einstellungen ändern.{" "}
+        <a className="link" href="/datenschutz#nutzungsanalyse" target="_blank" rel="noopener noreferrer">Mehr zur Nutzungsanalyse</a>
       </p>
       <div className="analytics-banner-knoepfe">
         <button
@@ -24,7 +22,6 @@ export function AnalyticsBanner() {
           className="knopf neben klein"
           onClick={() => {
             einwilligen();
-            setEntschieden(true);
           }}
         >
           Einverstanden
@@ -34,7 +31,6 @@ export function AnalyticsBanner() {
           className="knopf neben klein"
           onClick={() => {
             ablehnen();
-            setEntschieden(true);
           }}
         >
           Ablehnen

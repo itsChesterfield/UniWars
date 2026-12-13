@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
@@ -19,6 +19,7 @@ import { useAutoSpeichern } from "@/lib/hubs/auto-speichern";
 import { zitatImText } from "@/lib/literatur/apa";
 import { alsDocx, dateiname, dateiSpeichern } from "@/lib/textverarbeitung/docx-export";
 import type { FachOption } from "@/lib/fach-option";
+import { dokumentFassung, gleicheFassung, entwurfSpeicher, type Fassung } from "@/lib/textverarbeitung/entwurf";
 import type { Json } from "@/lib/supabase/types";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { SpeicherStatusAnzeige } from "@/components/bewegung/speicher-status";
@@ -27,31 +28,90 @@ import { inDenPapierkorb } from "@/components/rueckfrage";
 import { meldung } from "@/components/meldung";
 
 type Quelle = { id: string; autoren: string; titel: string; jahr: number; seiten: string | null };
-type Aenderung = { titel: string; inhalt: Json; klartext: string; woerter: number };
+type EditorProps = {
+  konto: string;
+  dokument: Dokument;
+  faecher: FachOption[];
+  quellen: Quelle[];
+  istNeu: boolean;
+  kiVerfuegbar?: boolean;
+};
 
 export function woerterZaehlen(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
 }
 
-export function DokumentEditor({
-  dokument,
-  faecher,
-  quellen,
-  istNeu,
-}: {
-  dokument: Dokument;
-  faecher: FachOption[];
-  quellen: Quelle[];
-  istNeu: boolean;
-  /** KI-06: Mistral-Key gesetzt → "✨ Feedback" anzeigen */
-  kiVerfuegbar?: boolean;
-}) {
+const keinAbo = () => () => {};
+export function DokumentEditor(props: EditorProps) {
+  const bereit = useSyncExternalStore(keinAbo, () => true, () => false);
+  return bereit ? <Bearbeitung {...props} /> : <p role="status">Dokument wird geöffnet …</p>;
+}
+
+function Bearbeitung({ konto, dokument, faecher, quellen, istNeu }: EditorProps) {
   const router = useRouter();
-  const [titel, setTitel] = useState(dokument.titel);
+  const [ablage] = useState(() => entwurfSpeicher(konto, dokument.id));
+  const anfang = ablage.eigener?.fassung ?? dokumentFassung(dokument);
+  const [titel, setTitel] = useState(anfang.titel);
+  const fassung = useRef(anfang);
+  const basis = useRef(ablage.eigener?.basis ?? dokument.geaendert_am);
+  const bestaetigteVersion = useRef(dokument.geaendert_am);
+  const bestaetigt = useRef(dokumentFassung(dokument));
+  const offen = useRef<Fassung | null>(null);
+  const [lokalGesichert, setLokalGesichert] = useState(Boolean(ablage.eigener));
+  type Serverstand = Fassung & { geaendert_am: string };
+  const sperre = useRef<Serverstand | null>(null);
+  const [konflikt, setKonflikt] = useState<Serverstand | null>(null);
   const [fachId, setFachId] = useState(dokument.fach_id);
   const [bildDialog, setBildDialog] = useState(false);
   const [exportiert, setExportiert] = useState<string | null>(null);
-  const { status, aendern } = useAutoSpeichern<Aenderung>((a) => dokumentSpeichern(dokument.id, a));
+  const { status, aendern: vormerken } = useAutoSpeichern<{ speichern: boolean }>(async () => {
+    const gesendet = offen.current;
+    if (!gesendet || sperre.current) return;
+    let antwort = await dokumentSpeichern(dokument.id, gesendet, basis.current, konto);
+    if (!antwort.ok && !gleicheFassung(antwort.server, gesendet) && basis.current === bestaetigteVersion.current && gleicheFassung(antwort.server, bestaetigt.current)) {
+      // Ein reiner Metadatenwechsel (z. B. das Fach) lässt den bearbeiteten Inhalt unverändert.
+      antwort = await dokumentSpeichern(dokument.id, gesendet, antwort.server.geaendert_am, konto);
+    }
+    if (!antwort.ok && !gleicheFassung(antwort.server, gesendet)) {
+      sperre.current = antwort.server;
+      setKonflikt(antwort.server);
+      return;
+    }
+    basis.current = antwort.ok ? antwort.stand : antwort.server.geaendert_am;
+    bestaetigteVersion.current = basis.current;
+    bestaetigt.current = gesendet;
+    if (offen.current === gesendet) {
+      offen.current = null;
+      ablage.entfernen();
+      setLokalGesichert(false);
+    } else if (offen.current) {
+      setLokalGesichert(ablage.merken({ basis: basis.current, fassung: offen.current }));
+    }
+  });
+
+  function aendern(teil: Partial<Fassung>) {
+    const neu = { ...fassung.current, ...teil };
+    fassung.current = neu;
+    offen.current = neu;
+    setLokalGesichert(ablage.merken({ basis: basis.current, fassung: neu }));
+    vormerken({ speichern: true });
+  }
+
+  useEffect(() => {
+    if (ablage.eigener) {
+      offen.current = fassung.current;
+      vormerken({ speichern: true });
+    }
+  }, [ablage, vormerken]);
+
+  function meinenStandUebernehmen() {
+    if (!sperre.current) return;
+    basis.current = sperre.current.geaendert_am;
+    sperre.current = null;
+    setKonflikt(null);
+    aendern({});
+  }
+
 
   const editor = useEditor({
     extensions: [
@@ -63,7 +123,7 @@ export function DokumentEditor({
       Image.configure({ allowBase64: false }),
       Placeholder.configure({ placeholder: "Hier beginnt dein Text …" }),
     ],
-    content: dokument.inhalt as JSONContent,
+    content: anfang.inhalt as JSONContent,
     immediatelyRender: false,
     autofocus: istNeu ? false : "start",
     editorProps: { attributes: { class: "md-inhalt txt-inhalt", "aria-label": "Dokumenttext" } },
@@ -151,6 +211,35 @@ export function DokumentEditor({
         <Icon name="pfeil-links" groesse={16} />
         Alle Dokumente
       </Link>
+      {konflikt && (
+        <section aria-label="Dokumentkonflikt">
+          <h2>Es gibt eine neuere Fassung.</h2>
+          <p>Dein Entwurf steht im Editor. Welche Fassung möchtest du behalten?</p>
+          <details><summary>Gespeicherte Fassung ansehen</summary><strong>{konflikt.titel}</strong><p>{konflikt.klartext}</p></details>
+          <button type="button" className="knopf neben klein" onClick={meinenStandUebernehmen}>Entwurf übernehmen</button>
+          <button type="button" className="knopf leise klein" onClick={() => {
+            offen.current = null;
+            ablage.entfernen();
+            window.location.reload();
+          }}>Entwurf verwerfen</button>
+        </section>
+      )}
+      {!konflikt && status === "fehler" && (
+        <p role="status">
+          {lokalGesichert ? <>Entwurf auf diesem Gerät gesichert. <button className="knopf neben klein" onClick={() => window.location.reload()}>App aktualisieren</button></>
+            : "Bitte lass den Tab offen oder exportiere den Text, bis er gespeichert ist."}
+        </p>
+      )}
+      {status === "gespeichert" && !konflikt && ablage.andere.length > 0 && (
+        <details><summary>Weitere lokale Entwürfe</summary>
+          {ablage.andere.map((eintrag) => <p key={eintrag.key}>
+            <button type="button" className="knopf leise klein" onClick={() => {
+              if (ablage.auswaehlen(eintrag)) window.location.reload();
+              else meldung("Der Entwurf hat sich geändert. Bitte öffne das Dokument erneut.", "fehler");
+            }}>{eintrag.entwurf.fassung.titel || OHNE_TITEL} wiederherstellen</button>
+          </p>)}
+        </details>
+      )}
       <div className="txt-kopf">
         <input
           className="txt-titel"
@@ -171,7 +260,7 @@ export function DokumentEditor({
           }}
         />
         <div className="txt-kopf-aktionen">
-          <SpeicherStatusAnzeige status={status} text={exportiert} />
+          <SpeicherStatusAnzeige status={konflikt ? "fehler" : status} text={exportiert ?? (konflikt ? "Fassung auswählen" : null)} />
           <select className="txt-fach" value={fachId ?? ""} onChange={(e) => fachAendern(e.target.value)} aria-label="Fach">
             <option value="">Ohne Fach</option>
             {faecher.map((f) => (

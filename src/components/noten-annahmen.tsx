@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { track } from "@/lib/analytics";
+import { fachFarbe } from "@/lib/fach-farben";
 import { notenText } from "@/lib/noten";
 import { ZIELE, hoechstens, mitAnnahmen, skalaLage, startAnnahme, type NoteMitId } from "@/lib/noten-annahmen";
 import type { FachOption } from "@/lib/fach-option";
@@ -39,7 +40,7 @@ export function NotenAnnahmen({
   const imBlick = offen.find((o) => o.id === blick) ?? offen[0];
   const bedarf = hoechstens(noten, annahmen, imBlick.id, ziel, ectsVon);
   const fachName = (id: string) => faecher.find((f) => f.id === id)?.name ?? "Archiviertes Fach";
-  const fachFarbe = (id: string) => faecher.find((f) => f.id === id)?.farbe ?? "var(--text-3)";
+  const farbeVon = (id: string) => fachFarbe(faecher.find((f) => f.id === id)?.farbe) ?? "var(--text-3)";
   const satz =
     bedarf.art === "sicher"
       ? `Das Ziel hältst du sogar mit einer 4,0 in ${imBlick.titel}.`
@@ -114,7 +115,7 @@ export function NotenAnnahmen({
           const wert = annahmen[o.id] ?? 2;
           const feld = `na-regler-${o.id}`;
           return (
-            <li key={o.id} className={o.id === imBlick.id ? "im-blick" : undefined} style={{ "--c": fachFarbe(o.fachId) } as CSSProperties}>
+            <li key={o.id} className={o.id === imBlick.id ? "im-blick" : undefined} style={{ "--c": farbeVon(o.fachId) } as CSSProperties}>
               <label htmlFor={feld} className="na-name">
                 <span>{o.titel}</span>
                 <small>

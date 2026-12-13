@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import posthog from "posthog-js";
+import { track } from "@/lib/analytics";
 import { toggleDeadlineErledigt } from "@/app/deadline/actions";
 import { toggleTodoErledigt } from "@/app/todo/actions";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
@@ -80,7 +80,7 @@ export function HeuteView({
     });
     startTransition(async () => {
       await toggleDeadlineErledigt(id, neu);
-      if (neu) posthog.capture("deadline_erledigt", { deadline_id: id });
+      if (neu) track("deadline_erledigt", { deadline_id: id });
     });
   }
 
@@ -88,7 +88,7 @@ export function HeuteView({
     setErledigteTodos((prev) => new Set(prev).add(id));
     startTransition(async () => {
       await toggleTodoErledigt(id, true);
-      posthog.capture("todo_erledigt", { todo_id: id });
+      track("todo_erledigt", { todo_id: id });
     });
   }
 

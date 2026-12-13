@@ -22,6 +22,7 @@ export function SegmentedCard({
   banner,
   aktion,
   startSegment,
+  startSchmal,
 }: {
   title: string;
   titelVerstecken?: boolean;
@@ -31,9 +32,17 @@ export function SegmentedCard({
   banner?: ReactNode;
   aktion?: ReactNode;
   startSegment?: string;
+  /** Ansicht für schmale Bildschirme (Handy), solange nichts gewählt ist; z. B. „Heute“ statt einer engen Woche */
+  startSchmal?: string;
 }) {
-  const [active, setActive] = useState(startSegment ?? segments[0]?.key);
+  const [gewaehlt, setActive] = useState<string | undefined>(undefined);
+  const start = startSegment ?? segments[0]?.key;
+  // Solange nichts gewählt ist und das Handy eine andere Startansicht hat, liefern wir beide aus und
+  // entscheiden per CSS nach Breite. So springt beim Laden nichts (Prüfung Max 12.12.).
+  const nachBreite = !gewaehlt && !!startSchmal && startSchmal !== start && segments.some((s) => s.key === startSchmal);
+  const active = gewaehlt ?? start;
   const aktiv = segments.find((s) => s.key === active) ?? segments[0];
+  const schmalSegment = nachBreite ? segments.find((s) => s.key === startSchmal) : undefined;
 
   return (
     <section className={`segmentkarte ${className ?? ""}`}>
@@ -50,7 +59,8 @@ export function SegmentedCard({
                 <button
                   key={s.key}
                   type="button"
-                  aria-pressed={s.key === aktiv?.key}
+                  aria-pressed={nachBreite ? undefined : s.key === aktiv?.key}
+                  data-start={nachBreite ? (s.key === aktiv?.key ? "breit" : s.key === startSchmal ? "schmal" : undefined) : undefined}
                   onClick={() => {
                     if (s.key !== aktiv?.key) track("segment_gewechselt", { karte: title, segment: s.key });
                     setActive(s.key);
@@ -64,7 +74,14 @@ export function SegmentedCard({
         </div>
       </div>
       {banner}
-      <div className="segmentkarte-inhalt">{aktiv?.content}</div>
+      {schmalSegment ? (
+        <>
+          <div className="segmentkarte-inhalt seg-nur-breit">{aktiv?.content}</div>
+          <div className="segmentkarte-inhalt seg-nur-schmal">{schmalSegment.content}</div>
+        </>
+      ) : (
+        <div className="segmentkarte-inhalt">{aktiv?.content}</div>
+      )}
     </section>
   );
 }

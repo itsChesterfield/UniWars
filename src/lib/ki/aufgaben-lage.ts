@@ -49,7 +49,7 @@ export function kiAufgaben(
       unteraufgaben: a.unteraufgaben.gesamt ? `${a.unteraufgaben.erledigt} von ${a.unteraufgaben.gesamt}` : null,
       geschaetzt_min: a.zeitschaetzungMin,
       dringlichkeit: Math.round(d * 10) / 10,
-      inbox: istInInbox(a),
+      inbox: istInInbox(a, jetzt),
       ueberfaellig: istUeberfaellig(a, jetzt),
     }));
 }

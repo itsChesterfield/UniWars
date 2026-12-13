@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -27,7 +28,7 @@ export type StapelKachel = Stapel & { anzahl: number; faellig: number };
 
 export type KartenVorschlag = { stapelId: string; gruende: string[] };
 
-const farbe = (f: FachOption | null) => ({ "--c": f?.farbe ?? "var(--text-3)" }) as CSSProperties;
+const farbe = (f: FachOption | null) => ({ "--c": fachFarbe(f?.farbe) ?? "var(--text-3)" }) as CSSProperties;
 const karten = (n: number) => `${n} ${n === 1 ? "Karte" : "Karten"}`;
 
 const SORT_SCHLUESSEL = "universe-kk-sortierung";

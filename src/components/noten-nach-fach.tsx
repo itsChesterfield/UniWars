@@ -1,5 +1,6 @@
 "use client";
 
+import { fachFarbe } from "@/lib/fach-farben";
 import type { CSSProperties } from "react";
 import { NoteManager } from "@/components/note-manager";
 import { RollText } from "@/components/bewegung/roll-text";
@@ -48,7 +49,7 @@ export function NotenNachFach({
         return (
           <section key={id} className="fach-gruppe" aria-labelledby={id}>
             <div className="fach-gruppe-kopf">
-              <i className="menue-farbe" style={{ "--c": fach?.farbe ?? "var(--text-3)" } as CSSProperties} aria-hidden />
+              <i className="menue-farbe" style={{ "--c": fachFarbe(fach?.farbe) ?? "var(--text-3)" } as CSSProperties} aria-hidden />
               <div className="fach-gruppe-name">
                 <h3 id={id}>{fach?.name ?? "Archivierte Fächer"}</h3>
                 {meta && <span className="abschnitt-info">{meta}</span>}

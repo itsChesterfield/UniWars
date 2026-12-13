@@ -1,3 +1,4 @@
+import { istPruefungsanmeldung } from "./pruefungsanmeldung.ts";
 import * as chrono from "chrono-node";
 import type { Enums } from "@/lib/supabase/types";
 
@@ -22,10 +23,12 @@ const KEYWORDS: { woerter: string[]; typ: ErkannterTyp }[] = [
 
 export function erkenneTyp(text: string): { typ: ErkannterTyp; sicher: boolean } {
   const t = text.toLowerCase();
+  const anmeldung = istPruefungsanmeldung(t);
   for (const { woerter, typ } of KEYWORDS) {
+    if (typ === "PRUEFUNG" && anmeldung) continue;
     if (woerter.some((wort) => t.includes(wort))) return { typ, sicher: true };
   }
-  return { typ: "ABGABE", sicher: false };
+  return { typ: "SONSTIGE", sicher: anmeldung };
 }
 
 export function erkenneDatum(text: string): Date | null {

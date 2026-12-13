@@ -119,7 +119,7 @@ function Ablage({ zaehler }: { zaehler: Zaehler }) {
 
 const ABRUF_TEXT: Record<Exclude<Abruf, "umdrehen">, string> = { luecke: "Lücke füllen", frei: "Frei abrufen" };
 const STUFE_TEXT = { jung: ": frisch gelernt", sicher: ": sitzt schon" } as const;
-const farbe = (f: RundenStapel["fach"]) => ({ "--c": f?.farbe ?? "var(--text-3)" }) as CSSProperties;
+const farbe = (f: RundenStapel["fach"]) => ({ "--c": fachFarbe(f?.farbe) ?? "var(--text-3)" }) as CSSProperties;
 
 /** Welche Sterne nach einer Bewertung kurz aufleuchten (Stärke aus War schwer, Gewusst, War leicht) */
 type Leuchten = { stapelId: string; stern: number; staerke: "schwach" | "normal" | "stark" };

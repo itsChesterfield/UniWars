@@ -117,7 +117,7 @@ export function ansichtInhalt(ansicht: Ansicht, aufgaben: readonly Aufgabe[], je
     case "fach":
       return nachFachGruppieren(nachDringlichkeit(offenAktuell, jetzt, aufgaben), fachReihenfolge);
     case "inbox":
-      return [{ fachId: null, aufgaben: nachDringlichkeit(aufgaben.filter(istInInbox), jetzt, aufgaben) }];
+      return [{ fachId: null, aufgaben: nachDringlichkeit(aufgaben.filter((a) => istInInbox(a, jetzt)), jetzt, aufgaben) }];
     case "ueberfaellig": {
       const liste = aufgaben.filter((a) => istUeberfaellig(a, jetzt));
       const zeit = (a: Aufgabe) => new Date(a.fertigBis ?? a.bearbeitungBis ?? a.erstelltAm).getTime();
@@ -137,7 +137,7 @@ export function ansichtZahlen(aufgaben: readonly Aufgabe[], jetzt: Date): Record
   return {
     dringlichkeit: aufgaben.filter((a) => istOffen(a) && !istUeberfaellig(a, jetzt)).length,
     fach: aufgaben.filter((a) => istOffen(a) && !istUeberfaellig(a, jetzt)).length,
-    inbox: aufgaben.filter(istInInbox).length,
+    inbox: aufgaben.filter((a) => istInInbox(a, jetzt)).length,
     ueberfaellig: aufgaben.filter((a) => istUeberfaellig(a, jetzt)).length,
     erledigt: aufgaben.filter((a) => erledigtDieseWoche(a, jetzt)).length,
   };
@@ -176,8 +176,8 @@ export function ordnerInhalt(aufgaben: readonly Aufgabe[], jetzt: Date, fachReih
   return {
     abgaben: sortiert(offen.filter((a) => a.art === "ABGABE")),
     pruefungen: sortiert(offen.filter((a) => a.art === "PRUEFUNG")),
-    aufgaben: fachOrdnerNachDringlichkeit(nachDringlichkeit(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a)), jetzt, aufgaben)),
-    inbox: sortiert(offen.filter((a) => a.art === "AUFGABE" && istInInbox(a))),
+    aufgaben: fachOrdnerNachDringlichkeit(nachDringlichkeit(offen.filter((a) => a.art === "AUFGABE" && !istInInbox(a, jetzt)), jetzt, aufgaben)),
+    inbox: sortiert(aufgaben.filter((a) => istInInbox(a, jetzt))),
     ueberfaellig,
     erledigt: ansichtInhalt("erledigt", aufgaben, jetzt, fachReihenfolge),
   };
