@@ -25467,3 +25467,27 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Notizen: Karten aus Markierungen (FEA-175), rechts oben neben der Lesefläche
+   --------------------------------------------------------------------------- */
+.nk-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  min-height: 32px;
+}
+
+.nk-kopf .lf-wahl {
+  align-self: auto;
+}
+
+.nk-kopf .nk-karten:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.nk-kopf .nk-karten {
+  background: transparent;
+  color: var(--text-2);
+}

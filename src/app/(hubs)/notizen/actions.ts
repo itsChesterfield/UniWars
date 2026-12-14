@@ -196,6 +196,18 @@ export async function notizZuPdfAnlegen(dateiId: string): Promise<Notiz> {
   return data;
 }
 
+/** Stapel des Fachs der Notiz, sonst „Aus Notizen“ (wird bei Bedarf angelegt) */
+async function stapelFuerNotiz(supabase: Awaited<ReturnType<typeof createClient>>, userId: string, notizId: string) {
+  const { data: notiz } = await supabase.from("notiz").select("fach_id").eq("id", notizId).maybeSingle();
+  const fachId = notiz?.fach_id ?? null;
+  const abfrage = supabase.from("kk_stapel").select("id, name").order("geaendert_am", { ascending: false }).limit(1);
+  const { data: gefunden } = fachId ? await abfrage.eq("fach_id", fachId) : await abfrage.eq("name", "Aus Notizen").is("fach_id", null);
+  if (gefunden?.[0]) return gefunden[0];
+  const { data, error } = await supabase.from("kk_stapel").insert({ user_id: userId, name: "Aus Notizen", fach_id: fachId }).select("id, name").single();
+  if (error || !data) throw new Error(error?.message ?? "Stapel ließ sich nicht anlegen");
+  return data;
+}
+
 /**
  * Auswahl-Leiste (Aufgabe 17, Schritt 7): Karteikarte aus markiertem Text, ohne KI (Lückentext wie im PDF Reader).
  * Stapel des Fachs der Notiz, sonst „Aus Notizen“; die Notiz bleibt als Quelle an der Karte.
@@ -208,16 +220,7 @@ export async function karteAusAuswahl(notizId: string, text: string): Promise<{ 
   if (!user) throw new Error("Nicht angemeldet");
   const auswahl = text.replace(/\s+/g, " ").trim().slice(0, 5000);
   if (!auswahl) throw new Error("Die Auswahl enthält keinen Text.");
-  const { data: notiz } = await supabase.from("notiz").select("fach_id").eq("id", notizId).maybeSingle();
-  const fachId = notiz?.fach_id ?? null;
-  const abfrage = supabase.from("kk_stapel").select("id, name").order("geaendert_am", { ascending: false }).limit(1);
-  const { data: gefunden } = fachId ? await abfrage.eq("fach_id", fachId) : await abfrage.eq("name", "Aus Notizen").is("fach_id", null);
-  let stapel = gefunden?.[0] ?? null;
-  if (!stapel) {
-    const { data, error } = await supabase.from("kk_stapel").insert({ user_id: user.id, name: "Aus Notizen", fach_id: fachId }).select("id, name").single();
-    if (error || !data) throw new Error(error?.message ?? "Stapel ließ sich nicht anlegen");
-    stapel = data;
-  }
+  const stapel = await stapelFuerNotiz(supabase, user.id, notizId);
   const karte = karteAus({ text: auswahl, notiz: null });
   const { data: neu, error } = await supabase
     .from("kk_karte")
@@ -227,4 +230,34 @@ export async function karteAusAuswahl(notizId: string, text: string): Promise<{ 
   if (error || !neu) throw new Error(error?.message ?? "Karte ließ sich nicht anlegen");
   revalidatePath("/karteikarten");
   return { karteId: neu.id, stapelName: stapel.name };
+}
+
+/**
+ * FEA-175: alle Markierungen einer Notiz als Karten, ohne KI (wie im PDF Reader).
+ * Karten, deren Vorderseite es im Stapel schon gibt, entstehen nicht noch einmal; die Notiz bleibt als Quelle an der Karte.
+ */
+export async function kartenAusNotizMarkierungen(notizId: string, texte: string[]): Promise<{ karteIds: string[]; stapelName: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Nicht angemeldet");
+  if (!Array.isArray(texte) || texte.length > 500) throw new Error("Ungültige Markierungen");
+  const stapel = await stapelFuerNotiz(supabase, user.id, notizId);
+  const { data: vorhanden } = await supabase.from("kk_karte").select("vorderseite").eq("stapel_id", stapel.id);
+  const schon = new Set((vorhanden ?? []).map((k) => k.vorderseite));
+  const neu = [];
+  for (const roh of texte) {
+    const text = typeof roh === "string" ? roh.replace(/\s+/g, " ").trim().slice(0, 5000) : "";
+    if (!text) continue;
+    const karte = karteAus({ text, notiz: null });
+    if (schon.has(karte.vorderseite)) continue;
+    schon.add(karte.vorderseite);
+    neu.push({ user_id: user.id, stapel_id: stapel.id, vorderseite: karte.vorderseite, rueckseite: karte.rueckseite, ki_erzeugt: false, quelle_notiz_id: notizId });
+  }
+  if (neu.length === 0) return { karteIds: [], stapelName: stapel.name };
+  const { data: angelegt, error } = await supabase.from("kk_karte").insert(neu).select("id");
+  if (error) throw new Error(error.message);
+  revalidatePath("/karteikarten");
+  return { karteIds: (angelegt ?? []).map((k) => k.id), stapelName: stapel.name };
 }
