@@ -25491,3 +25491,22 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
   background: transparent;
   color: var(--text-2);
 }
+
+/* ---------------------------------------------------------------------------
+   Speichern im Hintergrund (FEA-157): kein Hinweis im Normalfall.
+   Die Lichtspur erscheint nur, wenn Speichern länger als 2 s dauert; ein Fehler steht immer da.
+   --------------------------------------------------------------------------- */
+.speicher-status.gespeichert {
+  display: none;
+}
+
+.speicher-status.speichert {
+  visibility: hidden;
+  animation: speicher-spaet 0s 2s forwards;
+}
+
+@keyframes speicher-spaet {
+  to {
+    visibility: visible;
+  }
+}
