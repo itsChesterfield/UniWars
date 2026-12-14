@@ -672,20 +672,6 @@ select.field {
   cursor: pointer;
 }
 
-.btng {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  padding: var(--space-2) 13px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .chip {
   display: inline-flex;
   align-items: center;
@@ -3318,36 +3304,6 @@ dialog.card {
   gap: 18px;
 }
 
-.hub-kopf {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.hub-kopf h1 {
-  font-size: 28px;
-  line-height: 1.15;
-}
-
-.hub-kopf p {
-  margin: 6px 0 0;
-  font-size: 13px;
-}
-
-.hub-kopf-aktionen {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.hub-kopf-aktionen a.btng,
-.hub-kopf-aktionen a.btnp {
-  text-decoration: none;
-}
-
 .hub-zurueck-link {
   font-size: 13px;
   font-weight: 600;
@@ -3397,16 +3353,14 @@ dialog.card {
   color: var(--muted);
 }
 
-.btnp:disabled,
-.btng:disabled {
+.btnp:disabled {
   background: color-mix(in srgb, var(--text) 6%, transparent);
   border-color: transparent;
   color: var(--text-3);
   cursor: not-allowed;
 }
 
-a.btnp:hover,
-a.btng:hover {
+a.btnp:hover {
   text-decoration: none;
 }
 
@@ -5409,14 +5363,6 @@ html[data-bewegung="reduziert"] .kk-abruf-loesung {
   color: var(--text-2);
 }
 
-/* Ergebnis der Runde: Ring mit den Anteilen, daneben die Zahlen als Text */
-
-@keyframes kk-ring-ein {
-  from {
-    stroke-dasharray: 0 100;
-  }
-}
-
 /* Ende: die Linien der Ablage fliegen in den Ring, erst danach erscheinen die Bögen.
    Dann zeichnet eine Lichtspur den Ring nach, schließt sich zum Haken und erlischt wieder. */
 
@@ -6696,84 +6642,6 @@ dialog.dat-vorschau::backdrop {
   }
 }
 
-.pdf-ki-knopf.an {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-.pdf-ki-leiste {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  background: var(--card);
-}
-
-.pdf-ki-leiste .pdf-leisten-tabs {
-  display: grid;
-  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.3fr) minmax(0, 1.05fr);
-}
-
-.pdf-ki-leiste .pdf-leisten-tabs .seg {
-  padding-inline: var(--space-half);
-  font-size: 12.5px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pdf-ki-kopf h3 {
-  font-size: 15px;
-  margin: 0;
-}
-
-.pdf-ki-inhalt {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  flex: 1;
-}
-
-.pdf-ki-inhalt > p.muted {
-  margin: 0;
-  font-size: 13px;
-}
-
-.pdf-ki-verlauf {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  flex: 1;
-  min-height: 80px;
-  overflow-y: auto;
-}
-
-.pdf-ki-eintrag {
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-}
-
-.pdf-ki-frage {
-  margin: 0;
-  justify-self: end;
-  max-width: 90%;
-  padding: 7px 10px;
-  border-radius: 12px 12px 4px 12px;
-  background: var(--accent-soft);
-  white-space: pre-wrap;
-}
-
-.pdf-ki-quelle {
-  margin: 0;
-  font-size: 12px;
-}
-
 .ki-antwort p,
 .ki-antwort ul {
   margin: 0 0 6px;
@@ -6804,28 +6672,6 @@ dialog.dat-vorschau::backdrop {
 
 .ki-seitenlink:hover {
   text-decoration: underline;
-}
-
-.pdf-ki-eingabe {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.pdf-ki-eingabe textarea {
-  resize: vertical;
-}
-
-.pdf-ki-bereich {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 13px;
-}
-
-.pdf-ki-bereich .field {
-  width: 64px;
-  padding: 5px var(--space-2);
 }
 
 .pdf-seitenleiste {
@@ -7477,24 +7323,11 @@ html[data-bewegung="reduziert"] :is(.lit-einwerfen-karte dl div.voll dd, .lit-ei
   }
 
   /* KI-ALL-10: KI-Leiste auf dem Handy bildschirmfüllend */
-  .pdf-ki-leiste {
-    position: fixed;
-    inset: 0;
-    z-index: 75;
-    border-radius: 0;
-    border: none;
-  }
+  
 
-  .pdf-ki-leiste.eingeklappt {
-    inset: auto auto 16px 16px;
-    padding: 0;
-    background: none;
-    overflow: visible;
-  }
+  
 
-  .pdf-ki-leiste.eingeklappt .btnp {
-    box-shadow: 0 4px 14px var(--schatten);
-  }
+  
 
   .pdf-koerper.mit-ki,
   .pdf-koerper.mit-leiste.mit-ki {
@@ -10525,76 +10358,6 @@ html[data-bewegung="reduziert"] .tra-zeit .tra-punkt.an {
   min-height: 480px;
 }
 
-.ki-seite-raster {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
-.ki-seite-liste {
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 10px;
-}
-
-.ki-seite-liste ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-half);
-}
-
-.ki-seite-liste li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-half);
-  border-radius: var(--radius-m);
-}
-
-.ki-seite-liste li.aktiv,
-.ki-seite-liste li:hover {
-  background: var(--accent-soft);
-}
-
-.ki-seite-eintrag {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: var(--space-half);
-  text-align: left;
-  border: none;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
-  padding: var(--space-2);
-  cursor: pointer;
-}
-
-.ki-seite-eintrag span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ki-seite-eintrag .faint {
-  font-size: 11.5px;
-}
-
-.ki-seite-alle {
-  margin-top: auto;
-  font-size: 13px;
-}
-
-.ki-seite-verlauf-knopf {
-  display: none;
-}
-
 @media (max-width: 760px) {
   .ki-starter {
     right: 16px;
@@ -10605,22 +10368,13 @@ html[data-bewegung="reduziert"] .tra-zeit .tra-punkt.an {
     height: calc(100dvh - 150px);
   }
 
-  .ki-seite-raster {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  
 
-  .ki-seite-liste {
-    display: none;
-  }
+  
 
-  .ki-seite-liste.offen {
-    display: flex;
-    max-height: 45vh;
-  }
+  
 
-  .ki-seite-verlauf-knopf {
-    display: inline-flex;
-  }
+  
 
 }
 
@@ -11019,11 +10773,6 @@ html[data-eingebettet] .dashboard-main {
 
 .pdf-leiste .pdf-zoom {
   padding: var(--space-half) var(--space-1);
-  font-size: 12px;
-}
-
-.pdf-leiste .pdf-ki-knopf {
-  padding: var(--space-half) var(--space-2);
   font-size: 12px;
 }
 
@@ -13302,114 +13051,6 @@ html[data-bewegung="reduziert"] .lr-raum-inhalt {
   margin-top: var(--space-3);
 }
 
-.lr-chat {
-  min-height: 70vh;
-}
-
-.lr-profil-knopf {
-  font-size: 12px;
-  padding: var(--space-1) 10px;
-}
-
-.lr-profil {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: flex-end;
-  padding: 10px;
-  border-radius: var(--radius-m);
-  background: var(--card2);
-  font-size: 12.5px;
-}
-
-.lr-profil label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.lr-profil .field {
-  padding: var(--space-1) var(--space-2);
-  font-size: 13px;
-}
-
-.lr-check {
-  flex-direction: row !important;
-  align-items: center;
-  gap: 6px;
-}
-
-.lr-hinweise {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  align-items: center;
-  width: 100%;
-}
-
-.lr-hinweise .tag button {
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: inherit;
-}
-
-.lr-hinweis {
-  margin: 0;
-  padding: 6px 10px;
-  border-radius: var(--radius-m);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.lr-verlauf {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 300px;
-}
-
-.lr-start {
-  color: var(--muted);
-  font-size: 14px;
-  padding: var(--space-5) var(--space-1);
-}
-
-.lr-nachricht.nutzer {
-  align-self: flex-end;
-  max-width: 85%;
-  padding: var(--space-2) 14px;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--accent-soft);
-  color: var(--text);
-  white-space: pre-wrap;
-}
-
-.lr-nachricht.ki {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.lr-stream {
-  white-space: pre-wrap;
-  font-size: 15px;
-  line-height: 1.6;
-}
-
-.lr-denkt {
-  animation: lr-pulsieren 1.2s ease-in-out infinite;
-}
-
-@keyframes lr-pulsieren {
-  50% {
-    opacity: 0.4;
-  }
-}
-
 .md-lesen {
   min-height: 0;
 }
@@ -13441,93 +13082,12 @@ html[data-bewegung="reduziert"] .lr-raum-inhalt {
   cursor: help;
 }
 
-.lr-web {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  font-size: 12.5px;
-}
-
-.lr-aktionen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.lr-aktionen button {
-  border: 1px solid var(--border-soft);
-  background: var(--card);
-  color: var(--muted);
-  font: inherit;
-  font-size: 12px;
-  padding: 3px 9px;
-  border-radius: var(--radius-s);
-  cursor: pointer;
-}
-
-.lr-aktionen button:hover {
-  color: var(--text);
-  border-color: var(--accent);
-}
-
 .lr-vorschlaege {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
-}
-
-.lr-eingabe {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-end;
-  position: sticky;
-  bottom: 8px;
-  background: var(--card);
-  padding-top: 6px;
-}
-
-.lr-eingabe textarea {
-  flex: 1;
-  resize: vertical;
-  min-height: 44px;
-}
-
-.lr-studio-knoepfe {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.lr-studio-knopf {
-  border: 1px solid var(--border-soft);
-  background: var(--card2);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  padding: 10px var(--space-2);
-  border-radius: var(--radius-m);
-  cursor: pointer;
-  text-align: left;
-}
-
-.lr-studio-knopf:hover:not(:disabled),
-.lr-studio-knopf.an {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.lr-studio-ergebnis {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 14px;
-}
-
-.lr-studio-ergebnis .md-notiz {
-  font-size: 14px;
 }
 
 .lr-quiz {
@@ -14649,73 +14209,6 @@ input.gd-feld {
   .gd-zeile {
     align-items: flex-start;
   }
-}
-
-/* „Dein Tag“: Begrüßung und Vorschläge für heute */
-.tb-karte {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.tb-liste {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-2);
-}
-
-.tb-vorschlag {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 100%;
-  padding: 10px var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: border-color 0.15s, transform 0.15s;
-}
-
-.tb-vorschlag:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
-}
-
-.tb-icon {
-  font-size: 20px;
-  flex: none;
-}
-
-.tb-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-half);
-}
-
-.tb-titel {
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.tb-grund {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.tb-pfeil {
-  color: var(--muted);
-  flex: none;
 }
 
 /* Hinweis vor der automatischen Abmeldung */
