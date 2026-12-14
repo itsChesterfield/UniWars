@@ -1,7 +1,7 @@
 "use client";
 
 import { fachFarbe } from "@/lib/fach-farben";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/nav-icon";
 import { Zustand } from "@/components/zustand";
@@ -331,6 +331,8 @@ export function PdfListe({ startPdfs, startOrdner, faecher }: { startPdfs: PdfEi
     return punkte;
   }
 
+  const dateiWahl = useRef<HTMLInputElement>(null);
+
   return (
     <div className={`pdf-explorer ${ziel === "hier" ? "pdf-ablage-aktiv" : ""}`} {...ablage(ort, "hier")}>
       <nav className="pdf-pfad" aria-label="Ordnerpfad">
@@ -369,6 +371,23 @@ export function PdfListe({ startPdfs, startOrdner, faecher }: { startPdfs: PdfEi
             )}
           </>
         )}
+        {/* FEA-155: auch per Knopf, nicht nur durch Hineinziehen; landet im offenen Ordner und in der Dateiablage */}
+        <button type="button" className="knopf neben klein pdf-hochladen" onClick={() => dateiWahl.current?.click()}>
+          <Icon name="hochladen" groesse={16} />
+          PDF hochladen
+        </button>
+        <input
+          ref={dateiWahl}
+          type="file"
+          accept="application/pdf,.pdf"
+          multiple
+          hidden
+          onChange={(e) => {
+            const dateien = [...(e.currentTarget.files ?? [])];
+            e.currentTarget.value = "";
+            if (dateien.length) hochladen(dateien, ort);
+          }}
+        />
       </nav>
 
       {fehler && (
