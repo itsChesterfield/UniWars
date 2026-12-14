@@ -167,7 +167,7 @@ export function Himmel({
                       className="kk-ding-wahl"
                       aria-pressed={gewaehlt?.id === d.id}
                       onClick={() => waehlen(d.id)}
-                      onDoubleClick={() => router.push(d.art === "stapel" ? `/karteikarten/${d.id}` : `/karteikarten/quiz/${d.id}`)}
+                      onDoubleClick={() => router.push(d.art === "stapel" ? `/karteikarten/${d.id}/lernen` : `/karteikarten/quiz/${d.id}`)}
                     >
                       {d.art === "stapel" ? (
                         <SternbildBild bild={bilder[d.id]} breite={B} hoehe={H} />
