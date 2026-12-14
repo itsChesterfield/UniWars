@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { abschliessen, istAbgelaufen, MODUS_NAME, type FokusAufgabe, type Sitzung } from "@/lib/work-station/timer";
 import { SITZUNG_GESPEICHERT_EVENT, timerLesen, timerSchreiben, useTimerZustand } from "@/lib/work-station/timer-store";
@@ -85,7 +86,9 @@ export function FokusFrage() {
     void abhaken();
   }
 
-  return (
+  // FEA-153: an <body> hängen. In der Seitenleiste lag die Frage in deren Stapel unter dem Hub;
+  // sichtbar war sie, die Klicks gingen aber an die Fläche darüber (im dunklen Design über „Dein Tag“)
+  return createPortal(
     <section className="fokus-frage" role="dialog" aria-labelledby="fokus-frage-titel">
       <h2 id="fokus-frage-titel">Fokus-Runde geschafft</h2>
       <p>
@@ -102,6 +105,7 @@ export function FokusFrage() {
           Überspringen
         </button>
       </div>
-    </section>
+    </section>,
+    document.body,
   );
 }
