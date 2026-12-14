@@ -37,6 +37,7 @@ test("Darstellung lesen: Standard bei Unbrauchbarem, unbekannte Werte fallen auf
     leiste: "auto",
     design_schalter: false,
     klausurphase: null,
+    klausur_vorschlag: true,
     hub: STANDARD_DARSTELLUNG.hub,
   });
   assert.equal(darstellungLesen({ design_schalter: true }).design_schalter, true);
@@ -88,3 +89,10 @@ test("CSS: „Wie das System“ im Dunkeln nutzt genau die Token des Sternenhimm
   };
   assert.equal(block('@media (prefers-color-scheme: dark) {\n  [data-theme="system"]'), block('\n[data-theme="nacht"]'));
 });
+
+test("Darstellung: Klausurphase-Vorschlag ist an, außer ausdrücklich aus (Didi 14.12.)", () => {
+  assert.equal(darstellungLesen({}).klausur_vorschlag, true);
+  assert.equal(darstellungLesen({ klausur_vorschlag: false }).klausur_vorschlag, false);
+  assert.equal(darstellungLesen({ klausur_vorschlag: "nein" }).klausur_vorschlag, true);
+});
+

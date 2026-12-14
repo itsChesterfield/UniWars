@@ -396,6 +396,16 @@ export function Personalisierung({
             onWahl={(w) => darstellungSetzen("bewegung", w)}
           />
         </Zeile>
+        <Zeile label="Klausurphase vorschlagen" info="Drei Wochen vor der ersten Klausur fragt der Hub einmal, ob er dich bis zur letzten Klausur begleiten soll.">
+          <button
+            type="button"
+            className="schalter"
+            role="switch"
+            aria-checked={d.klausur_vorschlag}
+            aria-label="Klausurphase vorschlagen"
+            onClick={() => darstellungSetzen("klausur_vorschlag", !d.klausur_vorschlag)}
+          />
+        </Zeile>
       </Abschnitt>
 
       {/* unten am Rand, damit die Meldung auch nach dem Scrollen zu sehen ist */}

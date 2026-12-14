@@ -54,11 +54,13 @@ export type Darstellung = {
   design_schalter: boolean;
   /** Klausurphase im Hub: angenommen bis zum Tag der letzten Klausur oder für eine erste Klausur abgelehnt (lib/klausurphase.ts) */
   klausurphase: KlausurZustand;
+  /** Klausurphase drei Wochen vor der ersten Klausur vorschlagen (Standard an, Schalter in der Personalisierung, Didi 14.12.) */
+  klausur_vorschlag: boolean;
   /** Hub anpassen: Abschnitte zeigen, ausblenden, verschieben (lib/hub-abschnitte.ts) */
   hub: HubWahl;
 };
 
-export const STANDARD_DARSTELLUNG: Darstellung = { schrift: "normal", dichte: "normal", bewegung: "system", leiste: "auto", design_schalter: false, klausurphase: null, hub: STANDARD_HUB };
+export const STANDARD_DARSTELLUNG: Darstellung = { schrift: "normal", dichte: "normal", bewegung: "system", leiste: "auto", design_schalter: false, klausurphase: null, klausur_vorschlag: true, hub: STANDARD_HUB };
 
 const WERTE = {
   schrift: ["normal", "gross"],
@@ -80,6 +82,7 @@ export function darstellungLesen(roh: unknown): Darstellung {
     leiste: wahl("leiste"),
     design_schalter: o.design_schalter === true,
     klausurphase: zustandLesen(o.klausurphase),
+    klausur_vorschlag: o.klausur_vorschlag !== false,
     hub: hubLesen(o.hub),
   };
 }

@@ -156,7 +156,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
   // Klausurphase (Personalisierung): Vorschlag bleibt, jetzt bei den Prüfungen
   const darstellung = usePersoenlich("darstellung", d.darstellung);
   const cluster = useMemo(() => klausurCluster(d.pruefungen, jetzt), [d.pruefungen, jetzt]);
-  const klausurVorschlag = vorschlagZeigen(cluster, darstellung.klausurphase, jetzt);
+  const klausurVorschlag = darstellung.klausur_vorschlag && vorschlagZeigen(cluster, darstellung.klausurphase, jetzt);
 
   // Hub anpassen (16d): Abschnitte zeigen, ausblenden, verschieben; wirkt sofort, gespeichert in der Darstellung
   const wahl = darstellung.hub;
