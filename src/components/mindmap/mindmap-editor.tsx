@@ -13,6 +13,7 @@ import { dateiname, dateiSpeichern } from "@/lib/textverarbeitung/docx-export";
 import type { FachOption } from "@/lib/fach-option";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { SpeicherStatusAnzeige } from "@/components/bewegung/speicher-status";
+import { mitFachFarbe } from "@/lib/fach-farben";
 import { inDenPapierkorb, rueckfrage } from "@/components/rueckfrage";
 import { meldung } from "@/components/meldung";
 
@@ -66,6 +67,8 @@ export function MindmapEditor({
   const imBrowser = useImBrowser();
   const [name, setName] = useState(startName);
   const [fachId, setFachId] = useState(startFachId);
+  // FEA-186: mit Fach steht die Fachfarbe in der Liste, ohne Fach die bisherige
+  const farben = mitFachFarbe(mm.KNOTEN_FARBEN, faecher.find((f) => f.id === fachId)?.farbe, 0);
   const [daten, setDaten] = useState(startDaten);
   const [auswahl, setAuswahl] = useState<string | null>(mm.wurzel(startDaten)?.id ?? null);
   const [bearbeiten, setBearbeiten] = useState<{ id: string; text: string; neu: boolean } | null>(null);
@@ -341,7 +344,7 @@ export function MindmapEditor({
           </button>
           <span className="wz-trenner" />
           <span className="tab-farben" role="group" aria-label="Farbe des Knotens">
-            {mm.KNOTEN_FARBEN.map((f) => (
+            {farben.map((f) => (
               <button
                 key={f.wert}
                 type="button"
@@ -505,7 +508,7 @@ export function MindmapEditor({
         <div className="drei-punkte-menue tab-kontext zf-farbmenue" style={{ left: farbMenue.x, top: farbMenue.y }} role="menu" onClick={(e) => e.stopPropagation()}>
           <span className="dat-verschieben-titel">Farbe</span>
           <div className="zf-farben">
-            {mm.KNOTEN_FARBEN.map((f) => (
+            {farben.map((f) => (
               <button
                 key={f.wert}
                 type="button"

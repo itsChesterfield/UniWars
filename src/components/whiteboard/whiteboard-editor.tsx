@@ -22,6 +22,7 @@ import { dateiname, dateiSpeichern } from "@/lib/textverarbeitung/docx-export";
 import type { FachOption } from "@/lib/fach-option";
 import { fehlerMelden, track } from "@/lib/analytics";
 import { SpeicherStatusAnzeige } from "@/components/bewegung/speicher-status";
+import { mitFachFarbe } from "@/lib/fach-farben";
 import { eingabe, inDenPapierkorb } from "@/components/rueckfrage";
 import { meldung } from "@/components/meldung";
 
@@ -76,6 +77,8 @@ export function WhiteboardEditor({
   const imBrowser = useImBrowser();
   const [name, setName] = useState(startName);
   const [fachId, setFachId] = useState(startFachId);
+  // FEA-186: mit Fach steht die Fachfarbe in der Liste, ohne Fach die bisherige
+  const farben = mitFachFarbe(wb.WB_FARBEN, faecher.find((f) => f.id === fachId)?.farbe, 1);
   const [elemente, setElemente] = useState(startElemente);
   const [verlauf, setVerlauf] = useState<wb.Verlauf>({ zurueck: [], vor: [] });
   const [werkzeug, setWerkzeug] = useState<Werkzeug>("stift");
@@ -487,7 +490,7 @@ export function WhiteboardEditor({
             </button>
           ))}
           <span className="wb-trenner" />
-          {wb.WB_FARBEN.map((f) => (
+          {farben.map((f) => (
             <button
               key={f.wert}
               type="button"

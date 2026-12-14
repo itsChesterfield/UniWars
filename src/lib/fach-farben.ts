@@ -65,3 +65,18 @@ export function fachFarbe(hex: string | null | undefined): string | null {
 export function fachTonName(name: (typeof FACH_TOENE)[number]["name"]): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
+
+/**
+ * FEA-186 (Max 12.12.): Mindmap und Whiteboard bekommen die Fachfarbe, wenn die Datei einem Fach zugeordnet ist.
+ * Gold fällt dann aus der Liste (Gold zeigt Zeit); die Fachfarbe steht an `stelle`. Ohne gültige Fachfarbe bleibt die Liste.
+ */
+export function mitFachFarbe<T extends { name: string; wert: string }>(
+  liste: readonly T[],
+  fachHex: string | null | undefined,
+  stelle: number,
+): { name: string; wert: string }[] {
+  if (!fachHex || !/^#[0-9a-f]{6}$/i.test(fachHex)) return [...liste];
+  const ohneGold = liste.filter((f) => f.name !== "Gold" && f.wert.toLowerCase() !== fachHex.toLowerCase());
+  return [...ohneGold.slice(0, stelle), { name: "Fach", wert: fachHex }, ...ohneGold.slice(stelle)];
+}
+
