@@ -25383,7 +25383,7 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: var(--radius-s);
+  border-radius: 0;
   background: none;
   color: var(--text-3);
   cursor: pointer;
@@ -25419,7 +25419,7 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
   min-width: 148px;
   padding: var(--space-1);
   translate: -50% 0;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-s);
   background: var(--ebene);
   box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
 }
@@ -25428,7 +25428,7 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
   height: 32px;
   padding: 0 var(--space-2);
   border: 0;
-  border-radius: var(--radius-s);
+  border-radius: 0;
   background: none;
   color: var(--text-2);
   font: inherit;
