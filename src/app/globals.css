@@ -25510,3 +25510,10 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
     visibility: visible;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   PDF-Liste: Knopf „PDF hochladen“ rechts im Ordnerpfad (FEA-155)
+   --------------------------------------------------------------------------- */
+.pdf-pfad .pdf-hochladen {
+  margin-left: auto;
+}
