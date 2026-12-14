@@ -21173,21 +21173,6 @@ html::-webkit-scrollbar {
   align-self: flex-start;
 }
 
-.pdf-notch {
-  margin-bottom: var(--space-3);
-}
-
-.pdf-notch-eintrag {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.pdf-notch-eintrag a {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 dialog.dat-material-vorschau {
   gap: var(--space-2);
   padding: var(--space-2);
@@ -21235,11 +21220,6 @@ dialog.dat-material-vorschau:has(.dat-material-pdf:not([hidden])) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.pdf-notch-eintrag :focus-visible {
-  outline: 2px solid var(--fokus);
-  outline-offset: calc(-1 * var(--space-half));
 }
 
 dialog.dat-workflow-dialog {
@@ -25283,4 +25263,207 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
 /* PDF-Fläche ist per Tab erreichbar; der Fokus zeigt sich als Rahmen innen, damit er nicht abgeschnitten wird */
 .pdf-flaeche:focus-visible {
   outline-offset: -2px;
+}
+
+/* ---------------------------------------------------------------------------
+   PDF Reader: eine flache Leiste (FEA-180, FEA-154, FEA-128, FEA-179)
+   --------------------------------------------------------------------------- */
+
+/* Der Reader füllt genau den Platz unter der Kopfleiste. Vorher war er 100dvh hoch,
+   die ganze Seite scrollte mit, und die Leiste rutschte unter die Kopfleiste (FEA-128). */
+.arbeitsflaeche:has(.dashboard-main > .pdf-reader:not(.vollbild)) {
+  height: calc(100dvh - var(--space-4));
+}
+
+.arbeitsflaeche:has(.dashboard-main > .pdf-reader:not(.vollbild)) > .split-rahmen,
+.dashboard-main:has(> .pdf-reader) {
+  min-height: 0;
+}
+
+.dashboard-main > .pdf-reader:not(.vollbild) {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+/* Leiste ohne Karte: eine Zeile, links was offen ist, rechts die Werkzeuge */
+.pdf-reader .pdf-leiste {
+  align-self: stretch;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  min-height: 0;
+  height: 40px;
+  padding: 0 var(--space-1);
+  gap: var(--space-1);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pdf-leiste .pdf-gruppe {
+  flex: none;
+  margin-left: var(--space-2);
+}
+
+/* Werkzeuge ohne Tönung im Ruhezustand: Gruppen entstehen über Abstand, nicht über Kästen */
+.pdf-leiste .knopf.leise:not([aria-pressed="true"], [aria-expanded="true"]),
+.pdf-leiste .segment {
+  background: transparent;
+}
+
+.pdf-leiste .knopf.leise:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.pdf-leiste .pdf-name,
+.pdf-leiste .pdf-offene {
+  flex: 1 1 auto;
+  max-width: none;
+  margin-right: auto;
+}
+
+/* Offene PDFs als Reiter in der Leiste statt einer eigenen Zeile darüber (FEA-154); Auswahl als Strich */
+.pdf-offene {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pdf-offen {
+  display: flex;
+  align-items: stretch;
+  flex: 0 1 auto;
+  min-width: 112px;
+  max-width: 220px;
+  box-shadow: inset 0 -2px 0 transparent;
+}
+
+/* Der offene Reiter behält seinen Namen, die anderen werden schmaler; zu viele scrollen seitlich */
+.pdf-offen.an {
+  flex-shrink: 0;
+  max-width: 260px;
+}
+
+.pdf-offen.an {
+  box-shadow: inset 0 -2px 0 var(--text);
+}
+
+.pdf-offen a {
+  display: block;
+  min-width: 0;
+  line-height: 40px;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-offen.an a {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pdf-offen a:hover {
+  color: var(--text);
+}
+
+.pdf-offen-zu {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.pdf-offen-zu:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.pdf-offen :focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: -2px;
+}
+
+/* Zoom: Knopf mit Wert, darunter eine schwebende Ebene */
+.pdf-zoom-wahl {
+  position: relative;
+}
+
+.pdf-leiste .pdf-zoom {
+  min-width: 104px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pdf-zoom-liste {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 50%;
+  z-index: var(--z-sticky);
+  display: grid;
+  min-width: 148px;
+  padding: var(--space-1);
+  translate: -50% 0;
+  border-radius: var(--radius-s);
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+}
+
+.pdf-zoom-liste button {
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pdf-zoom-liste .ab-stufen {
+  margin-top: var(--space-1);
+}
+
+.pdf-zoom-liste button:hover,
+.pdf-zoom-liste button:focus-visible {
+  background: var(--hover);
+  color: var(--text);
+  outline: none;
+}
+
+.pdf-zoom-liste button[aria-checked="true"] {
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--text);
+}
+
+/* Karten aus Markierungen: am Tablet unten in der Werkzeugleiste, oben nur mit Maus */
+@media (pointer: coarse) {
+  .pdf-leiste .pdf-karten-gruppe {
+    display: none;
+  }
+}
+
+/* Schmal: Name weg, Leiste scrollt seitlich (wie bisher) */
+@container (max-width: 760px) {
+  .pdf-leiste .pdf-offene {
+    display: none;
+  }
 }

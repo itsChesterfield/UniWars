@@ -60,8 +60,8 @@ export default async function PdfAnsehenSeite({
 
   return (
     <>
-      <PdfNotch userId={user.id} aktuell={datei} verfuegbar={pdfs ?? []} />
       <PdfReader
+        kopf={<PdfNotch userId={user.id} aktuell={{ id: datei.id, name: datei.name }} verfuegbar={pdfs ?? []} />}
         key={`${datei.id}:${zielSeite ?? "letzte"}`}
         datei={{ id: datei.id, name: datei.name }}
         fachFarbe={fachFarbe(fach?.farbe)}
