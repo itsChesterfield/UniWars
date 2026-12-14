@@ -5,10 +5,11 @@
  * in der Fachfarbe, Karte daraus (ohne KI, mit Rückgängig am Ort, 7 s), Erklären über UniVerse Studio.
  */
 import { useEffect, useRef, useState } from "react";
-import type { Editor } from "@tiptap/react";
+import { useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { karteAusAuswahl } from "@/app/(hubs)/notizen/actions";
+import { karteAusAuswahl, kartenAusNotizMarkierungen } from "@/app/(hubs)/notizen/actions";
 import { karteLoeschen } from "@/app/(hubs)/karteikarten/actions";
+import { meldung } from "@/components/meldung";
 import { studioOeffnen } from "@/lib/ki/studio-kontext";
 import { fehlerMelden, track } from "@/lib/analytics";
 
@@ -93,3 +94,101 @@ export function AuswahlLeiste({ editor, notizId }: { editor: Editor; notizId?: s
     </>
   );
 }
+
+/** Zusammenhängend markierter Text als je ein Eintrag (Absätze trennen) */
+function markierteStellen(editor: Editor): string[] {
+  const stellen: string[] = [];
+  let aktuell = "";
+  let offen = false;
+  editor.state.doc.descendants((knoten) => {
+    if (knoten.isBlock && offen) {
+      if (aktuell.trim()) stellen.push(aktuell.trim());
+      aktuell = "";
+      offen = false;
+    }
+    if (!knoten.isText) return;
+    const markiert = knoten.marks.some((m) => m.type.name === "highlight");
+    if (markiert) {
+      aktuell += knoten.text ?? "";
+      offen = true;
+    } else if (offen) {
+      if (aktuell.trim()) stellen.push(aktuell.trim());
+      aktuell = "";
+      offen = false;
+    }
+  });
+  if (offen && aktuell.trim()) stellen.push(aktuell.trim());
+  return stellen;
+}
+
+/**
+ * FEA-175: Sammelaktion „Karten aus Markierungen“ wie im PDF Reader. Eine Karte je markierter Stelle,
+ * ohne KI, doppelte entstehen nicht; Satz unten mit Rückgängig am Ort (7 s).
+ */
+export function KartenAusMarkierungen({ editor, notizId }: { editor: Editor; notizId: string }) {
+  const anzahl = useEditorState({ editor, selector: ({ editor: e }) => markierteStellen(e).length });
+  const [satz, setSatz] = useState<{ text: string; karteIds: string[] } | null>(null);
+  const [laeuft, setLaeuft] = useState(false);
+  const zurueck = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!satz) return;
+    zurueck.current?.focus({ preventScroll: true });
+    const id = window.setTimeout(() => setSatz(null), 7000);
+    return () => window.clearTimeout(id);
+  }, [satz]);
+
+  async function anlegen() {
+    if (laeuft) return;
+    setLaeuft(true);
+    try {
+      const r = await kartenAusNotizMarkierungen(notizId, markierteStellen(editor));
+      const n = r.karteIds.length;
+      track("notiz_karten_aus_markierungen", { anzahl: n });
+      setSatz({
+        text: n === 0 ? "Zu allen Markierungen gibt es schon Karten." : `${n === 1 ? "1 Karte" : `${n} Karten`} im Stapel ${r.stapelName} angelegt.`,
+        karteIds: r.karteIds,
+      });
+    } catch (err) {
+      fehlerMelden(err, { ort: "notiz_karten_aus_markierungen" });
+      meldung("Die Karten ließen sich nicht anlegen.", "fehler", () => anlegen());
+    } finally {
+      setLaeuft(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="knopf leise klein nk-karten"
+        onClick={() => void anlegen()}
+        disabled={laeuft || anzahl === 0}
+        aria-busy={laeuft}
+        title={anzahl === 0 ? "Markiere Text, dann werden daraus Karten" : `Aus ${anzahl === 1 ? "1 Markierung" : `${anzahl} Markierungen`} Karten anlegen`}
+      >
+        Karten aus Markierungen
+      </button>
+      {satz && (
+        <div className="al-satz" role="status" aria-live="polite">
+          <p>{satz.text}</p>
+          {satz.karteIds.length > 0 && (
+            <button
+              ref={zurueck}
+              type="button"
+              className="knopf leise klein"
+              onClick={() => {
+                const ids = satz.karteIds;
+                setSatz(null);
+                Promise.all(ids.map((id) => karteLoeschen(id))).catch((err) => fehlerMelden(err, { ort: "notiz_karten_rueckgaengig" }));
+              }}
+            >
+              Rückgängig
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+

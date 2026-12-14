@@ -11,7 +11,7 @@ import { NOTIZ_EINFUEGEN } from "@/lib/ki/studio-kontext";
 import { track } from "@/lib/analytics";
 import { pdfLinkLesen, pdfPfad } from "@/lib/pdf-reader/fundstelle";
 import { eingabe } from "@/components/rueckfrage";
-import { AuswahlLeiste } from "@/components/notizen/auswahl-leiste";
+import { AuswahlLeiste, KartenAusMarkierungen } from "@/components/notizen/auswahl-leiste";
 import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
 import { fachFarbe } from "@/lib/fach-farben";
 
@@ -191,13 +191,17 @@ export function NotizEditorFlaeche({
       onDrop={() => setZitatZiel(false)}
     >
       {editor && <Werkzeugleiste editor={editor} ziele={ziele} extra={werkzeugExtra?.(editor)} />}
-      <div className="lf-wahl" role="group" aria-label="Lesefläche">
-        <span>Lesefläche</span>
-        {(["dunkel", "hell"] as const).map((w) => (
-          <button key={w} type="button" aria-pressed={hell === (w === "hell")} onClick={() => browserWertSchreiben(LESEFLAECHE, w)}>
-            {w === "hell" ? "Hell" : "Dunkel"}
-          </button>
-        ))}
+      {/* FEA-175: Sammelaktion rechts oben neben der Lesefläche, in beiden Designs */}
+      <div className="nk-kopf">
+        {editor && notizId && <KartenAusMarkierungen editor={editor} notizId={notizId} />}
+        <div className="lf-wahl" role="group" aria-label="Lesefläche">
+          <span>Lesefläche</span>
+          {(["dunkel", "hell"] as const).map((w) => (
+            <button key={w} type="button" aria-pressed={hell === (w === "hell")} onClick={() => browserWertSchreiben(LESEFLAECHE, w)}>
+              {w === "hell" ? "Hell" : "Dunkel"}
+            </button>
+          ))}
+        </div>
       </div>
       {/* Hell: die Schreibfläche nimmt die Token von Hochschule an, auch die Fachfarben (am Element selbst aufgelöst) */}
       <EditorContent
