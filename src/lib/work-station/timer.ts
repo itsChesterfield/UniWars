@@ -167,6 +167,8 @@ export function starten(z: TimerZustand, jetzt: number): TimerZustand {
     laeuft: true,
     endetUm: jetzt + z.restMs,
     fokusStart: z.modus === "fokus" ? (z.fokusStart ?? jetzt) : null,
+    // Eine neue Fokus-Runde beginnt: die Frage zur letzten Runde ist überholt (FEA-183)
+    frage: z.modus === "fokus" ? null : (z.frage ?? null),
   };
 }
 
