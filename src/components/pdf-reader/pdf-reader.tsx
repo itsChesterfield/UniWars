@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { pdfjsLaden } from "@/lib/pdf-reader/pdfjs-browser";
 import { pdfMarkdownLink } from "@/lib/pdf-reader/fundstelle";
@@ -143,6 +143,8 @@ export function PdfReader({
   const suchFeld = useRef<HTMLInputElement>(null);
   const wiederhergestellt = useRef(false);
   const seiteRef = useRef(startSeite);
+  // Lesestelle: Seite und Anteil darin (0 = oberer Rand der Seite). Bleibt beim Ändern von Fenstergröße und Zoom (FEA-184)
+  const lesestelle = useRef({ seite: startSeite, anteil: 0 });
   const zeigerUnten = useRef(false);
   const stiftRef = useRef(stift);
   useEffect(() => {
@@ -216,6 +218,7 @@ export function PdfReader({
       if (ansichtRef.current === "seitenweise") container?.scrollTo({ top: 0 });
       else if (el && container) container.scrollTo({ top: el.offsetTop - SEITEN_ABSTAND / 2, behavior: verhalten });
       seiteRef.current = ziel;
+      lesestelle.current = { seite: ziel, anteil: 0 };
       setSeite(ziel);
       setSeiteEingabe(String(ziel));
     },
@@ -229,14 +232,15 @@ export function PdfReader({
     requestAnimationFrame(() => zuSeite(startSeite));
   }, [anzahl, flaeche.breite, startSeite, zuSeite]);
 
-  // Beim Zoomen auf der aktuellen Seite bleiben
-  const letzterZoom = useRef(zoom);
-  useEffect(() => {
-    if (letzterZoom.current === zoom) return;
-    letzterZoom.current = zoom;
-    const nr = seiteRef.current;
-    requestAnimationFrame(() => zuSeite(nr));
-  }, [zoom, zuSeite]);
+  // Neuer Maßstab (Zoom, Fenstergröße, Seitenleiste): an derselben Stelle weiterlesen statt an derselben Pixelzahl
+  useLayoutEffect(() => {
+    const container = scrollRef.current;
+    if (!wiederhergestellt.current || !container || anzahl === 0 || seitenweise) return;
+    const { seite: nr, anteil } = lesestelle.current;
+    const el = seitenRefs.current[nr - 1];
+    if (!el) return;
+    container.scrollTop = el.offsetTop - SEITEN_ABSTAND / 2 + anteil * (el.offsetHeight + SEITEN_ABSTAND);
+  }, [massstab, anzahl, seitenweise]);
 
   // Beim Wechsel der Ansicht auf der aktuellen Seite bleiben
   useEffect(() => {
@@ -298,6 +302,16 @@ export function PdfReader({
     if (aktiv) setAktiv(null);
     const container = scrollRef.current;
     if (!container || anzahl === 0 || ansichtRef.current === "seitenweise") return;
+    // Lesestelle am oberen Rand merken
+    for (let i = anzahl - 1; i >= 0; i--) {
+      const el = seitenRefs.current[i];
+      if (!el) continue;
+      const oben = el.offsetTop - SEITEN_ABSTAND / 2;
+      if (oben > container.scrollTop && i > 0) continue;
+      const anteil = (container.scrollTop - oben) / (el.offsetHeight + SEITEN_ABSTAND);
+      lesestelle.current = { seite: i + 1, anteil: Math.min(1, Math.max(0, anteil)) };
+      break;
+    }
     const marke = container.scrollTop + container.clientHeight / 3;
     let aktuell = 1;
     for (let i = 0; i < anzahl; i++) {
