@@ -39,3 +39,13 @@ test("flowBeenden: Ziel mit der gelaufenen Zeit", () => {
   assert.equal(zustand.zielFrage?.ziel, "Üben");
   assert.equal(zustand.zielFrage?.minuten, 30);
 });
+
+test("starten: neue Fokus-Runde schließt die Frage zur letzten Aufgabe (FEA-183)", () => {
+  const aufgabe = { typ: "todo" as const, id: "a1", titel: "Projekt Management" };
+  const { zustand: pause } = abschliessen({ ...starten(startZustand(E, null), 0), aufgabe });
+  assert.deepEqual(pause.frage, aufgabe);
+  // In der Pause bleibt die Frage stehen
+  assert.deepEqual(starten({ ...pause, laeuft: false }, 1).frage, aufgabe);
+  const fokus = { ...pause, laeuft: false, modus: "fokus" as const };
+  assert.equal(starten(fokus, 2).frage, null);
+});

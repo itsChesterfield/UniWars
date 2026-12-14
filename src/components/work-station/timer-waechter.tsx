@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useTransition } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { abschliessen, istAbgelaufen, MODUS_NAME, type FokusAufgabe, type Sitzung } from "@/lib/work-station/timer";
 import { SITZUNG_GESPEICHERT_EVENT, timerLesen, timerSchreiben, useTimerZustand } from "@/lib/work-station/timer-store";
 import { benachrichtigen, signalton } from "@/lib/work-station/ton";
 import { fokusAufgabeErledigt, sitzungSpeichern } from "@/app/(hubs)/work-station/actions";
 import { fehlerMelden, track } from "@/lib/analytics";
+import { meldung } from "@/components/meldung";
 
 export async function sitzungMelden(sitzung: Sitzung | null, fachId: string | null, aufgabe: FokusAufgabe | null = null) {
   if (!sitzung) return;
@@ -53,13 +54,13 @@ export function TimerWaechter() {
 }
 
 /**
- * Nach einer Fokus-Runde mit Aufgabe: „Abgeschlossen?“ – Ja hakt die Aufgabe ab,
+ * Nach einer Fokus-Runde mit Aufgabe: „Abgeschlossen?“ Ja hakt die Aufgabe ab,
  * Nein behält sie für die nächste Runde, Überspringen schließt nur die Frage.
+ * Jede Antwort schließt die Frage sofort; startet die nächste Fokus-Runde, verschwindet sie von selbst.
  */
 export function FokusFrage() {
   const router = useRouter();
   const z = useTimerZustand();
-  const [laeuft, starte] = useTransition();
   const frage = z?.frage ?? null;
   if (!z || !frage) return null;
 
@@ -67,22 +68,21 @@ export function FokusFrage() {
     const aktuell = timerLesen();
     if (!aktuell || !frage) return;
     track("fokus_aufgabe_frage", { antwort, typ: frage.typ });
-    if (antwort !== "ja") {
-      timerSchreiben({ ...aktuell, frage: null });
-      return;
-    }
-    starte(async () => {
+    // Lokal zuerst: die Frage schließt sofort, egal welche Antwort (FEA-183)
+    const gleich = (a?: FokusAufgabe | null) => a?.typ === frage.typ && a.id === frage.id;
+    timerSchreiben({ ...aktuell, frage: null, aufgabe: antwort === "ja" && gleich(aktuell.aufgabe) ? null : aktuell.aufgabe });
+    if (antwort !== "ja") return;
+    // Die Frage ist schon zu; der Server folgt. Scheitert er, kommt eine Meldung mit „Erneut versuchen“.
+    const abhaken = async () => {
       try {
         await fokusAufgabeErledigt({ typ: frage.typ, id: frage.id });
-        // Neu lesen: der Timer läuft während der Anfrage weiter (z. B. Pause gestartet)
-        const danach = timerLesen() ?? aktuell;
-        const gleich = (a?: FokusAufgabe | null) => a?.typ === frage.typ && a.id === frage.id;
-        timerSchreiben({ ...danach, frage: gleich(danach.frage) ? null : (danach.frage ?? null), aufgabe: gleich(danach.aufgabe) ? null : (danach.aufgabe ?? null) });
         router.refresh();
       } catch (err) {
         fehlerMelden(err, { ort: "fokus_aufgabe_erledigt" });
+        meldung(`„${frage.titel}“ ließ sich nicht abhaken.`, "fehler", abhaken);
       }
-    });
+    };
+    void abhaken();
   }
 
   return (
@@ -92,13 +92,13 @@ export function FokusFrage() {
         Ist <b>{frage.titel}</b> abgeschlossen?
       </p>
       <div className="fokus-frage-knoepfe">
-        <button type="button" className="knopf haupt klein" disabled={laeuft} onClick={() => antworten("ja")}>
+        <button type="button" className="knopf haupt klein" onClick={() => antworten("ja")}>
           Ja, erledigt
         </button>
-        <button type="button" className="knopf neben klein" disabled={laeuft} onClick={() => antworten("nein")}>
+        <button type="button" className="knopf neben klein" onClick={() => antworten("nein")}>
           Nein, weiter
         </button>
-        <button type="button" className="knopf leise klein" disabled={laeuft} onClick={() => antworten("ueberspringen")}>
+        <button type="button" className="knopf leise klein" onClick={() => antworten("ueberspringen")}>
           Überspringen
         </button>
       </div>
