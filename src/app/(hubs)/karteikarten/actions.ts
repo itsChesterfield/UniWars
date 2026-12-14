@@ -154,6 +154,42 @@ export async function karteBeantworten(id: string, bewertung: Bewertung): Promis
   return { ...stand, naechste_abfrage: naechste.toISOString() };
 }
 
+/**
+ * Strg Z in der Lernrunde (FEA-174): die letzte Bewertung zurücknehmen, also den Stand von davor wiederherstellen.
+ * Nur eigene Karten (RLS); Werte werden geprüft. Der Themenstand der KI bleibt (läuft schon im Hintergrund).
+ */
+export async function bewertungZuruecknehmen(
+  id: string,
+  vorher: KartenStand & { naechste_abfrage: string; zuletzt_gelernt: string | null },
+) {
+  const zahl = (n: unknown, min: number, max: number) => typeof n === "number" && Number.isFinite(n) && n >= min && n <= max;
+  const datum = (d: unknown) => typeof d === "string" && !Number.isNaN(Date.parse(d));
+  if (
+    !zahl(vorher.intervall_tage, 0, 3650) ||
+    !zahl(vorher.leichtigkeit, 1, 5) ||
+    !zahl(vorher.wiederholungen, 0, 10_000) ||
+    !zahl(vorher.fehler, 0, 10_000) ||
+    !datum(vorher.naechste_abfrage) ||
+    (vorher.zuletzt_gelernt !== null && !datum(vorher.zuletzt_gelernt))
+  ) {
+    throw new Error("Ungültiger Stand");
+  }
+  const { supabase } = await nutzer();
+  const { error } = await supabase
+    .from("kk_karte")
+    .update({
+      intervall_tage: vorher.intervall_tage,
+      leichtigkeit: vorher.leichtigkeit,
+      wiederholungen: vorher.wiederholungen,
+      fehler: vorher.fehler,
+      box: boxAusIntervall(vorher.intervall_tage),
+      naechste_abfrage: vorher.naechste_abfrage,
+      zuletzt_gelernt: vorher.zuletzt_gelernt,
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
 /** KK-06: Lernrunde abgeschlossen – ab 10 Karten zählt sie für den Streak. Eine Runde kann mehrere Stapel umfassen. */
 export async function lernrundeAbschliessen(stapelIds: string | string[], anzahlKarten: number) {
   const { supabase, userId } = await nutzer();

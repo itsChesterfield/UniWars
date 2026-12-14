@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { karteBeantworten, lernrundeAbschliessen } from "@/app/(hubs)/karteikarten/actions";
+import { bewertungZuruecknehmen, karteBeantworten, lernrundeAbschliessen } from "@/app/(hubs)/karteikarten/actions";
 import { MarkdownAnzeige } from "@/components/hubs/markdown-editor";
 import { VorlesenKnopf } from "@/components/ki/vorlesen-knopf";
 import { Icon } from "@/components/nav-icon";
@@ -11,8 +11,6 @@ import { AbrufartMenue, useAbrufart } from "@/components/karteikarten/abrufart-w
 import { SternbildBild } from "@/components/karteikarten/sternbild";
 import { KarteVerbessern } from "@/components/karteikarten/karte-verbessern";
 import { bewegungReduziert } from "@/lib/personalisierung-store";
-import { ablegen } from "@/lib/bewegung/ablegen";
-import { papierFlug } from "@/lib/bewegung/fluege";
 import { rundenEnde, wiederholText } from "@/lib/karteikarten/runden-ende";
 import { fachFarbe } from "@/lib/fach-farben";
 import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
@@ -85,6 +83,21 @@ const summe = (z: Zaehler) => z[1] + z[2] + z[3] + z[4];
 /** Der erklärende Satz unter den Knöpfen erscheint nur bei den ersten Antworten überhaupt (Entwurf F) */
 const HINWEIS_SCHLUESSEL = "universe-kk-hinweise";
 const HINWEIS_ANZAHL = 3;
+
+/**
+ * „Karte sitzt“ (FEA-174, statt der Flüge in Stern und Ablage): die Karte rückt 24 px zur Seite und blendet aus, 160 ms.
+ * Gewusst nach rechts, Nochmal nach links. Bei reduzierter Bewegung nur Überblendung.
+ */
+function karteSitzt(el: HTMLElement, richtung: 1 | -1): Promise<void> {
+  const weg = bewegungReduziert() ? "none" : `translateX(${richtung * 24}px)`;
+  const a = el.animate([{ transform: "none", opacity: 1 }, { transform: weg, opacity: 0 }], { duration: 160, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+  return a.finished.then(
+    () => {
+      el.style.opacity = "0";
+    },
+    () => undefined,
+  );
+}
 
 
 
@@ -188,6 +201,8 @@ export function Lernmodus({
   const speicherKette = useRef(new Map<string, Promise<unknown>>());
   // Bewegung: während die Karte fliegt, wartet die Runde; Linien der Ablage für den Ring am Ende (helles Design)
   const fliegt = useRef(false);
+  // Letzte Bewertung für Strg Z: Runde und Kartenstand von davor
+  const letzte = useRef<{ runde: Runde; karte: LernKarte; stand: LernKarte | undefined } | null>(null);
   const lernkarte = useRef<HTMLDivElement>(null);
   const himmel = useRef<SVGSVGElement>(null);
   const nochZaehler = useRef<HTMLSpanElement>(null);
@@ -280,53 +295,66 @@ export function Lernmodus({
       if (hinweise < HINWEIS_ANZAHL) browserWertSchreiben(HINWEIS_SCHLUESSEL, String(hinweise + 1));
 
       const karteEl = lernkarte.current;
-      const imHimmel = (himmel.current?.getBoundingClientRect().width ?? 0) > 0;
-      if (imHimmel && karteEl) {
-        // Dunkles Design: Gewusst fliegt in den eigenen Stern, Nochmal ans Ende der Runde (Entwurf F)
-        const stern = bild ? sternVon(bild, karte.id) : -1;
-        const ziel = bewertung === 1 ? nochZaehler.current : himmel.current?.querySelector(`[data-stern="${stern}"]`);
+      if (karteEl) {
         fliegt.current = true;
         setImFlug(true);
-        // ablegen kopiert die Karte sofort; erst danach das Original ausblenden, sonst fliegt eine unsichtbare Kopie
-        const flug = ablegen(karteEl, ziel ?? null);
-        if (!bewegungReduziert()) karteEl.style.opacity = "0";
-        await flug;
+        await karteSitzt(karteEl, bewertung === 1 ? -1 : 1);
         fliegt.current = false;
         setImFlug(false);
-        if (bewertung > 1 && stern >= 0) {
-          const l: Leuchten = { stapelId: karte.stapel_id, stern, staerke: bewertung === 2 ? "schwach" : bewertung === 4 ? "stark" : "normal" };
-          setLeuchten(l);
-          window.setTimeout(() => setLeuchten((x) => (x === l ? null : x)), 900);
-        }
-      } else {
-        // Helles Design: die Karte legt sich als Linie oben auf ihr Fach
-        const fach = document.querySelector<HTMLElement>(`.kk-fach[data-wert="${bewertung}"] .kk-fach-linien`);
-        if (fach && karteEl) {
-          const f = fach.getBoundingClientRect();
-          const oben = fach.lastElementChild?.getBoundingClientRect();
-          const linie = { x: f.left, y: oben ? oben.top - 3 : f.bottom - 1, w: f.width };
-          const farbe = getComputedStyle(fach).getPropertyValue("--farbe");
-          if (!bewegungReduziert()) {
-            fliegt.current = true;
-            const von = karteEl.getBoundingClientRect();
-            karteEl.style.opacity = "0";
-            await papierFlug(von, linie, farbe);
-            fliegt.current = false;
-          }
-        }
       }
+      // Dunkles Design: der Stern der Karte leuchtet kurz auf (das Segment füllt sich über den neuen Stand)
+      const stern = bild ? sternVon(bild, karte.id) : -1;
+      if (bewertung > 1 && stern >= 0) {
+        const l: Leuchten = { stapelId: karte.stapel_id, stern, staerke: bewertung === 2 ? "schwach" : bewertung === 4 ? "stark" : "normal" };
+        setLeuchten(l);
+        window.setTimeout(() => setLeuchten((x) => (x === l ? null : x)), 900);
+      }
+      letzte.current = { runde, karte, stand: staende[karte.id] };
       setStaende((s) => ({ ...s, [karte.id]: aktualisiert }));
       setEingabe("");
       if (naechsteRunde.index >= naechsteRunde.karten.length) beenden(naechsteRunde);
       else setRunde(naechsteRunde);
     },
-    [runde, beenden, bild, abruf, vorschlag, hinweise],
+    [runde, beenden, bild, abruf, vorschlag, hinweise, staende],
   );
+
+  /** Strg Z: letzte Bewertung zurück; die Karte liegt wieder aufgedeckt da und kann neu bewertet werden */
+  const zuruecknehmen = useCallback(() => {
+    const l = letzte.current;
+    if (!l || fliegt.current || !runde || runde.fertig) return;
+    letzte.current = null;
+    setRunde({ ...l.runde, umgedreht: true });
+    setStaende((s) => {
+      const neu = { ...s };
+      if (l.stand) neu[l.karte.id] = l.stand;
+      else delete neu[l.karte.id];
+      return neu;
+    });
+    const kette = speicherKette.current;
+    const vorher = { intervall_tage: l.karte.intervall_tage, leichtigkeit: l.karte.leichtigkeit, wiederholungen: l.karte.wiederholungen, fehler: l.karte.fehler, naechste_abfrage: l.karte.naechste_abfrage, zuletzt_gelernt: l.karte.zuletzt_gelernt };
+    kette.set(
+      l.karte.id,
+      (kette.get(l.karte.id) ?? Promise.resolve())
+        .then(() => bewertungZuruecknehmen(l.karte.id, vorher))
+        .catch((err) => {
+          setSpeicherFehler(true);
+          fehlerMelden(err, { ort: "kk_zuruecknehmen" });
+        }),
+    );
+    track("kk_bewertung_zurueck");
+  }, [runde]);
 
   // Leertaste = umdrehen, 1–4 = Nochmal / War schwer / Gewusst / War leicht; im Eingabefeld gilt Enter (Lücke) bzw. Strg+Enter (frei)
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && letzte.current) {
+        const ziel = e.target instanceof HTMLElement ? e.target.closest("input, textarea, [contenteditable=true]") : null;
+        if (ziel) return; // im Eingabefeld gehört Strg Z dem Text
+        e.preventDefault();
+        zuruecknehmen();
+        return;
+      }
       const feld = e.target instanceof HTMLElement ? e.target.closest<HTMLInputElement | HTMLTextAreaElement>("input, textarea, [contenteditable=true]") : null;
       if (feld && !("readOnly" in feld && feld.readOnly)) return;
       if (e.key === " " && abruf === "umdrehen") {
@@ -337,7 +365,7 @@ export function Lernmodus({
     };
     window.addEventListener("keydown", taste);
     return () => window.removeEventListener("keydown", taste);
-  }, [umdrehen, antworten, abruf]);
+  }, [umdrehen, antworten, abruf, zuruecknehmen]);
 
   function alleLernen() {
     setEingabe("");
@@ -710,7 +738,7 @@ export function Lernmodus({
               {zeigeHinweis && (
                 <p className="kk-tipp">
                   <span className="kk-nur-dunkel-inline">Gewusst lässt den Stern oben leuchten.</span>
-                  <span className="kk-nur-hell-inline">Gewusst legt die Karte ab.</span> Nochmal holt sie in dieser Runde zurück.
+                  <span className="kk-nur-hell-inline">Gewusst legt die Karte ab.</span> Nochmal holt sie in dieser Runde zurück. Vertippt? <kbd>Strg</kbd> + <kbd>Z</kbd>
                 </p>
               )}
             </div>
