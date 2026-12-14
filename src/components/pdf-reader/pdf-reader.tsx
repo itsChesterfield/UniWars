@@ -1,5 +1,6 @@
 "use client";
 
+import { ZoomMenue } from "./zoom-menue";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { pdfjsLaden } from "@/lib/pdf-reader/pdfjs-browser";
@@ -88,6 +89,7 @@ export function PdfReader({
   startMarkierungen,
   eingelesen = 0,
   startNotizen = [],
+  kopf,
   fachFarbe = null,
 }: {
   datei: { id: string; name: string };
@@ -103,6 +105,8 @@ export function PdfReader({
   eingelesen?: number;
   /** Mit dieser PDF verknüpfte Notizen – stehen gleich offen in der Seitenleiste */
   startNotizen?: PdfNotiz[];
+  /** Links in der Leiste: Reiter der offenen PDFs oder der Dateiname (FEA-154) */
+  kopf?: React.ReactNode;
 }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [masse, setMasse] = useState<Masse[]>([]);
@@ -755,7 +759,6 @@ export function PdfReader({
   }, [zuSeite]);
 
   const aktiverTreffer = suchOffen ? treffer[trefferIndex] : undefined;
-  const zoomWert = typeof zoom === "number" ? String(zoom) : zoom;
   const zoomOptionen = useMemo(
     () => (typeof zoom === "number" && !ZOOM_STUFEN.includes(zoom) ? [...ZOOM_STUFEN, zoom].sort((a, b) => a - b) : ZOOM_STUFEN),
     [zoom],
@@ -771,9 +774,11 @@ export function PdfReader({
         <Link href="/pdf-reader" className="knopf leise klein nur-symbol pdf-zurueck" aria-label="Alle PDFs" title="Alle PDFs">
           <Icon name="pfeil-links" groesse={16} />
         </Link>
-        <span className="pdf-name" title={datei.name}>
-          {datei.name}
-        </span>
+        {kopf ?? (
+          <span className="pdf-name" title={datei.name}>
+            {datei.name}
+          </span>
+        )}
 
         <div className="pdf-gruppe">
           <button type="button" className="knopf leise klein nur-symbol" aria-label="Vorherige Seite" onClick={() => zuSeite(seite - 1)} disabled={seite <= 1}>
@@ -808,24 +813,7 @@ export function PdfReader({
           <button type="button" className="knopf leise klein nur-symbol" aria-label="Verkleinern" onClick={() => zoomSchritt(-1)} disabled={aktuellerMassstab <= MIN_ZOOM}>
             <Icon name="minus" groesse={16} />
           </button>
-          <select
-            className="field pdf-zoom"
-            aria-label="Zoom"
-            value={zoomWert}
-            onChange={(e) => {
-              const w = e.target.value;
-              setZoom(w === "auto" || w === "breite" || w === "seite" ? w : Number(w));
-            }}
-          >
-            <option value="auto">Automatisch</option>
-            <option value="breite">Seitenbreite</option>
-            <option value="seite">Ganze Seite</option>
-            {zoomOptionen.map((z) => (
-              <option key={z} value={String(z)}>
-                {Math.round(z * 100)} %
-              </option>
-            ))}
-          </select>
+          <ZoomMenue wert={zoom} stufen={zoomOptionen} beiWahl={setZoom} />
           <button type="button" className="knopf leise klein nur-symbol" aria-label="Vergrößern" onClick={() => zoomSchritt(1)} disabled={aktuellerMassstab >= MAX_ZOOM}>
             <Icon name="plus" groesse={16} />
           </button>
@@ -896,6 +884,20 @@ export function PdfReader({
               <path d="m9 15-1.4 2.4 1.2 2.6 3.6.3 1.3-2.6" />
               <path d="M3 21h6" className="pdf-stift-strich" />
             </svg>
+          </button>
+        </div>
+
+        {/* FEA-179: am Desktop oben; am Tablet sitzt die Aktion in der Leiste unten */}
+        <div className="pdf-gruppe pdf-karten-gruppe">
+          <button
+            type="button"
+            className="knopf leise klein"
+            onClick={() => void kartenAusAllen()}
+            disabled={kartenLaufen || !markierungen.some((m) => m.text.trim())}
+            aria-busy={kartenLaufen}
+            title="Aus allen Markierungen Karteikarten anlegen"
+          >
+            Karten aus Markierungen
           </button>
         </div>
 
