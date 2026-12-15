@@ -12,8 +12,8 @@ export function wartelisteAktiv(env: Umgebung = process.env): boolean {
   const wert = (env.WARTELISTE_AKTIV ?? "").trim().toLowerCase();
   if (wert === "true") return true;
   if (wert === "false") return false;
-  // Fehlt oder Tippfehler: nur in der Vercel-Produktion sicherheitshalber gesperrt.
-  return env.VERCEL_ENV === "production";
+  // Fehlt oder Tippfehler: nur in der Produktion (Vercel oder Railway) sicherheitshalber gesperrt.
+  return env.VERCEL_ENV === "production" || env.RAILWAY_ENVIRONMENT_NAME === "production";
 }
 
 /** Claim „zugang“ aus dem Access Token (gesetzt vom Custom Access Token Hook). Fehlt er, gibt es keinen Zugang. */
