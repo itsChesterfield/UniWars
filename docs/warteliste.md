@@ -6,7 +6,7 @@ Stand 08.12.2026. Kein eigenes Admin-UI: Alles läuft über das Supabase-Dashboa
 
 - Besucher tragen sich auf der Landingpage oder unter `/warteliste` ein. Die Adresse landet in der Tabelle `warteliste`.
 - In die App kommt nur, wessen E-Mail-Adresse in der Tabelle `zugang` steht. Das prüft der Claim `zugang` im Anmelde-Token.
-- Die Sperre ist an, wenn `WARTELISTE_AKTIV=true` gesetzt ist. In der Vercel-Produktion gilt sie auch, wenn die Variable fehlt oder falsch geschrieben ist.
+- Die Sperre ist an, wenn `WARTELISTE_AKTIV=true` gesetzt ist. In der Produktion (Vercel oder Railway) gilt sie auch, wenn die Variable fehlt oder falsch geschrieben ist.
 - `/login` ist nirgends verlinkt. Freigeschaltete Konten rufen die Seite direkt auf.
 
 ## In der App (empfohlen)

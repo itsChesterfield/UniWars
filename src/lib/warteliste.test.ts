@@ -12,6 +12,9 @@ test("wartelisteAktiv: fehlt oder Tippfehler sperrt nur in Produktion", () => {
   assert.equal(wartelisteAktiv({}), false);
   assert.equal(wartelisteAktiv({ VERCEL_ENV: "preview" }), false);
   assert.equal(wartelisteAktiv({ VERCEL_ENV: "production" }), true);
+  assert.equal(wartelisteAktiv({ RAILWAY_ENVIRONMENT_NAME: "production" }), true);
+  assert.equal(wartelisteAktiv({ RAILWAY_ENVIRONMENT_NAME: "uniwars-pr-12" }), false);
+  assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "false", RAILWAY_ENVIRONMENT_NAME: "production" }), false);
   assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "ture", VERCEL_ENV: "production" }), true);
   assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "1", VERCEL_ENV: "production" }), true);
 });
