@@ -25021,14 +25021,14 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
 }
 
 /* Schmal genug für halbe Spalten in Dialogen (Datum, Uhrzeit und Kalender in 208 px) */
-.datumsfeld > input {
+.datumsfeld > input[type="text"] {
   flex: 1 1 auto;
   min-width: calc(10ch + var(--space-4));
   padding-inline: var(--space-2);
   font-variant-numeric: tabular-nums;
 }
 
-.datumsfeld > .df-zeit {
+.datumsfeld > input.df-zeit {
   flex: 0 0 auto;
   min-width: 0;
   width: calc(6ch + var(--space-4));
