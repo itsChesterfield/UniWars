@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { nachTerminAntworten, type NachTerminAntwort } from "@/app/aufgabe/nach-termin-actions";
 import { Icon } from "@/components/nav-icon";
 import { meldung } from "@/components/meldung";
@@ -21,17 +21,18 @@ const datumFormat = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "n
 /**
  * Paket 6 (Konzept 7.4): Nach einer Abgabe oder Prüfung fragt die App beim nächsten Öffnen einmal „Erledigt?“.
  * Ja: Abgabe erledigt. Nein: „Als 5,0 eintragen“ oder „Termin verschieben“. Schließen merkt sich die Frage ebenfalls,
- * so erscheint sie genau einmal pro Termin.
+ * so erscheint sie genau einmal pro Termin. In der Lernrunde wartet sie (lag dort über dem Tipp, Befund 14.12.).
  */
 export function NachDemTermin({ fragen }: { fragen: NachTerminFrage[] }) {
   const router = useRouter();
+  const imLernmodus = usePathname().startsWith("/karteikarten/lernen");
   const [erledigt, setErledigt] = useState<string[]>([]);
   const [schritt, setSchritt] = useState<"frage" | "nein" | "verschieben">("frage");
   const [neuerTermin, setNeuerTermin] = useState("");
   const [wartet, starten] = useTransition();
 
   const frage = fragen.find((f) => !erledigt.includes(`${f.quelle}:${f.id}`));
-  if (!frage) return null;
+  if (!frage || imLernmodus) return null;
   const istPruefung = frage.quelle === "pruefung";
 
   function antworten(antwort: NachTerminAntwort) {

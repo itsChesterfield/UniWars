@@ -79,6 +79,12 @@ export async function quelleSpeichern(id: string | null, eingabe: QuelleEingabe)
   if (!user) throw new Error("Nicht angemeldet");
   const daten = { ...pruefen(eingabe), ...(eingabe.kiErzeugt ? { ki_erzeugt: true } : {}) };
 
+  // Dieselbe DOI nur einmal (auch wenn zwei Fenster gleichzeitig speichern)
+  if (!id && daten.url?.toLowerCase().startsWith("https://doi.org/")) {
+    const { data: schon } = await supabase.from("literatur_quelle").select("titel").eq("user_id", user.id).ilike("url", daten.url).limit(1);
+    if (schon?.length) throw new Error(`Diese Quelle steht schon in deiner Liste: ${schon[0].titel}.`);
+  }
+
   const antwort = id
     ? await supabase.from("literatur_quelle").update(daten).eq("id", id).select().single()
     : await supabase

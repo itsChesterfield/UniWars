@@ -2,7 +2,7 @@
  * Fortschritt „die Woche auf einem Blatt“ (Aufgabe 14). Reine Rechnung, getestet in wochenblatt.test.ts.
  * Tage in der Ortszeit des Browsers wie in lib/fortschritt.ts.
  */
-import { minutenProTag, wochenbeginn, type Sitzung } from "./fortschritt.ts";
+import { dauerText, minutenProTag, wochenbeginn, type Sitzung } from "./fortschritt.ts";
 
 export type Woche = { montag: Date; tage: number[]; minuten: number; runden: number; lerntage: number; faecher: number };
 
@@ -33,8 +33,8 @@ export function montagVor(jetzt: Date, zurueck: number): Date {
 
 /** „14,5 h“ oder „45 min“ */
 export function stundenText(minuten: number): string {
-  if (minuten < 60) return `${Math.round(minuten)} min`;
-  return `${(Math.round((minuten / 60) * 10) / 10).toLocaleString("de-DE")} h`;
+  // Überall dieselbe Schreibweise wie im Kopf des Fortschritts („1 h 35 min“ statt „1,6 h“)
+  return dauerText(Math.round(minuten));
 }
 
 /** Ein Satz zur Woche: stärkste Woche, Vergleich mit der Woche davor oder ein ruhiger Satz */
