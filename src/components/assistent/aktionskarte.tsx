@@ -11,6 +11,7 @@ import { berlinDatum, berlinUhrzeit } from "@/lib/zeit";
 import { Icon } from "@/components/nav-icon";
 import type { IconName } from "@/lib/icons";
 import { track } from "@/lib/analytics";
+import { DatumFeld } from "@/components/datum-feld";
 
 type Fach = { id: string; name: string };
 
@@ -42,7 +43,7 @@ const KOPF_ICON: Record<Aktionskarte["typ"], IconName> = {
 
 const PRIO_TEXT: Record<string, string> = { HOCH: "hoch", MITTEL: "mittel", NIEDRIG: "niedrig" };
 
-/** ISO → Wert für <input type="datetime-local"> in Berliner Zeit */
+/** ISO → Wert für das Datumsfeld (JJJJ-MM-TTTHH:MM) in Berliner Zeit */
 function lokal(iso: string) {
   const d = new Date(iso);
   return `${berlinDatum(d)}T${berlinUhrzeit(d)}`;
@@ -214,7 +215,7 @@ export function AktionskarteAnzeige({
           {karte.typ === "deadline" && (
             <label className="ki-feld">
               <span>Fällig am</span>
-              <input className="field" type="datetime-local" value={entwurf.faellig_am ?? ""} onChange={(e) => setEntwurf({ ...entwurf, faellig_am: e.target.value })} />
+              <DatumFeld className="field" art="zeit" value={entwurf.faellig_am ?? ""} onChange={(wert) => setEntwurf({ ...entwurf, faellig_am: wert })} />
             </label>
           )}
           {karte.typ === "todo" && (

@@ -238,3 +238,33 @@ export function DatumFeld({ value, onChange, art = "datum", id, required, min, a
     </span>
   );
 }
+
+/** Nur Uhrzeit (Stundenplan): tippt „9“, „930“, „9:30“, gibt „HH:MM“ zurück, leer → "". */
+export function UhrzeitFeld({ value, onChange, id, required, className, ...rest }: { value: string; onChange: (wert: string) => void; id?: string; required?: boolean; className?: string; "aria-label"?: string }) {
+  const [text, setText] = useState(value.slice(0, 5));
+  const [bekannt, setBekannt] = useState(value);
+  if (value !== bekannt) {
+    setBekannt(value);
+    setText(value.slice(0, 5));
+  }
+  return (
+    <input
+      id={id}
+      className={`df-uhrzeit${className ? ` ${className}` : ""}`}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      placeholder="HH:MM"
+      required={required}
+      aria-label={rest["aria-label"]}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const z = zeitLesen(e.target.value);
+        if (z) onChange(z);
+        else if (!e.target.value.trim()) onChange("");
+      }}
+      onBlur={() => setText(zeitLesen(text) ?? value.slice(0, 5))}
+    />
+  );
+}

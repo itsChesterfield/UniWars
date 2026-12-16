@@ -31,6 +31,7 @@ import { TerminStatusMarken, istAusfall } from "@/components/termin-status-marke
 import { terminStatusOeffnen } from "@/components/termin-status-dialog";
 import { OrtWahl } from "@/components/ort-wahl";
 import type { Ort } from "@/lib/termin-status";
+import { UhrzeitFeld } from "@/components/datum-feld";
 
 type Eintrag = Tables<"stundenplan_eintrag">;
 type Deadline = Tables<"deadline">;
@@ -595,23 +596,11 @@ export function StundenplanManager({
             </div>
             <div>
               <label htmlFor="sp-start">Beginn</label>
-              <input
-                id="sp-start"
-                type="time"
-                value={form.start_zeit}
-                onChange={(e) => setForm((f) => ({ ...f, start_zeit: e.target.value }))}
-                required
-              />
+              <UhrzeitFeld id="sp-start" value={form.start_zeit} onChange={(wert) => setForm((f) => ({ ...f, start_zeit: wert }))} required />
             </div>
             <div>
               <label htmlFor="sp-ende">Ende</label>
-              <input
-                id="sp-ende"
-                type="time"
-                value={form.end_zeit}
-                onChange={(e) => setForm((f) => ({ ...f, end_zeit: e.target.value }))}
-                required
-              />
+              <UhrzeitFeld id="sp-ende" value={form.end_zeit} onChange={(wert) => setForm((f) => ({ ...f, end_zeit: wert }))} required />
             </div>
           </div>
 

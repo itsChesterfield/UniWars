@@ -7,6 +7,7 @@ import type { FachOption } from "@/lib/fach-option";
 import { berlinDatum } from "@/lib/zeit";
 import { istAlteRegel, regelText, WIEDERHOLUNG_OPTIONEN } from "@/lib/wiederholung";
 import { GEWICHTUNG_FEHLER, gewichtungLesen } from "@/lib/gewichtung";
+import { DatumFeld } from "@/components/datum-feld";
 
 /** ISO-Zeitpunkt als Wert für ein Feld vom Typ datetime-local (Ortszeit des Browsers). */
 function alsLokal(iso: string | null): string {
@@ -119,11 +120,11 @@ export function AufgabeBearbeiten({
           <div className="aufgabe-dialog-paar">
             <div>
               <label htmlFor="aufgabe-fertig">{istPruefung ? "Termin" : terminPflicht ? "Fertig bis" : "Fertig bis (optional)"}</label>
-              <input id="aufgabe-fertig" type="datetime-local" value={fertigBis} onChange={(e) => setFertigBis(e.target.value)} required={terminPflicht} />
+              <DatumFeld id="aufgabe-fertig" art="zeit" standardZeit={istPruefung ? "09:00" : "23:59"} value={fertigBis} onChange={setFertigBis} required={terminPflicht} />
             </div>
             <div>
               <label htmlFor="aufgabe-selbst">Selbst erledigt bis (optional)</label>
-              <input id="aufgabe-selbst" type="datetime-local" value={selbstBis} onChange={(e) => setSelbstBis(e.target.value)} />
+              <DatumFeld id="aufgabe-selbst" art="zeit" value={selbstBis} onChange={setSelbstBis} />
             </div>
           </div>
           {aufgabe.art === "AUFGABE" && !aufgabe.istUnteraufgabe && <p className="aufgabe-dialog-hinweis">Mit Fach und „Fertig bis“ verlässt die Aufgabe die Inbox.</p>}
@@ -131,11 +132,11 @@ export function AufgabeBearbeiten({
           <div className="aufgabe-dialog-paar">
             <div>
               <label htmlFor="aufgabe-von">{istPruefung ? "Lernen ab" : "Bearbeiten ab"}</label>
-              <input id="aufgabe-von" type="date" value={von} onChange={(e) => setVon(e.target.value)} />
+              <DatumFeld id="aufgabe-von" value={von} onChange={setVon} />
             </div>
             <div>
               <label htmlFor="aufgabe-bis">{istPruefung ? "Lernen bis" : "Bearbeiten bis"}</label>
-              <input id="aufgabe-bis" type="date" value={bis} min={von || undefined} onChange={(e) => setBis(e.target.value)} />
+              <DatumFeld id="aufgabe-bis" value={bis} min={von || undefined} onChange={setBis} />
             </div>
           </div>
 
@@ -232,11 +233,11 @@ export function NeuPlanen({ aufgabe, onGespeichert, onSchliessen }: { aufgabe: A
           <div className="aufgabe-dialog-paar">
             <div>
               <label htmlFor="neu-planen-von">Bearbeiten ab</label>
-              <input id="neu-planen-von" type="date" value={von} onChange={(e) => setVon(e.target.value)} required autoFocus />
+              <DatumFeld id="neu-planen-von" value={von} onChange={setVon} required autoFocus />
             </div>
             <div>
               <label htmlFor="neu-planen-bis">Bearbeiten bis</label>
-              <input id="neu-planen-bis" type="date" value={bis} min={von} onChange={(e) => setBis(e.target.value)} required />
+              <DatumFeld id="neu-planen-bis" value={bis} min={von} onChange={setBis} required />
             </div>
           </div>
         </fieldset>

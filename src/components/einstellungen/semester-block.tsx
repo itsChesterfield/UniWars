@@ -6,6 +6,7 @@ import { rueckmeldungAlsFrist, semesterSpeichern } from "@/app/(hubs)/einstellun
 import type { Ergebnis } from "@/app/settings/actions";
 import { datumKurz, semesterName, semesterStand, type SemesterTermine } from "@/lib/semester";
 import { track } from "@/lib/analytics";
+import { DatumFeld } from "@/components/datum-feld";
 
 const FELDER: { feld: keyof Omit<SemesterTermine, "semester">; name: string; pflicht?: boolean }[] = [
   { feld: "vorlesung_beginn", name: "Vorlesungsbeginn", pflicht: true },
@@ -105,11 +106,10 @@ export function SemesterBlock({
           {FELDER.map(({ feld, name, pflicht }) => (
             <label key={feld}>
               <span>{name}</span>
-              <input
-                type="date"
+              <DatumFeld
                 required={pflicht}
                 value={werte[feld] ?? ""}
-                onChange={(e) => setWerte((w) => ({ ...w, [feld]: e.target.value || null }))}
+                onChange={(wert) => setWerte((w) => ({ ...w, [feld]: wert || null }))}
               />
             </label>
           ))}
