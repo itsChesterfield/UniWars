@@ -123,7 +123,7 @@ function markierteStellen(editor: Editor): string[] {
 
 /**
  * FEA-175: Sammelaktion „Karten aus Markierungen“ wie im PDF Reader. Eine Karte je markierter Stelle,
- * ohne KI, doppelte entstehen nicht; Satz unten mit Rückgängig am Ort (7 s).
+ * ohne KI, doppelte entstehen nicht; Satz unten mit Rückgängig am Ort (7 s). Ab zwei Markierungen (FEA-189).
  */
 export function KartenAusMarkierungen({ editor, notizId }: { editor: Editor; notizId: string }) {
   const anzahl = useEditorState({ editor, selector: ({ editor: e }) => markierteStellen(e).length });
@@ -157,18 +157,22 @@ export function KartenAusMarkierungen({ editor, notizId }: { editor: Editor; not
     }
   }
 
+  // FEA-189: Für eine einzelne Stelle reicht die Schnellwahl unter der Auswahl. Die Sammelaktion
+  // erscheint erst ab zwei Markierungen, dann spart sie wirklich Klicks.
   return (
     <>
-      <button
-        type="button"
-        className="knopf leise klein nk-karten"
-        onClick={() => void anlegen()}
-        disabled={laeuft || anzahl === 0}
-        aria-busy={laeuft}
-        title={anzahl === 0 ? "Markiere Text, dann werden daraus Karten" : `Aus ${anzahl === 1 ? "1 Markierung" : `${anzahl} Markierungen`} Karten anlegen`}
-      >
-        Karten aus Markierungen
-      </button>
+      {anzahl >= 2 && (
+        <button
+          type="button"
+          className="knopf leise klein nk-karten"
+          onClick={() => void anlegen()}
+          disabled={laeuft}
+          aria-busy={laeuft}
+          title={`Aus ${anzahl} Markierungen Karten anlegen, doppelte entstehen nicht`}
+        >
+          Karten aus {anzahl} Markierungen
+        </button>
+      )}
       {satz && (
         <div className="al-satz" role="status" aria-live="polite">
           <p>{satz.text}</p>
