@@ -7,6 +7,7 @@ import type { FachOption } from "@/lib/fach-option";
 import type { Vorlage, VorlageEingabe } from "@/lib/vorlage";
 import { rueckfrage } from "@/components/rueckfrage";
 import { Icon } from "@/components/nav-icon";
+import { DatumFeld } from "@/components/datum-feld";
 
 function useModal(onSchliessen: () => void, laeuft: boolean) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -304,7 +305,7 @@ export function AusVorlage({ faecher, start, onSchliessen, onAngelegt }: {
               </div>
               <div>
                 <label htmlFor="aus-vorlage-datum">{datumPflicht ? "Fertig bis" : "Fertig bis (optional)"}</label>
-                <input id="aus-vorlage-datum" type="datetime-local" value={faellig} onChange={(e) => setFaellig(e.target.value)} required={datumPflicht} />
+                <DatumFeld id="aus-vorlage-datum" art="zeit" value={faellig} onChange={setFaellig} required={datumPflicht} />
               </div>
             </div>
             {vorlage && vorlage.unteraufgaben.length > 0 && (

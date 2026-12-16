@@ -26,6 +26,7 @@ import { kopfListe } from "@/lib/bereichskopf";
 import { doiNachschlagen } from "@/app/(hubs)/literaturverwaltung/doi-actions";
 import type { DoiFelder } from "@/lib/literatur/doi";
 import { ablegen } from "@/lib/bewegung/ablegen";
+import { DatumFeld } from "@/components/datum-feld";
 
 const TYP_NAME: Record<QuellenTyp, string> = { BUCH: "Buch", ARTIKEL: "Artikel", WEBSEITE: "Webseite" };
 type Spalte = "autor" | "jahr" | "titel" | "typ" | "fach";
@@ -470,7 +471,7 @@ function QuellenFormular({
             </label>
             <label>
               <span>Abgerufen am{web ? " *" : ""}</span>
-              <input type="date" required={web} value={werte.abgerufenAm} onChange={(e) => setze("abgerufenAm", e.target.value)} />
+              <DatumFeld required={web} value={werte.abgerufenAm} onChange={(wert) => setze("abgerufenAm", wert)} />
             </label>
             <label>
               <span>Seiten</span>

@@ -13,6 +13,7 @@ import { notenText } from "@/lib/noten";
 import { RollText } from "@/components/bewegung/roll-text";
 import { rueckfrage } from "@/components/rueckfrage";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
+import { DatumFeld } from "@/components/datum-feld";
 
 type Note = Tables<"note">;
 
@@ -251,11 +252,10 @@ export function NoteManager({
             </div>
             <div>
               <label htmlFor="note-datum">Datum</label>
-              <input
+              <DatumFeld
                 id="note-datum"
-                type="date"
                 value={form.datum}
-                onChange={(e) => setForm((f) => ({ ...f, datum: e.target.value }))}
+                onChange={(wert) => setForm((f) => ({ ...f, datum: wert }))}
                 required
               />
             </div>

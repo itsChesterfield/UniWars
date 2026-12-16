@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { track } from "@/lib/analytics";
 import { Icon } from "@/components/nav-icon";
+import { DatumFeld } from "@/components/datum-feld";
 
 export type UnteraufgabeEingabe = {
   titel: string;
@@ -142,10 +143,10 @@ export function UnteraufgabenEditor({
             </label>
             <label className="unteraufgabe-feld unteraufgabe-feld-termin">
               <span>Termin{terminPflicht ? "" : " (optional)"}</span>
-              <input
-                type="datetime-local"
+              <DatumFeld
+                art="zeit"
                 value={z.faelligAm}
-                onChange={(e) => aendereZeile(z.tempId, { faelligAm: e.target.value })}
+                onChange={(wert) => aendereZeile(z.tempId, { faelligAm: wert })}
               />
             </label>
           </div>

@@ -11,6 +11,7 @@ import { fehlerMelden, track } from "@/lib/analytics";
 import { Icon } from "@/components/nav-icon";
 import { OrtWahl } from "@/components/ort-wahl";
 import type { Ort } from "@/lib/termin-status";
+import { UhrzeitFeld } from "@/components/datum-feld";
 
 const TAGE = [
   ["MO", "Mo"],
@@ -242,10 +243,10 @@ export function StundenplanFotoDialog({
                         </select>
                       </td>
                       <td>
-                        <input className="field" type="time" value={z.start} aria-label="Beginn" onChange={(e) => aendern(z.schluessel, { start: e.target.value })} />
+                        <UhrzeitFeld className="field" value={z.start} aria-label="Beginn" onChange={(wert) => aendern(z.schluessel, { start: wert })} />
                       </td>
                       <td>
-                        <input className="field" type="time" value={z.ende} aria-label="Ende" onChange={(e) => aendern(z.schluessel, { ende: e.target.value })} />
+                        <UhrzeitFeld className="field" value={z.ende} aria-label="Ende" onChange={(wert) => aendern(z.schluessel, { ende: wert })} />
                       </td>
                       <td>
                         <input className="field" value={z.raum ?? ""} aria-label="Raum" maxLength={100} onChange={(e) => aendern(z.schluessel, { raum: e.target.value || null })} />

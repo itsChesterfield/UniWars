@@ -11245,7 +11245,7 @@ button.pdf-pfad-teil:hover {
   font-size: var(--text-sm);
 }
 
-.sp-foto-tabelle input[type="time"] {
+.sp-foto-tabelle .df-uhrzeit {
   width: 96px;
 }
 
@@ -25183,4 +25183,8 @@ html[data-bewegung="reduziert"] .df-ebene {
   from {
     opacity: 0;
   }
+}
+
+.df-uhrzeit {
+  font-variant-numeric: tabular-nums;
 }

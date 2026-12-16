@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { nachTerminAntworten, type NachTerminAntwort } from "@/app/aufgabe/nach-termin-actions";
 import { Icon } from "@/components/nav-icon";
 import { meldung } from "@/components/meldung";
+import { DatumFeld } from "@/components/datum-feld";
 
 export type NachTerminFrage = {
   quelle: "deadline" | "pruefung";
@@ -111,7 +112,7 @@ export function NachDemTermin({ fragen }: { fragen: NachTerminFrage[] }) {
           }}
         >
           <label htmlFor="nach-termin-neu">Neuer Termin für {frage.titel}</label>
-          <input id="nach-termin-neu" type="datetime-local" required value={neuerTermin} onChange={(e) => setNeuerTermin(e.target.value)} />
+          <DatumFeld id="nach-termin-neu" art="zeit" standardZeit="09:00" required value={neuerTermin} onChange={setNeuerTermin} />
           <div className="anwesenheit-frage-knoepfe">
             <button type="submit" className="knopf neben klein" disabled={wartet || !neuerTermin}>
               Speichern
