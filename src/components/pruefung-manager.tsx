@@ -18,6 +18,7 @@ import { Icon } from "@/components/nav-icon";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import { absolutesDatum } from "@/lib/countdown";
 import { rueckfrage } from "@/components/rueckfrage";
+import { DatumFeld } from "@/components/datum-feld";
 
 type Pruefung = Tables<"pruefung">;
 type Deadline = Tables<"deadline">;
@@ -240,11 +241,12 @@ export function PruefungManager({
           </select>
 
           <label htmlFor="pruefung-datum">Datum</label>
-          <input
+          <DatumFeld
             id="pruefung-datum"
-            type="datetime-local"
+            art="zeit"
+            standardZeit="09:00"
             value={form.datum}
-            onChange={(e) => setForm((f) => ({ ...f, datum: e.target.value }))}
+            onChange={(wert) => setForm((f) => ({ ...f, datum: wert }))}
             required
           />
 

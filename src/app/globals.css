@@ -18381,7 +18381,7 @@ html[data-bewegung="reduziert"] .lade-skelett {
 
 .erfassen-unter-zeile {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px auto;
+  grid-template-columns: minmax(0, 1fr) 260px auto;
   gap: var(--space-2);
   align-items: center;
 }
@@ -18429,13 +18429,13 @@ html[data-bewegung="reduziert"] .lade-skelett {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .erfassen-unter-zeile input[type="datetime-local"] {
+  .erfassen-unter-zeile .datumsfeld {
     grid-column: 1;
   }
 }
 
 .erfassen-unter-zeile.mit-wer {
-  grid-template-columns: minmax(0, 1fr) 130px 180px auto;
+  grid-template-columns: minmax(0, 1fr) 130px 260px auto;
 }
 
 @media (max-width: 600px) {
@@ -25009,4 +25009,178 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
    --------------------------------------------------------------------------- */
 .pdf-pfad .pdf-hochladen {
   margin-left: auto;
+}
+
+/* ===== FEA-185: Eigenes Datumsfeld (components/datum-feld.tsx) ===== */
+.datumsfeld {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.datumsfeld > input {
+  flex: 1 1 auto;
+  min-width: calc(10ch + var(--space-6));
+  font-variant-numeric: tabular-nums;
+}
+
+.datumsfeld > .df-zeit {
+  flex: 0 0 auto;
+  min-width: 0;
+  width: calc(7ch + var(--space-6));
+}
+
+.df-links {
+  transform: rotate(90deg);
+}
+
+.df-rechts {
+  transform: rotate(-90deg);
+}
+
+.datumsfeld > input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.df-kalender {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--space-8);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--neben);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.df-kalender[aria-expanded="true"] {
+  color: var(--text);
+}
+
+.df-ebene {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 40;
+  width: 264px;
+  padding: var(--space-3);
+  border-radius: var(--radius-flaeche);
+  background: var(--ebene);
+  box-shadow: inset 0 0 0 1px var(--ebene-rand), var(--ebene-licht), var(--ebene-schatten);
+  transform-origin: top right;
+  animation: df-ein 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes df-ein {
+  from {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
+}
+
+.df-kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.df-blaettern {
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.df-woche {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.df-wt {
+  padding: var(--space-1) 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.df-tag {
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.df-tag[aria-current="date"] {
+  color: var(--zeit-text);
+  font-weight: 600;
+}
+
+.df-tag[aria-selected="true"] {
+  box-shadow: inset 0 -2px 0 var(--text);
+  font-weight: 600;
+}
+
+.df-tag:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.df-heute {
+  margin-top: var(--space-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .df-kalender:hover,
+  .df-blaettern:hover,
+  .df-tag:not(:disabled):hover {
+    background: var(--flaeche-hover);
+    color: var(--text);
+  }
+}
+
+@media (pointer: coarse) {
+  .df-ebene {
+    width: calc(7 * 44px + 2 * var(--space-3));
+  }
+
+  .df-kalender,
+  .df-tag,
+  .df-blaettern {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-ebene {
+    animation-name: df-blende;
+    animation-duration: 120ms;
+  }
+}
+
+html[data-bewegung="reduziert"] .df-ebene {
+  animation-name: df-blende;
+  animation-duration: 120ms;
+}
+
+@keyframes df-blende {
+  from {
+    opacity: 0;
+  }
 }
