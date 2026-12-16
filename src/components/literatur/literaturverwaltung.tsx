@@ -162,6 +162,7 @@ export function Literaturverwaltung({
       {!quelleId && (
         <QuelleEinwerfen
           fachId={fachFilter}
+          quellen={quellen}
           onGespeichert={(q) => {
             setQuellen((l) => [q, ...l]);
             track("quelle_angelegt", { typ: q.typ, mit_datei: false, doi: true });
@@ -533,7 +534,7 @@ function QuellenFormular({
  * Aufgabe 14 „Quelle einwerfen“: DOI oder Link einfügen, die Felder füllen sich nacheinander,
  * das Zitat nach APA steht kopierbereit; „Speichern“ legt die Quelle an, sie fliegt in die Liste.
  */
-function QuelleEinwerfen({ fachId, onGespeichert }: { fachId: string | null; onGespeichert: (q: Quelle) => void }) {
+function QuelleEinwerfen({ fachId, quellen, onGespeichert }: { fachId: string | null; quellen: Quelle[]; onGespeichert: (q: Quelle) => void }) {
   const [eingabe, setEingabe] = useState("");
   const [stand, setStand] = useState<{ art: "leer" } | { art: "laeuft" } | { art: "fehler"; text: string } | { art: "da"; felder: DoiFelder }>({ art: "leer" });
   const [speichert, setSpeichert] = useState(false);
@@ -544,7 +545,10 @@ function QuelleEinwerfen({ fachId, onGespeichert }: { fachId: string | null; onG
     if (!eingabe.trim()) return;
     setStand({ art: "laeuft" });
     const r = await doiNachschlagen(eingabe);
-    setStand(r.ok ? { art: "da", felder: r.felder } : { art: "fehler", text: r.fehler });
+    // Dieselbe DOI nicht zweimal anlegen (gespeichert wird sie als doi.org-Link)
+    const schon = r.ok ? quellen.find((q) => q.url && q.url.toLowerCase() === r.felder.url.toLowerCase()) : undefined;
+    if (schon) setStand({ art: "fehler", text: `Diese Quelle steht schon in deiner Liste: ${schon.titel}.` });
+    else setStand(r.ok ? { art: "da", felder: r.felder } : { art: "fehler", text: r.fehler });
     track("quelle_doi", { ok: r.ok });
   }
 

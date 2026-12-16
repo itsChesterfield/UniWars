@@ -24,8 +24,10 @@ test("wochenSatz", () => {
   const w = (minuten: number, lerntage = 3) => ({ montag: new Date(), tage: [], minuten, runden: 0, lerntage, faecher: 0 });
   assert.equal(wochenSatz(w(0), null, 0), "In dieser Woche noch keine Lernzeit.");
   assert.equal(wochenSatz(w(600), w(300), 500), "Deine stärkste Woche bisher.");
-  assert.equal(wochenSatz(w(400), w(300), 500), "1,7 h mehr als in der Woche davor.");
-  assert.equal(wochenSatz(w(200), w(300), 500), "1,7 h weniger als in der Woche davor.");
+  assert.equal(wochenSatz(w(400), w(300), 500), "1 h 40 min mehr als in der Woche davor.");
+  assert.equal(wochenSatz(w(200), w(300), 500), "1 h 40 min weniger als in der Woche davor.");
   assert.equal(wochenSatz(w(200), null, 0, ), "An 3 Tagen gelernt.");
-  assert.equal(stundenText(870), "14,5 h");
+  assert.equal(stundenText(870), "14 h 30 min");
+  assert.equal(stundenText(95), "1 h 35 min");
+  assert.equal(stundenText(45), "45 min");
 });

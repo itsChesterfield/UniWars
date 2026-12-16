@@ -84,7 +84,7 @@ export function Wochenblatt({ sitzungen }: { sitzungen: Sitzung[] }) {
         <p className="wb-stunden">
           {stundenText(woche.minuten)
             .split(" ")
-            .map((teil, i) => (i === 0 ? <span key={i} className="zahl">{teil}</span> : <span key={i} className="wb-einheit"> {teil}</span>))}
+            .map((teil, i) => (i % 2 === 0 ? <span key={i} className="zahl">{i ? ` ${teil}` : teil}</span> : <span key={i} className="wb-einheit"> {teil}</span>))}
         </p>
         <p className="wb-satz">{satz}</p>
         <ol className="wb-tage" aria-label="Lernzeit je Tag">
@@ -147,13 +147,17 @@ async function blattAlsBild(w: Woche, satz: string): Promise<Blob> {
   x.fillText("Uni", g - rand - x.measureText(verse).width, rand);
   x.textAlign = "left";
   x.fillStyle = farbe("--text", "#ededef");
-  const [zahl, einheit] = stundenText(w.minuten).split(" ");
-  x.font = `500 168px ${mono}`;
-  x.fillText(zahl, rand - 6, 200);
-  const zahlBreite = x.measureText(zahl).width;
-  x.font = `500 72px ${schrift}`;
-  x.fillStyle = farbe("--text-2", "#a8acb3");
-  x.fillText(einheit ?? "", rand + zahlBreite + 16, 280);
+  // „14 h 30 min“: Zahlen groß, Einheiten klein daneben
+  let links = rand - 6;
+  stundenText(w.minuten)
+    .split(" ")
+    .forEach((teil, i) => {
+      const zahl = i % 2 === 0;
+      x.font = zahl ? `500 168px ${mono}` : `500 72px ${schrift}`;
+      x.fillStyle = zahl ? farbe("--text", "#ededef") : farbe("--text-2", "#a8acb3");
+      x.fillText(teil, links + (zahl && i ? 24 : 0), zahl ? 200 : 280);
+      links += x.measureText(teil).width + (zahl ? 16 : 0) + (zahl && i ? 24 : 0);
+    });
   x.fillStyle = farbe("--text-2", "#a8acb3");
   x.font = `400 40px ${schrift}`;
   x.fillText(satz, rand, 400);
