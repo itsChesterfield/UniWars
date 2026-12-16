@@ -22,7 +22,7 @@ export async function doiNachschlagen(eingabe: string): Promise<DoiErgebnis> {
   if (!doi) return { ok: false, fehler: "Darin steht keine DOI. Eine DOI beginnt mit 10. und steht oft im Link nach doi.org." };
   try {
     const antwort = await fetch(`${BASIS}/works/${encodeURIComponent(doi)}`, {
-      headers: { accept: "application/json", "user-agent": "UniVerse (https://uni-wars.vercel.app)" },
+      headers: { accept: "application/json", "user-agent": "UniVerse (https://www.universe-app.org)" },
       signal: AbortSignal.timeout(8000),
       next: { revalidate: 86_400 },
     });

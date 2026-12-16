@@ -10,7 +10,7 @@ import { kiLimits } from "@/lib/ki/limits";
  */
 export const maxDuration = 60;
 
-/** Höchstens 2 Minuten (+ Puffer) und etwa 4 MB – passt in eine Vercel-Funktion */
+/** Höchstens 2 Minuten (+ Puffer) und etwa 4 MB – hält die Anfrage klein */
 const MAX_SEKUNDEN = 125;
 const MAX_BYTES = 4 * 1024 * 1024;
 

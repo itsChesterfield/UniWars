@@ -10,7 +10,7 @@ Sprache mit Max: Deutsch, kurz und verständlich.
 4. **Hallmark** (Anti-AI-Slop, siehe `DESIGN.md`): `sloplint --scope app --genre modern-minimal` über die geänderten Dateien **plus** `src/app/globals.css`. Ziel: 0 FAIL, 0 WARN im eigenen neuen Code; Altbestand nicht ungefragt anfassen.
    Hallmark liegt nicht im Repo: `git clone --depth 1 https://github.com/Nutlope/hallmark.git` in den Scratchpad, dann `node <pfad>/skills/hallmark/scripts/sloplint.mjs <dateien> --scope app --genre modern-minimal`. (Das PyPI-Paket `sloplint` ist ein anderes Werkzeug.)
 5. **Screenshots** der betroffenen Seiten mit Playwright: 1440 px und 390 px, jeweils helles und dunkles Design, vorher/nachher. Jeden Screenshot selbst ansehen, bevor etwas als fertig gilt.
-6. **PR mit Vercel-Preview.** Live (Merge in `main`) **nur nach ausdrücklichem „live“ von Max.**
+6. **PR mit Railway-Vorschau** (Link kommt von Railway im PR). Live (Merge in `main`) **nur nach ausdrücklichem „live“ von Max.**
 
 ## Weitere Regeln
 

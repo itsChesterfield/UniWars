@@ -28,7 +28,7 @@ UniWars ist ein Studien-Organizer für Studierende. Deadlines, Prüfungen, To-do
 | Kalender | Google Calendar API über OAuth; Tokens werden mit AES-256-GCM verschlüsselt gespeichert |
 | Datumserkennung | `chrono-node` plus eigene Schlüsselwort-Erkennung |
 | Tests | Node Test Runner (`node --test`) |
-| Hosting | Vercel (Region Frankfurt) |
+| Hosting | Railway (Region EU West, Amsterdam) |
 
 ## Lokal starten
 
@@ -69,9 +69,9 @@ Max Danigel – Student Angewandte Informatik, HTW Berlin
 
 ## Arbeitsweise mit Git
 
-- **`main`** ist der Stand, der live ist (Vercel baut daraus die Produktion).
+- **`main`** ist der Stand, der live ist (Railway baut daraus die Produktion).
 - Neue Arbeit passiert auf einem eigenen Branch und kommt per **Pull Request** nach `main`.
-  Vercel baut für jeden Pull Request eine Vorschau-Seite; die GitHub-Action „Prüfen“
+  Railway baut für jeden Pull Request eine Vorschau-Seite; die GitHub-Action „Prüfen“
   läuft Lint, Typprüfung, Tests und Build.
 - **Datenbank:** Jede Änderung ist eine Datei in `supabase/migrations/`. Der Dateiname
   beginnt mit derselben Version, unter der die Migration in Supabase eingetragen ist.

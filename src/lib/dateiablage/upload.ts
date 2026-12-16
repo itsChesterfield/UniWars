@@ -1,7 +1,7 @@
 "use client";
 
 // Direkt-Upload zum Supabase Storage (signierte URL) mit Fortschritt – fetch kann das nicht.
-// So geht die Datei nicht durch die Vercel-Funktion (dort max. ~4,5 MB pro Anfrage).
+// So geht die Datei nicht durch unseren Server.
 export function hochladenMitFortschritt(
   signedUrl: string,
   datei: File,

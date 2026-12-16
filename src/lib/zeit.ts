@@ -1,4 +1,4 @@
-// Uni-Alltag findet in Berlin statt – Server (Vercel) läuft aber in UTC.
+// Uni-Alltag findet in Berlin statt – Server (Railway) läuft aber in UTC.
 export const ZEITZONE_BERLIN = "Europe/Berlin";
 
 const WOCHENTAGE = ["SO", "MO", "DI", "MI", "DO", "FR", "SA"] as const;

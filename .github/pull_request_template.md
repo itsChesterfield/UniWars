@@ -9,5 +9,5 @@
 
 ## Geprüft
 
-- [ ] Vercel-Vorschau angeschaut
+- [ ] Railway-Vorschau angeschaut
 - [ ] Automatische Prüfung (Lint, Typen, Tests, Build) ist grün

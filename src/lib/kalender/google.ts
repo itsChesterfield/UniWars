@@ -22,13 +22,13 @@ export class GoogleFehler extends Error {
   }
 }
 
-// Beim Einfügen in Vercel rutschen leicht Leerzeichen oder Anführungszeichen mit.
+// Beim Einfügen in Railway rutschen leicht Leerzeichen oder Anführungszeichen mit.
 export function umgebung(name: string): string | undefined {
   const wert = process.env[name]?.trim().replace(/^["']|["']$/g, "").trim();
   return wert || undefined;
 }
 
-// Nur Variablennamen, nie Werte – damit man sieht, was in Vercel fehlt.
+// Nur Variablennamen, nie Werte – damit man sieht, was in Railway fehlt.
 export function googleEinrichtungsProbleme(): string[] {
   const probleme: string[] = [];
   for (const name of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "KALENDER_TOKEN_SCHLUESSEL"]) {
