@@ -35,6 +35,7 @@ import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { inDenPapierkorb, rueckfrage } from "@/components/rueckfrage";
 import { kopfListe } from "@/lib/bereichskopf";
 import { meldung } from "@/components/meldung";
+import { tabBeruehren, tabEntfernen, tabsAufraeumen, tabsLesen } from "@/lib/notiz-tabs";
 
 export type LaufendeVorlesung = { stundenplanEintragId: string; fachName: string; vorhandeneNotizId: string | null };
 export type PdfOption = { id: string; name: string };
@@ -43,7 +44,6 @@ const OHNE_TITEL = "Unbenannte Notiz";
 const TABS_SCHLUESSEL = "uniwars-notiz-tabs";
 /** Notizliste neben einer offenen Notiz anzeigen? (Standard: eingeklappt – die Notiz bekommt den Platz) */
 const LISTE_SCHLUESSEL = "uniwars-notiz-liste";
-const MAX_TABS = 8;
 
 // NOT-03: angepinnt zuerst, dann zuletzt geändert (ALL-06)
 function sortieren(liste: Notiz[]) {
@@ -55,15 +55,6 @@ function kurzDatum(iso: string) {
   const heute = new Date();
   if (d.toDateString() === heute.toDateString()) return d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
   return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", ...(d.getFullYear() !== heute.getFullYear() ? { year: "2-digit" } : {}) });
-}
-
-function tabsLesen(roh: string): string[] {
-  try {
-    const wert = JSON.parse(roh) as unknown;
-    return Array.isArray(wert) ? wert.filter((x): x is string => typeof x === "string").slice(0, MAX_TABS) : [];
-  } catch {
-    return [];
-  }
 }
 
 export function NotizenHub({
@@ -95,7 +86,20 @@ export function NotizenHub({
   const [schnellsuche, setSchnellsuche] = useState(false);
   const [vorlagenOffen, setVorlagenOffen] = useState(false);
 
-  const tabs = tabsLesen(useBrowserWert(TABS_SCHLUESSEL, "[]")).filter((id) => notizen.some((n) => n.id === id));
+  const tabs = tabsLesen(useBrowserWert(TABS_SCHLUESSEL, "[]"), 0)
+    .map((tab) => tab.id)
+    .filter((id) => notizen.some((n) => n.id === id));
+
+  // FEA-188: einmal beim Öffnen des Bereichs Tabs schließen, die seit sieben Tagen niemand angefasst hat
+  const tabsGeprueft = useRef(false);
+  useEffect(() => {
+    if (tabsGeprueft.current) return;
+    tabsGeprueft.current = true;
+    const jetzt = Date.now();
+    const alle = tabsLesen(window.localStorage.getItem(TABS_SCHLUESSEL) ?? "[]", jetzt);
+    const rest = tabsAufraeumen(alle, jetzt, auswahlId);
+    if (rest.length !== alle.length) browserWertSchreiben(TABS_SCHLUESSEL, JSON.stringify(rest));
+  }, [auswahlId]);
 
   // Am Laptop gleich die zuletzt bearbeitete Notiz zeigen statt einer leeren Fläche (Testbefund 1.12.).
   // Nur einmal beim Öffnen des Bereichs: wer alle Tabs schließt, sieht danach bewusst die leere Fläche.
@@ -133,17 +137,17 @@ export function NotizenHub({
 
   const auswahl = notizen.find((n) => n.id === auswahlId) ?? null;
 
-  // Zuletzt geöffnete Notizen als Tabs
+  // Zuletzt geöffnete Notizen als Tabs (FEA-188: Öffnen frischt die Zeit auf)
   useEffect(() => {
     if (!auswahlId) return;
-    const aktuell = tabsLesen(window.localStorage.getItem(TABS_SCHLUESSEL) ?? "[]");
-    if (aktuell.includes(auswahlId)) return;
-    browserWertSchreiben(TABS_SCHLUESSEL, JSON.stringify([...aktuell, auswahlId].slice(-MAX_TABS)));
+    const jetzt = Date.now();
+    const aktuell = tabsLesen(window.localStorage.getItem(TABS_SCHLUESSEL) ?? "[]", jetzt);
+    browserWertSchreiben(TABS_SCHLUESSEL, JSON.stringify(tabBeruehren(aktuell, auswahlId, jetzt)));
   }, [auswahlId]);
 
   function tabSchliessen(id: string) {
     const rest = tabs.filter((t) => t !== id);
-    browserWertSchreiben(TABS_SCHLUESSEL, JSON.stringify(rest));
+    browserWertSchreiben(TABS_SCHLUESSEL, JSON.stringify(tabEntfernen(window.localStorage.getItem(TABS_SCHLUESSEL) ?? "[]", id)));
     if (id === auswahlId) oeffnen(rest[rest.length - 1] ?? null);
   }
 

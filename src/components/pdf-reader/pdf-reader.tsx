@@ -122,6 +122,8 @@ export function PdfReader({
   const [seitenleiste, setSeitenleiste] = useState(startNotizen.length > 0);
   const [leistenTab, setLeistenTab] = useState<"notizen" | "markierungen" | "lesezeichen">(startNotizen.length > 0 ? "notizen" : "markierungen");
   const [markierungen, setMarkierungen] = useState<Markierung[]>(startMarkierungen);
+  /** FEA-189: Markierungen mit Text, die Sammelaktion erscheint ab zwei */
+  const sammelbar = markierungen.filter((m) => m.text.trim()).length;
   const [stift, setStift] = useState<Farbe | null>(null);
   const [auswahlMenue, setAuswahlMenue] = useState<MenuePosition | null>(null);
   const [aktiv, setAktiv] = useState<{ id: string; pos: MenuePosition } | null>(null);
@@ -887,19 +889,22 @@ export function PdfReader({
           </button>
         </div>
 
-        {/* FEA-179: am Desktop oben; am Tablet sitzt die Aktion in der Leiste unten */}
-        <div className="pdf-gruppe pdf-karten-gruppe">
-          <button
-            type="button"
-            className="knopf leise klein"
-            onClick={() => void kartenAusAllen()}
-            disabled={kartenLaufen || !markierungen.some((m) => m.text.trim())}
-            aria-busy={kartenLaufen}
-            title="Aus allen Markierungen Karteikarten anlegen"
-          >
-            Karten aus Markierungen
-          </button>
-        </div>
+        {/* FEA-179: am Desktop oben; am Tablet sitzt die Aktion in der Leiste unten.
+            FEA-189: erst ab zwei Markierungen, für eine reicht die Schnellwahl unter der Auswahl. */}
+        {sammelbar >= 2 && (
+          <div className="pdf-gruppe pdf-karten-gruppe">
+            <button
+              type="button"
+              className="knopf leise klein"
+              onClick={() => void kartenAusAllen()}
+              disabled={kartenLaufen}
+              aria-busy={kartenLaufen}
+              title="Aus allen Markierungen Karteikarten anlegen, doppelte entstehen nicht"
+            >
+              Karten aus {sammelbar} Markierungen
+            </button>
+          </div>
+        )}
 
         <div className="pdf-gruppe">
           <button
@@ -1135,15 +1140,11 @@ export function PdfReader({
             <Icon name="markieren" groesse={16} />
           </button>
           <span className="pdf-wz-trenner" aria-hidden />
-          <button
-            type="button"
-            className="pdf-wz text"
-            onClick={() => void kartenAusAllen()}
-            disabled={kartenLaufen || !markierungen.some((m) => m.text.trim())}
-            aria-busy={kartenLaufen}
-          >
-            Karten aus Markierungen
-          </button>
+          {sammelbar >= 2 && (
+            <button type="button" className="pdf-wz text" onClick={() => void kartenAusAllen()} disabled={kartenLaufen} aria-busy={kartenLaufen}>
+              Karten aus {sammelbar} Markierungen
+            </button>
+          )}
           <button type="button" className="pdf-wz text" onPointerDown={(e) => e.preventDefault()} onClick={erklaeren}>
             Erklären
           </button>
