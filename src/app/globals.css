@@ -25016,20 +25016,22 @@ body:has(.nach-termin-frage) .anwesenheit-frage:not(.nach-termin-frage) {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
 }
 
+/* Schmal genug für halbe Spalten in Dialogen (Datum, Uhrzeit und Kalender in 208 px) */
 .datumsfeld > input {
   flex: 1 1 auto;
-  min-width: calc(10ch + var(--space-6));
+  min-width: calc(10ch + var(--space-4));
+  padding-inline: var(--space-2);
   font-variant-numeric: tabular-nums;
 }
 
 .datumsfeld > .df-zeit {
   flex: 0 0 auto;
   min-width: 0;
-  width: calc(7ch + var(--space-6));
+  width: calc(6ch + var(--space-4));
 }
 
 .df-links {
