@@ -22,6 +22,7 @@ import { ErfassenKnopf } from "@/components/erfassen-knopf";
 import { Icon } from "@/components/nav-icon";
 import { useFesteFolge } from "@/components/bewegung/feste-folge";
 import { rueckfrage } from "@/components/rueckfrage";
+import { DatumFeld } from "@/components/datum-feld";
 
 type Deadline = Tables<"deadline">;
 
@@ -323,11 +324,11 @@ export function DeadlineManager({
           </select>
 
           <label htmlFor="deadline-faellig">Fällig am</label>
-          <input
+          <DatumFeld
             id="deadline-faellig"
-            type="datetime-local"
+            art="zeit"
             value={form.faellig_am}
-            onChange={(e) => setForm((f) => ({ ...f, faellig_am: e.target.value }))}
+            onChange={(wert) => setForm((f) => ({ ...f, faellig_am: wert }))}
             required
           />
 
@@ -385,13 +386,10 @@ export function DeadlineManager({
               {form.wiederholenBisDatum != null && (
                 <>
                   <label htmlFor="deadline-wiederholen-bis">Bis einschließlich</label>
-                  <input
+                  <DatumFeld
                     id="deadline-wiederholen-bis"
-                    type="date"
                     value={form.wiederholenBisDatum}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, wiederholenBisDatum: e.target.value }))
-                    }
+                    onChange={(wert) => setForm((f) => ({ ...f, wiederholenBisDatum: wert }))}
                   />
                 </>
               )}

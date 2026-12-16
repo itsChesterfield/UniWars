@@ -21,6 +21,7 @@ import type { FachOption } from "@/lib/fach-option";
 import type { Tables } from "@/lib/supabase/types";
 import { Icon } from "@/components/nav-icon";
 import { GEWICHTUNG_FEHLER, gewichtungLesen } from "@/lib/gewichtung";
+import { DatumFeld } from "@/components/datum-feld";
 
 type TodoOption = Pick<Tables<"todo">, "id" | "titel" | "erledigt" | "parent_id">;
 type PruefungOption = Pick<Tables<"pruefung">, "id" | "titel">;
@@ -650,12 +651,13 @@ export function QuickAdd({
               {zeigeDatumZeit && (
                 <label>
                   <span>{modus === "PRUEFUNG" ? "Termin" : modus === "TERMIN" ? "Wann" : "Fällig"}</span>
-                  <input
+                  <DatumFeld
                     className="field"
-                    type="datetime-local"
+                    art="zeit"
+                    standardZeit={modus === "PRUEFUNG" || modus === "TERMIN" ? "09:00" : "23:59"}
                     value={datumZeit}
-                    onChange={(e) => {
-                      setDatumZeit(e.target.value);
+                    onChange={(wert) => {
+                      setDatumZeit(wert);
                       setDatumManuellGesetzt(true);
                     }}
                     required={modus !== "SONSTIGE"}
@@ -885,11 +887,11 @@ export function QuickAdd({
                             ))}
                           </select>
                         )}
-                        <input
+                        <DatumFeld
                           className="field"
-                          type="datetime-local"
+                          art="zeit"
                           value={u.wann}
-                          onChange={(e) => setUnter((l) => l.map((x) => (x.id === u.id ? { ...x, wann: e.target.value } : x)))}
+                          onChange={(wert) => setUnter((l) => l.map((x) => (x.id === u.id ? { ...x, wann: wert } : x)))}
                           aria-label={`Termin für Unteraufgabe ${i + 1} (optional)`}
                           title="Optional, ohne Datum gilt der Termin der Hauptaufgabe"
                         />
