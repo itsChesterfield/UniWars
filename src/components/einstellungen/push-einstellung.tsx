@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { pushAboLoeschen, pushAboSpeichern } from "@/app/(hubs)/einstellungen/push-actions";
+import { pushAboGehoertMir, pushAboLoeschen, pushAboSpeichern } from "@/app/(hubs)/einstellungen/push-actions";
 import { vapidSchluessel } from "@/lib/push";
 import { fehlerMelden, track } from "@/lib/analytics";
 
@@ -49,8 +49,9 @@ export function PushEinstellung() {
       void Promise.resolve().then(() => setLage({ art: "aus", grund }));
       return;
     }
+    // Das Browser-Abo gilt nur als an, wenn es in der Datenbank zu diesem Konto gehört (anderes Konto, gleicher Browser)
     aktuellesAbo()
-      .then((abo) => setLage({ art: "bereit", an: Boolean(abo) && Notification.permission === "granted" }))
+      .then(async (abo) => setLage({ art: "bereit", an: Boolean(abo) && Notification.permission === "granted" && (await pushAboGehoertMir(abo?.endpoint)) }))
       .catch(() => setLage({ art: "bereit", an: false }));
   }, []);
 

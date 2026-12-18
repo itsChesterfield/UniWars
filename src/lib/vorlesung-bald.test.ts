@@ -112,3 +112,21 @@ test("Mehrere Treffer nach Beginn sortiert, ohne Raum gibt null", () => {
     ],
   );
 });
+
+test("Verschobener Termin: neue Uhrzeit zählt, die alte nicht", () => {
+  const spaeter: StatusAusnahme[] = [{ eintrag_id: "e1", datum: "2026-12-09", ort: null, besonderheit: null, start_zeit: "12:00", end_zeit: "13:30" }];
+  assert.deepEqual(naechsteVorlesungen([mathe], spaeter, um("2026-12-09T08:55:00Z")), [], "um 9:55 keine Erinnerung mehr");
+  const treffer = naechsteVorlesungen([mathe], spaeter, um("2026-12-09T10:55:00Z"));
+  assert.equal(treffer.length, 1);
+  assert.equal(treffer[0].beginn.toISOString(), "2026-12-09T11:00:00.000Z");
+  assert.equal(treffer[0].datum, "2026-12-09");
+});
+
+test("Auf einen anderen Tag verschoben: erinnert am neuen Tag, Datum bleibt der Tag in der Reihe", () => {
+  const verlegt: StatusAusnahme[] = [{ eintrag_id: "e1", datum: "2026-12-09", ort: null, besonderheit: null, start_zeit: "14:00", end_zeit: "15:30", datum_neu: "2026-12-10" }];
+  assert.deepEqual(naechsteVorlesungen([mathe], verlegt, um("2026-12-09T08:55:00Z")), [], "am Mittwoch nichts");
+  const treffer = naechsteVorlesungen([mathe], verlegt, um("2026-12-10T12:57:00Z"));
+  assert.equal(treffer.length, 1);
+  assert.equal(treffer[0].datum, "2026-12-09");
+  assert.equal(treffer[0].beginn.toISOString(), "2026-12-10T13:00:00.000Z");
+});

@@ -65,8 +65,9 @@ export default async function HubLayout({ children }: { children: ReactNode }) {
     supabase.from("stundenplan_eintrag").select("id, fach_id, tag, start_zeit, end_zeit, raum, ort, besonderheit").eq("user_id", user.id),
     supabase
       .from("stundenplan_ausnahme")
-      .select("eintrag_id, datum, ort, besonderheit")
-      .in("datum", [heute, berlinDatum(berlinMitternacht(heute, 1))]),
+      // Mit Verschiebungen (neue Uhrzeit, neuer Tag), damit „Vorlesung beginnt bald“ den wirklichen Beginn nimmt
+      .select("eintrag_id, datum, ort, besonderheit, start_zeit, end_zeit, datum_neu")
+      .or(`datum.in.(${heute},${berlinDatum(berlinMitternacht(heute, 1))}),datum_neu.in.(${heute},${berlinDatum(berlinMitternacht(heute, 1))})`),
     supabase.from("anwesenheit").select("eintrag_id, datum, da").eq("datum", heute),
     // „Nach dem Termin“ (Paket 6): vergangene Hauptabgaben und Prüfungen. Fehlt die Spalte noch (Migration nicht
     // eingespielt), kommt ein Fehler zurück und die Liste bleibt leer.

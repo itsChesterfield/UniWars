@@ -104,7 +104,8 @@ export function PaletteErkannt({
   if (zeit) chips.push(["Zeit", zeit]);
   if (e.raum) chips.push(["Ort", e.raum]);
   if (plan?.aufgabe) chips.push(["Aufgabe", plan.aufgabe.titel]);
-  const luecke = fehlt(e);
+  // Ein Plan-Block braucht kein Fach und keine Abgabe-Angaben (FEA-139)
+  const luecke = plan ? null : fehlt(e);
   const hinweise = [...e.hinweise, ...(luecke ? [luecke] : [])];
   const ende = e.bis !== null && e.bis > (e.von ?? 0) ? e.bis : (e.von ?? 0) + 15;
 

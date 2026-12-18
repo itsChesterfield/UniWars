@@ -72,9 +72,10 @@ Deno.serve(async (req) => {
   if (!alleEintraege.length) return antwort({ gesendet: 0 });
   const ausnahmen = await db
     .from("stundenplan_ausnahme")
-    .select("eintrag_id, datum, ort, besonderheit")
+    .select("eintrag_id, datum, ort, besonderheit, start_zeit, end_zeit, datum_neu")
     .in("eintrag_id", alleEintraege.map((e) => e.id))
-    .in("datum", [heute, morgen]);
+    // Auch Termine, die von einem anderen Tag auf heute oder morgen verschoben wurden
+    .or(`datum.in.(${heute},${morgen}),datum_neu.in.(${heute},${morgen})`);
   if (ausnahmen.error) return antwort({ fehler: "Einzeltage nicht lesbar." }, 500);
 
   // 3. Semesterzeiten je Hochschule: gepflegte Termine, sonst Richtwerte (wie semesterLage in der App)
@@ -117,18 +118,27 @@ Deno.serve(async (req) => {
         .select("eintrag_id");
       if (!neu?.length) continue; // schon erinnert, auch von einem gleichzeitigen Lauf
       const nachricht = JSON.stringify(p.nachricht);
+      let angekommen = 0;
+      let voruebergehend = 0;
       for (const abo of (abos as Abo[]).filter((a) => a.user_id === id)) {
         try {
           await webpush.sendNotification({ endpoint: abo.endpoint, keys: { p256dh: abo.p256dh, auth: abo.auth } }, nachricht, { TTL: 300, urgency: "high" });
           gesendet++;
+          angekommen++;
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode ?? 0;
           if (aboAbgelaufen(status)) {
             await db.from("push_abo").delete().eq("id", abo.id);
             entfernt++;
-          } else console.error("[vorlesung-push] Versand fehlgeschlagen", status);
+          } else {
+            voruebergehend++;
+            console.error("[vorlesung-push] Versand fehlgeschlagen", status);
+          }
         }
       }
+      // Kam auf keinem Gerät etwas an, nur wegen vorübergehender Fehler (429, 5xx, Netz): Vormerkung freigeben,
+      // damit der nächste Lauf es noch einmal versucht, solange der Termin im Fenster liegt
+      if (!angekommen && voruebergehend) await db.from("push_gesendet").delete().eq("eintrag_id", p.eintragId).eq("datum", p.datum);
     }
   }
 

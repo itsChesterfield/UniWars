@@ -329,7 +329,7 @@ export function Befehlspalette({
 
   // Lokal zuerst: Palette zu und Satz mit Rückgängig sofort, der Server danach; schlägt er fehl, kommt die Palette mit dem Text zurück
   const anlegen = useCallback(() => {
-    if (!erkannt || fehlt(erkannt)) return;
+    if (!erkannt || (!planWahl && fehlt(erkannt))) return;
     const text = q;
     const von = anlegenKnopf.current?.getBoundingClientRect() ?? null;
     const versprechen = erkanntAnlegen(erkannt, planWahl);

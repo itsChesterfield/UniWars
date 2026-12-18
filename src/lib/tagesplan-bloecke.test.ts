@@ -133,3 +133,11 @@ test("blockPruefen: Raster, Tag, Titel", () => {
   assert.equal(blockPruefen({ datum: "2026-12-21", von: "10:00", dauerMin: 60, titel: " " }, jetzt).ok, false);
   assert.equal(blockPruefen({ datum: "2026-12-21", von: "abc", dauerMin: 60, titel: "X" }, jetzt).ok, false);
 });
+
+test("blockPruefen: vergangener Block behält beim Ändern seinen Tag, verschieben in die Vergangenheit geht nicht", () => {
+  const jetzt = new Date("2026-12-18T10:00:00Z");
+  const e = { datum: "2026-12-17", von: "10:00", dauerMin: 60, titel: "Lernen" };
+  assert.equal(blockPruefen(e, jetzt).ok, false, "neu anlegen für gestern geht nicht");
+  assert.equal(blockPruefen(e, jetzt, "2026-12-17").ok, true, "gestriger Block bleibt bearbeitbar");
+  assert.equal(blockPruefen({ ...e, datum: "2026-12-16" }, jetzt, "2026-12-17").ok, false, "nicht auf einen anderen vergangenen Tag");
+});

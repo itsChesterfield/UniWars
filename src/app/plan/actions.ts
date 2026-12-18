@@ -61,7 +61,10 @@ export async function planBlockAendern(id: string, e: PlanBlockAenderung): Promi
   const a = await angemeldet();
   if (!a) return { ok: false, fehler: "Bitte melde dich erneut an." };
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, fehler: "Unbekannter Block." };
-  const g = blockPruefen(e, new Date());
+  // Ein vergangener Block bleibt bearbeitbar (abhaken, Titel), solange er auf seinem Tag bleibt
+  const { data: bisher } = await a.supabase.from("plan_block").select("datum").eq("id", id).eq("user_id", a.userId).maybeSingle();
+  if (!bisher) return { ok: false, fehler: "Unbekannter Block." };
+  const g = blockPruefen(e, new Date(), bisher.datum);
   if (!g.ok) return g;
   const { data, error } = await a.supabase
     .from("plan_block")

@@ -106,12 +106,15 @@ export function istPlanbar(datum: string, jetzt: Date): boolean {
 /**
  * Prüft einen neuen oder geänderten Block (für die Server Actions). Liefert die bereinigten Werte oder einen Fehlertext.
  * Zeiten auf das Raster, Ende spätestens 23:59, Titel 1 bis 200 Zeichen.
+ * `bisherigesDatum`: beim Ändern darf ein Block seinen bisherigen Tag behalten, auch wenn der schon vorbei ist.
  */
 export function blockPruefen(
   e: { datum: unknown; von: unknown; dauerMin: unknown; titel: unknown },
   jetzt: Date,
+  bisherigesDatum: string | null = null,
 ): { ok: true; datum: string; von: string; bis: string; titel: string } | { ok: false; fehler: string } {
-  if (typeof e.datum !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.datum) || !istPlanbar(e.datum, jetzt)) {
+  const gleicherTag = typeof e.datum === "string" && e.datum === bisherigesDatum;
+  if (typeof e.datum !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.datum) || (!gleicherTag && !istPlanbar(e.datum, jetzt))) {
     return { ok: false, fehler: `Planen geht nur für heute und die nächsten ${PLAN_TAGE_VORAUS} Tage.` };
   }
   if (typeof e.von !== "string" || !/^\d{2}:\d{2}(:\d{2})?$/.test(e.von)) return { ok: false, fehler: "Ungültiger Beginn." };

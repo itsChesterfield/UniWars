@@ -38,3 +38,14 @@ export async function pushAboLoeschen(endpoint: unknown): Promise<Antwort> {
   if (error) return { ok: false, fehler: "Die Erinnerung konnte nicht ausgeschaltet werden." };
   return { ok: true };
 }
+
+/** Gehört das Abo dieses Browsers dem angemeldeten Konto? (Ein anderes Konto auf demselben Browser sieht den Schalter aus.) */
+export async function pushAboGehoertMir(endpoint: unknown): Promise<boolean> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || typeof endpoint !== "string" || !endpoint.startsWith("https://") || endpoint.length > 1000) return false;
+  const { data } = await supabase.from("push_abo").select("id").eq("endpoint", endpoint).eq("user_id", user.id).maybeSingle();
+  return Boolean(data);
+}
