@@ -1,6 +1,6 @@
 // Supabase Edge Function "vorlesung-push" (Deno), FEA-163 Paket 4.
 //
-// Wird jede Minute von pg_cron über pg_net aufgerufen (Migration 20261218120000_vorlesung_push.sql) und schickt
+// Wird jede Minute von pg_cron über pg_net aufgerufen (Migration 20261218102405_vorlesung_push.sql) und schickt
 // fünf Minuten vor einer Vorlesung eine Push-Nachricht an alle Geräte des Nutzers.
 // Die Rechnung (welche Termine, welcher Text) steckt in src/lib/vorlesung-push.ts und ist dort getestet;
 // sie wird hier direkt importiert, damit Banner und Push dieselbe Regel nutzen.
