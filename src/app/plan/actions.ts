@@ -1,0 +1,103 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import type { Tables } from "@/lib/supabase/types";
+import { blockPruefen, type PlanAufgabeTyp } from "@/lib/tagesplan-bloecke";
+
+/** FEA-139: Plan-Blöcke in „Dein Tag“. Jede Action prüft die Anmeldung selbst; RLS sichert zusätzlich ab. */
+
+type Antwort<T> = { ok: true; daten: T } | { ok: false; fehler: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TYPEN: PlanAufgabeTyp[] = ["todo", "deadline", "pruefung"];
+
+async function angemeldet() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user ? { supabase, userId: user.id } : null;
+}
+
+export type PlanBlockNeu = {
+  datum: string;
+  von: string;
+  dauerMin: number;
+  titel: string;
+  fachId?: string | null;
+  aufgabeTyp?: PlanAufgabeTyp | null;
+  aufgabeId?: string | null;
+};
+
+export async function planBlockAnlegen(e: PlanBlockNeu): Promise<Antwort<Tables<"plan_block">>> {
+  const a = await angemeldet();
+  if (!a) return { ok: false, fehler: "Bitte melde dich erneut an." };
+  const g = blockPruefen(e, new Date());
+  if (!g.ok) return g;
+  const fachId = typeof e.fachId === "string" && UUID.test(e.fachId) ? e.fachId : null;
+  const mitAufgabe = typeof e.aufgabeId === "string" && UUID.test(e.aufgabeId) && TYPEN.includes(e.aufgabeTyp as PlanAufgabeTyp);
+  const { data, error } = await a.supabase
+    .from("plan_block")
+    .insert({
+      user_id: a.userId,
+      datum: g.datum,
+      von: g.von,
+      bis: g.bis,
+      titel: g.titel,
+      fach_id: fachId,
+      aufgabe_typ: mitAufgabe ? (e.aufgabeTyp as PlanAufgabeTyp) : null,
+      aufgabe_id: mitAufgabe ? (e.aufgabeId as string) : null,
+    })
+    .select("*")
+    .single();
+  if (error) return { ok: false, fehler: "Der Block ließ sich nicht anlegen." };
+  return { ok: true, daten: data };
+}
+
+export type PlanBlockAenderung = { datum: string; von: string; dauerMin: number; titel: string; erledigt: boolean };
+
+export async function planBlockAendern(id: string, e: PlanBlockAenderung): Promise<Antwort<Tables<"plan_block">>> {
+  const a = await angemeldet();
+  if (!a) return { ok: false, fehler: "Bitte melde dich erneut an." };
+  if (typeof id !== "string" || !UUID.test(id)) return { ok: false, fehler: "Unbekannter Block." };
+  const g = blockPruefen(e, new Date());
+  if (!g.ok) return g;
+  const { data, error } = await a.supabase
+    .from("plan_block")
+    .update({ datum: g.datum, von: g.von, bis: g.bis, titel: g.titel, erledigt: e.erledigt === true })
+    .eq("id", id)
+    .eq("user_id", a.userId)
+    .select("*")
+    .single();
+  if (error) return { ok: false, fehler: "Der Block ließ sich nicht speichern." };
+  return { ok: true, daten: data };
+}
+
+export async function planBlockLoeschen(id: string): Promise<Antwort<null>> {
+  const a = await angemeldet();
+  if (!a) return { ok: false, fehler: "Bitte melde dich erneut an." };
+  if (typeof id !== "string" || !UUID.test(id)) return { ok: false, fehler: "Unbekannter Block." };
+  const { error } = await a.supabase.from("plan_block").delete().eq("id", id).eq("user_id", a.userId);
+  if (error) return { ok: false, fehler: "Der Block ließ sich nicht entfernen." };
+  return { ok: true, daten: null };
+}
+
+/** Rückgängig nach dem Entfernen: denselben Block wieder anlegen (neue id) */
+export async function planBlockWiederherstellen(b: Tables<"plan_block">): Promise<Antwort<Tables<"plan_block">>> {
+  const von = typeof b?.von === "string" ? b.von.slice(0, 5) : "";
+  const bis = typeof b?.bis === "string" ? b.bis.slice(0, 5) : "";
+  const [vh, vm] = von.split(":").map(Number);
+  const [bh, bm] = bis.split(":").map(Number);
+  const dauerMin = bh * 60 + bm - (vh * 60 + vm);
+  const neu = await planBlockAnlegen({
+    datum: b?.datum,
+    von,
+    dauerMin: Number.isFinite(dauerMin) ? dauerMin : 0,
+    titel: b?.titel,
+    fachId: b?.fach_id,
+    aufgabeTyp: b?.aufgabe_typ as PlanAufgabeTyp | null,
+    aufgabeId: b?.aufgabe_id,
+  });
+  if (!neu.ok || !b?.erledigt) return neu;
+  return planBlockAendern(neu.daten.id, { datum: neu.daten.datum, von: neu.daten.von.slice(0, 5), dauerMin, titel: neu.daten.titel, erledigt: true });
+}

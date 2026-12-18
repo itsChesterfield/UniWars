@@ -59,6 +59,7 @@ export function DashboardContent({
   pruefungen,
   stundenplanEintraege,
   ausnahmen = [],
+  planBloecke = [],
   anwesenheit = [],
   anwesenheitAb,
   vorlesungEnde = null,
@@ -89,6 +90,8 @@ export function DashboardContent({
   stundenplanEintraege: Eintrag[];
   /** Einzeltage mit abweichendem Ort oder Besonderheit (FEA-130) */
   ausnahmen?: Tables<"stundenplan_ausnahme">[];
+  /** FEA-139: Plan-Blöcke ab heute */
+  planBloecke?: Tables<"plan_block">[];
   /** FEA-163: erfasste Anwesenheit pro Termin und Zählbeginn (JJJJ-MM-TT) */
   anwesenheit?: ErfassungMitEintrag[];
   anwesenheitAb?: string;
@@ -387,6 +390,7 @@ export function DashboardContent({
               pruefungen,
               stundenplan: stundenplanEintraege,
               ausnahmen,
+              planBloecke,
               lernSessions,
               streak: settings.streak_count,
               karten,
