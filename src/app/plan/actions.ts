@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/types";
 import { blockPruefen, type PlanAufgabeTyp } from "@/lib/tagesplan-bloecke";
+import { berlinDatum, berlinMitternacht } from "@/lib/zeit";
 import type { PlanAufgabe } from "@/lib/plan-eingabe";
 
 /** FEA-139: Plan-Blöcke in „Dein Tag“. Jede Action prüft die Anmeldung selbst; RLS sichert zusätzlich ab. */
@@ -33,7 +34,17 @@ export type PlanBlockNeu = {
 export async function planBlockAnlegen(e: PlanBlockNeu): Promise<Antwort<Tables<"plan_block">>> {
   const a = await angemeldet();
   if (!a) return { ok: false, fehler: "Bitte melde dich erneut an." };
-  const g = blockPruefen(e, new Date());
+  return blockEinfuegen(a, e, null, false);
+}
+
+/** Gemeinsamer Insert; `zurueckDatum` erlaubt beim Wiederherstellen den ursprünglichen (auch vergangenen) Tag */
+async function blockEinfuegen(
+  a: NonNullable<Awaited<ReturnType<typeof angemeldet>>>,
+  e: PlanBlockNeu,
+  zurueckDatum: string | null,
+  erledigt: boolean,
+): Promise<Antwort<Tables<"plan_block">>> {
+  const g = blockPruefen(e, new Date(), zurueckDatum);
   if (!g.ok) return g;
   const fachId = typeof e.fachId === "string" && UUID.test(e.fachId) ? e.fachId : null;
   const mitAufgabe = typeof e.aufgabeId === "string" && UUID.test(e.aufgabeId) && TYPEN.includes(e.aufgabeTyp as PlanAufgabeTyp);
@@ -48,6 +59,7 @@ export async function planBlockAnlegen(e: PlanBlockNeu): Promise<Antwort<Tables<
       fach_id: fachId,
       aufgabe_typ: mitAufgabe ? (e.aufgabeTyp as PlanAufgabeTyp) : null,
       aufgabe_id: mitAufgabe ? (e.aufgabeId as string) : null,
+      erledigt,
     })
     .select("*")
     .single();
@@ -88,23 +100,26 @@ export async function planBlockLoeschen(id: string): Promise<Antwort<null>> {
 
 /** Rückgängig nach dem Entfernen: denselben Block wieder anlegen (neue id) */
 export async function planBlockWiederherstellen(b: Tables<"plan_block">): Promise<Antwort<Tables<"plan_block">>> {
-  if (!(await angemeldet())) return { ok: false, fehler: "Bitte melde dich erneut an." };
+  const a = await angemeldet();
+  if (!a) return { ok: false, fehler: "Bitte melde dich erneut an." };
+  // Vergangene Tage nur so weit zurück, wie Hub und Zeitband sie zeigen (7 Tage); weiter vorn gilt der normale Planungsrahmen
+  const heute = berlinDatum();
+  const datum = typeof b?.datum === "string" ? b.datum : "";
+  const zurueckDatum = datum >= berlinDatum(berlinMitternacht(heute, -7)) && datum < heute ? datum : null;
   const von = typeof b?.von === "string" ? b.von.slice(0, 5) : "";
   const bis = typeof b?.bis === "string" ? b.bis.slice(0, 5) : "";
   const [vh, vm] = von.split(":").map(Number);
   const [bh, bm] = bis.split(":").map(Number);
   const dauerMin = bh * 60 + bm - (vh * 60 + vm);
-  const neu = await planBlockAnlegen({
-    datum: b?.datum,
+  return blockEinfuegen(a, {
+    datum,
     von,
     dauerMin: Number.isFinite(dauerMin) ? dauerMin : 0,
     titel: b?.titel,
     fachId: b?.fach_id,
     aufgabeTyp: b?.aufgabe_typ as PlanAufgabeTyp | null,
     aufgabeId: b?.aufgabe_id,
-  });
-  if (!neu.ok || !b?.erledigt) return neu;
-  return planBlockAendern(neu.daten.id, { datum: neu.daten.datum, von: neu.daten.von.slice(0, 5), dauerMin, titel: neu.daten.titel, erledigt: true });
+  }, zurueckDatum, b?.erledigt === true);
 }
 
 /** Offene Aufgaben für den Verknüpfungs-Vorschlag in Strg+O (Paket 7): To-dos und Fristen, höchstens je 100 */

@@ -21941,7 +21941,7 @@ html[data-bewegung="reduziert"] .hub-schalter > span::after {
 
 /* FEA-139: Vorschlag „Ohne Aufgabe“ als leiser Textlink */
 .pe-link {
-  min-height: 24px;
+  min-height: var(--space-6);
   margin: 0;
   padding: 0;
   border: 0;
