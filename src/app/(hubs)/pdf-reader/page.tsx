@@ -18,7 +18,8 @@ export default async function PdfReaderSeite() {
       .from("datei")
       .select("id, name, groesse, fach_id, pdf_ordner_id, erstellt_am")
       .eq("mime_typ", "application/pdf")
-      .order("erstellt_am", { ascending: false }),
+      // ALL-06: zuletzt geändert zuerst (Umbenennen und Verschieben zählen)
+      .order("geaendert_am", { ascending: false }),
     supabase.from("pdf_stand").select("datei_id, letzte_seite, geaendert_am"),
     supabase.from("fach").select("id, name, farbe, aktiv").order("erstellt_am", { ascending: true }),
     // Fehlt die Tabelle noch, gibt es eben (noch) keine Ordner

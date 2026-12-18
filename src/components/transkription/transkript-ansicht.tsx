@@ -27,6 +27,7 @@ import { Zustand } from "@/components/zustand";
 import type { AudioStatus } from "@/lib/ki/server";
 import type { FachOption } from "@/lib/fach-option";
 import { track } from "@/lib/analytics";
+import { SPEICHER_TEXT, useAutoSpeichern } from "@/lib/hubs/auto-speichern";
 import {
   gesamtStatus,
   naechsterTeil,
@@ -41,7 +42,6 @@ import { Icon } from "@/components/nav-icon";
 import { inDenPapierkorb } from "@/components/rueckfrage";
 
 type Transkript = { id: string; titel: string; fach_id: string | null; sprache: "de" | "en"; erstellt_am: string };
-type Speicherstand = "gespeichert" | "ungespeichert" | "speichert" | "fehler";
 
 const TEIL_TEXT: Record<TeilStatus, string> = {
   ausstehend: "wartet",
@@ -78,7 +78,6 @@ export function TranskriptAnsicht({
   const [einwilligung, setEinwilligung] = useState<"text" | "audio" | null>(null);
   /** Bearbeitete Absätze; bis zur ersten Änderung gelten die vom Server */
   const [bearbeitet, setBearbeitet] = useState<Absatz[] | null>(null);
-  const [speicher, setSpeicher] = useState<Speicherstand>("gespeichert");
   const [aktiv, setAktiv] = useState(-1);
   const [playerTeil, setPlayerTeil] = useState(1);
   const [notiz, setNotiz] = useState<{ id: string } | null>(null);
@@ -89,7 +88,6 @@ export function TranskriptAnsicht({
   /** Teile, die in diesem Durchlauf schon gestartet wurden (kein endloses Wiederholen) */
   const [versucht, setVersucht] = useState<string[]>([]);
   const startet = useRef(false);
-  const speicherTimer = useRef<number | null>(null);
   const absaetzeRef = useRef<Absatz[]>(startStand.absaetze);
   const absaetze = bearbeitet ?? stand.absaetze;
   // Aufgabe 14: beim Aufnehmen markierte Stellen (im Browser gespeichert) springen an ihren Absatz
@@ -290,30 +288,30 @@ export function TranskriptAnsicht({
   }
 
   // --- Bearbeiten und Speichern (TRA-04) ---------------------------------------
-  const speichern = useCallback(async () => {
-    if (speicherTimer.current) window.clearTimeout(speicherTimer.current);
-    speicherTimer.current = null;
-    setSpeicher("speichert");
-    const a = await absaetzeSpeichern(transkript.id, absaetzeRef.current).catch(() => null);
-    setSpeicher(a?.ok ? "gespeichert" : "fehler");
-    if (!a?.ok) setMeldung(a && !a.ok ? a.fehler : "Speichern hat nicht geklappt.");
-  }, [transkript.id]);
+  // ALL-08 (FEA-115): gemeinsames Autospeichern, 1 s nach der letzten Eingabe, nacheinander, beim Verlassen sofort
+  const autoSpeichern = useAutoSpeichern<{ absaetze: Absatz[] }>(
+    useCallback(
+      async ({ absaetze: neu }: Partial<{ absaetze: Absatz[] }>) => {
+        if (!neu) return;
+        const a = await absaetzeSpeichern(transkript.id, neu);
+        if (!a.ok) throw new Error(a.fehler);
+      },
+      [transkript.id],
+    ),
+  );
 
   function absatzAendern(i: number, text: string) {
     absaetzeRef.current = absaetze.map((a, j) => (j === i ? { ...a, text } : a));
     setBearbeitet(absaetzeRef.current);
-    setSpeicher("ungespeichert");
-    if (speicherTimer.current) window.clearTimeout(speicherTimer.current);
-    speicherTimer.current = window.setTimeout(() => void speichern(), 1200);
+    autoSpeichern.aendern({ absaetze: absaetzeRef.current });
   }
 
-  const ausstehendSpeichern = useCallback(async () => {
-    if (speicherTimer.current) await speichern();
-  }, [speichern]);
+  const ausstehendSpeichern = autoSpeichern.jetztSpeichern;
 
   useEffect(() => {
     const warnen = (e: BeforeUnloadEvent) => {
-      if (speicherTimer.current || weiter) e.preventDefault();
+      // Ungespeicherte Absätze meldet das Autospeichern selbst
+      if (weiter) e.preventDefault();
     };
     window.addEventListener("beforeunload", warnen);
     return () => window.removeEventListener("beforeunload", warnen);
@@ -490,7 +488,7 @@ export function TranskriptAnsicht({
           <div className="tra-aktionen">
             <span className="tra-speicher" aria-live="polite">
               <KiMarkierung /> Von der KI umgewandelt, Fehler beim Hören sind möglich.{" "}
-              {speicher === "speichert" ? "Speichert …" : speicher === "ungespeichert" ? "Ungespeicherte Änderungen" : speicher === "fehler" ? "Nicht gespeichert" : "Gespeichert"}
+              {SPEICHER_TEXT[autoSpeichern.status]}
             </span>
             <span className="tra-knoepfe">
               {notiz ? (
@@ -569,7 +567,7 @@ export function TranskriptAnsicht({
                       if (a.start !== null) void springen(a.teil, a.start, false);
                     }}
                     onBlur={() => {
-                      if (speicherTimer.current) void speichern();
+                      void autoSpeichern.jetztSpeichern();
                     }}
                   />
                 </div>

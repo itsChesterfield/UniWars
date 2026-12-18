@@ -79,7 +79,10 @@ export function ObjektListe({
   const [faecherFuer, setFaecherFuer] = useState<string | null>(null);
   const angelegt = useRef<{ id: string; fachId: string | null } | null>(null);
   const faecherVon = (d: ObjektEintrag) => d.fach_ids ?? (d.fach_id ? [d.fach_id] : []);
-  const sichtbar = eintraege.filter((d) => !fachFilter || faecherVon(d).includes(fachFilter));
+  // ALL-06: zentral „zuletzt geändert“ zuerst, unabhängig von der Reihenfolge der Abfrage
+  const sichtbar = eintraege
+    .filter((d) => !fachFilter || faecherVon(d).includes(fachFilter))
+    .sort((a, b) => b.geaendert_am.localeCompare(a.geaendert_am));
 
   function editorOeffnen(id: string) {
     angelegt.current = null;

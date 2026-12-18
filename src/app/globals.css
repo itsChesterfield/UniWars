@@ -1319,7 +1319,8 @@ html[data-bewegung="reduziert"] .ag-liste li {
 .txt-quellen input,
 .wz-feld input:not([type="checkbox"]),
 .rechner-feld input,
-.rueckfrage-feld input {
+.rueckfrage-feld input,
+.rueckfrage-feld select {
   height: 40px;
   padding: 0 var(--space-3);
   border: 0;
@@ -2188,6 +2189,16 @@ html[data-bewegung="reduziert"] .na-skala-lauf {
 
 .tz-termin.pruefung {
   box-shadow: inset 0 0 0 1px var(--color-error);
+}
+
+/* FEA-139: eigener Plan-Block, Rahmen statt Fläche wie in „Dein Tag“ */
+.tz-termin.plan {
+  background: var(--flaeche);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+
+.tz-termin.plan:hover {
+  background: color-mix(in srgb, var(--c) 10%, var(--flaeche));
 }
 
 .tz-termin-titel {
@@ -20446,6 +20457,111 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
   color: var(--text-2);
 }
 
+/* FEA-139: eigener Plan-Block, Rahmen statt Fläche, damit er sich von Terminen abhebt; als Knopf zum Bearbeiten */
+.tisch-block.plan {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--c), inset 2px 0 0 var(--c);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.tisch-block.plan:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.tisch-block.plan:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 1px;
+}
+
+.tisch-block.plan:disabled {
+  cursor: progress;
+}
+
+.tisch-block.plan.erledigt .tisch-block-titel {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.tisch-tag-blaettern {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tisch-tag-blaettern .tisch-meta {
+  margin-right: var(--space-1);
+}
+
+.tisch-tag-blaettern .symbolknopf {
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.tisch-tag-blaettern .symbolknopf:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tisch-tag-blaettern .symbolknopf:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.plan-panel-zeile {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.plan-panel-haken {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+.plan-panel-fehler {
+  color: var(--fehler-text);
+}
+
+.plan-panel-knoepfe {
+  flex-wrap: wrap;
+}
+
+.plan-panel-luft {
+  flex: 1;
+}
+
+@media (max-width: 760px) {
+  .plan-panel-zeile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tisch-block.plan,
+  .tisch-tag-blaettern .symbolknopf {
+    transition: none;
+  }
+}
+
 /* Jetzt-Linie in Gold, ohne Animation */
 .tisch-jetztlinie {
   position: absolute;
@@ -21821,6 +21937,21 @@ html[data-bewegung="reduziert"] .hub-schalter > span::after {
 
 .pe-hinweis {
   margin-top: var(--space-2);
+}
+
+/* FEA-139: Vorschlag „Ohne Aufgabe“ als leiser Textlink */
+.pe-link {
+  min-height: var(--space-6);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+  cursor: pointer;
 }
 
 .pe-tag {

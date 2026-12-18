@@ -246,6 +246,8 @@ export type Block = {
   von: number;
   bis: number;
   ausgefallen?: boolean;
+  /** Plan-Block abgehakt (FEA-139): bleibt sichtbar, belegt aber keine Lücke mehr */
+  erledigt?: boolean;
   vorbei: boolean;
   /** Spalte bei Überschneidung und Zahl der Spalten in dieser Gruppe (0 und 1 ohne Überschneidung) */
   spur: number;
@@ -277,7 +279,18 @@ export function tagesplan(
     .map((e) => {
       const bis = e.art === "frist" ? e.von + 0.92 : e.bis;
       const unter = e.art === "frist" ? [e.uhr ? `fällig ${e.uhr}` : "", e.ort].filter(Boolean).join(", ") : e.ort;
-      return { id: e.id, art: e.art, ausgefallen: e.status?.besonderheit === "AUSFALL", titel: e.titel, unter, fachId: e.fachId, von: Math.max(v0, e.von), bis: Math.min(b0, bis), vorbei: vergangen || (jetzt !== null && bis <= stunde) };
+      return {
+        id: e.id,
+        art: e.art,
+        ausgefallen: e.status?.besonderheit === "AUSFALL",
+        ...(e.art === "plan" ? { erledigt: Boolean(e.erledigt) } : {}),
+        titel: e.titel,
+        unter,
+        fachId: e.fachId,
+        von: Math.max(v0, e.von),
+        bis: Math.min(b0, bis),
+        vorbei: vergangen || (jetzt !== null && bis <= stunde),
+      };
     })
     .filter((b) => b.bis > b.von);
   // Überschneidungen nebeneinander: Spalte je Block, Spaltenzahl je zusammenhängender Gruppe
@@ -293,7 +306,7 @@ export function tagesplan(
   if (vergangen) return bloecke.sort((a, b) => a.von - b.von);
   // Längste Lücke ab jetzt
   const ab = Math.max(v0, Math.ceil(stunde * 2) / 2);
-  const belegt = bloecke.filter((b) => !b.ausgefallen && b.bis > ab).sort((a, b) => a.von - b.von);
+  const belegt = bloecke.filter((b) => !b.ausgefallen && !b.erledigt && b.bis > ab).sort((a, b) => a.von - b.von);
   let start = ab;
   let beste: { von: number; bis: number } | null = null;
   // Lücken beginnen zur vollen Viertelstunde („Frei von 10 bis 20 Uhr“ statt „von 9:55“)

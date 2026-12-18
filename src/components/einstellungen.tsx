@@ -25,6 +25,7 @@ import { StandardOrtWahl } from "@/components/ort-wahl";
 import type { Ort } from "@/lib/termin-status";
 import { StimmeWahl } from "@/components/einstellungen/stimme-wahl";
 import type { VorleseStimme } from "@/lib/ki/stimme";
+import { PushEinstellung } from "@/components/einstellungen/push-einstellung";
 
 /** Bild im Browser quadratisch zuschneiden (Mitte) und auf 512 px verkleinern. */
 async function profilbildVorbereiten(datei: File): Promise<string> {
@@ -281,6 +282,12 @@ export function Einstellungen({
           </button>
         </form>
         <Meldung ergebnis={pwErgebnis} />
+      </Abschnitt>
+
+      <Abschnitt titel="Benachrichtigungen" untertitel="Erinnerungen auf diesem Gerät. Jedes Gerät schaltest du einzeln ein.">
+        <div className="einst-schalter">
+          <PushEinstellung />
+        </div>
       </Abschnitt>
 
       <Abschnitt titel="Datenschutz und KI" untertitel="Was UniVerse nutzen darf. Du kannst alles jederzeit ändern.">

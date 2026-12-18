@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { speiseplan } from "@/lib/mensa-server";
 import { semesterLage } from "@/lib/semester-server";
 import { semesterName, semesterStand, datumKurz, semesterZu, standardTermine } from "@/lib/semester";
-import { berlinDatum } from "@/lib/zeit";
+import { berlinDatum, berlinMitternacht } from "@/lib/zeit";
 import { anwesenheitAb } from "@/lib/anwesenheit";
 import { googleEinrichtungsProbleme } from "@/lib/kalender/google";
 import { abgleichNachLadenPlanen } from "@/lib/kalender/anstossen";
@@ -69,6 +69,8 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
       supabase.from("anwesenheit").select("eintrag_id, datum, da").abortSignal(signal),
       // FEA-148 Paket 6: ungelesene Inbox-Erinnerung (alle 2 Tage) zeigt einen Punkt an „Aufgaben“. Fehlt die Spalte noch, kein Punkt.
       supabase.from("benachrichtigung").select("id").like("anlass", "inbox-%").eq("gelesen", false).limit(5).abortSignal(signal),
+      // FEA-139: Plan-Blöcke für „Dein Tag“ und die Kalenderwoche, ab sieben Tagen zurück. Fehlt die Tabelle noch, bleibt der Plan leer.
+      supabase.from("plan_block").select("*").gte("datum", berlinDatum(berlinMitternacht(berlinDatum(), -7))).order("datum").order("von").limit(500).abortSignal(signal),
     ]);
   // Direkt nach dem Erneuern der Anmeldung lehnt Supabase einzelne Abfragen mit 401 ab.
   // Ein zweiter Versuch klappt; ohne ihn fiel der ganze Hub mit einer Fehlerseite aus.
@@ -90,6 +92,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
     { data: ausnahmen },
     { data: anwesenheit },
     { data: inboxErinnerungen },
+    { data: planBloecke },
   ] = await nochmalBei401(laden);
 
   const error =
@@ -164,6 +167,7 @@ export async function DashboardSeite({ bereich }: { bereich: Bereich }) {
         // Paket 7: Termine archivierter Fächer erscheinen nicht mehr in Kalender und Hub
         stundenplanEintraege={(stundenplanEintraege ?? []).filter((e) => (faecher ?? []).some((f) => f.id === e.fach_id))}
         ausnahmen={ausnahmen ?? []}
+        planBloecke={planBloecke ?? []}
         anwesenheit={anwesenheit ?? []}
         anwesenheitAb={zaehlbeginn}
         vorlesungEnde={sem?.termine.vorlesung_ende ?? null}

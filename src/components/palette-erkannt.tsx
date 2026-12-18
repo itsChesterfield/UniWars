@@ -15,21 +15,34 @@ import { fehlerMelden } from "@/lib/analytics";
 import { createPruefung, deletePruefung } from "@/app/pruefung/actions";
 import { createDeadline, deleteDeadline } from "@/app/deadline/actions";
 import { createTodo, deleteTodo, todoEinplanen } from "@/app/todo/actions";
+import { planBlockAnlegen, planBlockLoeschen } from "@/app/plan/actions";
+import type { PlanAufgabe, PlanEingabe } from "@/lib/plan-eingabe";
+
+/** FEA-139: erkannter Plan-Block mit vorgeschlagener Aufgabe (null: ohne Verknüpfung) */
+export type PlanWahl = { eingabe: PlanEingabe; aufgabe: PlanAufgabe | null };
 
 export type PaletteFach = { id: string; name: string; farbe: string | null };
 
 export type Angelegt = { text: string; farbe: string | null; fach: string | null; rueckgaengig: () => Promise<void> };
 
 /** Satz und Fach für die Meldung, sofort und ohne Server */
-export function angelegtSatz(e: Erkannt, faecher: PaletteFach[]) {
+export function angelegtSatz(e: Erkannt, faecher: PaletteFach[], plan: PlanWahl | null = null) {
   const fach = e.fach ? faecher.find((f) => f.id === e.fach!.id) ?? null : null;
   const wann = [e.datumText, e.von !== null ? uhr(e.von) : null].filter(Boolean).join(" ");
-  return { text: `${e.titel} angelegt${wann ? `, ${wann}` : ""}.`, farbe: fach?.farbe ?? null, fach: fach?.name ?? null };
+  return { text: `${e.titel} ${plan ? "eingeplant" : "angelegt"}${wann ? `, ${wann}` : ""}.`, farbe: fach?.farbe ?? null, fach: fach?.name ?? null };
 }
 
 /** Legt an, was erkannt wurde, und gibt das Rückgängig zurück. Termine sind Einträge vom Typ TERMIN (ohne Feld für den Ort). */
-export async function erkanntAnlegen(e: Erkannt): Promise<() => Promise<void>> {
+export async function erkanntAnlegen(e: Erkannt, plan: PlanWahl | null = null): Promise<() => Promise<void>> {
   const fach = e.fach?.id ?? null;
+  if (plan) {
+    const r = await planBlockAnlegen({ ...plan.eingabe, aufgabeTyp: plan.aufgabe?.typ ?? null, aufgabeId: plan.aufgabe?.id ?? null });
+    if (!r.ok) throw new Error(r.fehler);
+    return async () => {
+      const weg = await planBlockLoeschen(r.daten.id);
+      if (!weg.ok) throw new Error(weg.fehler);
+    };
+  }
   const dauer = e.dauer?.minuten ?? null;
   if (e.art === "PRUEFUNG") {
     const p = await createPruefung({ titel: e.titel, fach_id: fach!, datum: e.start!, raum: e.raum, status: "ANSTEHEND", dauer_minuten: dauer });
@@ -70,6 +83,8 @@ export function PaletteErkannt({
   beschaeftigt,
   onAnlegen,
   knopf,
+  plan = null,
+  ohneAufgabe,
 }: {
   e: Erkannt;
   faecher: PaletteFach[];
@@ -77,15 +92,20 @@ export function PaletteErkannt({
   beschaeftigt: boolean;
   onAnlegen: () => void;
   knopf: React.Ref<HTMLButtonElement>;
+  plan?: PlanWahl | null;
+  /** Vorschlag verwerfen: der Block wird ohne Aufgabe angelegt */
+  ohneAufgabe?: () => void;
 }) {
   const fach = e.fach ? faecher.find((f) => f.id === e.fach!.id) ?? null : null;
   const zeit = e.von !== null ? (e.bis !== null && e.bis > e.von ? `${uhr(e.von)} bis ${uhr(e.bis)}` : uhr(e.von)) : null;
-  const chips: [string, React.ReactNode][] = [["Art", artName(e)]];
+  const chips: [string, React.ReactNode][] = [["Art", plan ? "Plan-Block" : artName(e)]];
   if (fach) chips.push(["Fach", <><Kuerzel name={fach.name} farbe={fach.farbe} />{fach.name}</>]);
   if (e.datumText) chips.push(["Datum", e.datumText]);
   if (zeit) chips.push(["Zeit", zeit]);
   if (e.raum) chips.push(["Ort", e.raum]);
-  const luecke = fehlt(e);
+  if (plan?.aufgabe) chips.push(["Aufgabe", plan.aufgabe.titel]);
+  // Ein Plan-Block braucht kein Fach und keine Abgabe-Angaben (FEA-139)
+  const luecke = plan ? null : fehlt(e);
   const hinweise = [...e.hinweise, ...(luecke ? [luecke] : [])];
   const ende = e.bis !== null && e.bis > (e.von ?? 0) ? e.bis : (e.von ?? 0) + 15;
 
@@ -101,6 +121,14 @@ export function PaletteErkannt({
         ))}
       </ul>
       {hinweise.length > 0 && <p className="pe-klein pe-hinweis">{hinweise.join(" ")}</p>}
+      {plan?.aufgabe && ohneAufgabe ? (
+        <p className="pe-klein pe-hinweis">
+          Verknüpft mit der offenen Aufgabe „{plan.aufgabe.titel}“.{" "}
+          <button type="button" className="pe-link" onClick={ohneAufgabe}>
+            Ohne Aufgabe
+          </button>
+        </p>
+      ) : null}
       {e.von !== null && (
         <div className="pe-tag" aria-hidden>
           <div className="pe-klein pe-tag-kopf">
@@ -134,7 +162,7 @@ export function PaletteErkannt({
           aria-busy={beschaeftigt}
           onClick={onAnlegen}
         >
-          {anlegenText(e)}
+          {plan ? `${e.titel} einplanen` : anlegenText(e)}
         </button>
         {!luecke && <span className="pe-klein">oder Enter</span>}
       </div>

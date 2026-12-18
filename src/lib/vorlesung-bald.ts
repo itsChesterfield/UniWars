@@ -5,7 +5,7 @@
  */
 import type { Enums } from "./supabase/types.ts";
 import { semesterStand, type SemesterTermine } from "./semester.ts";
-import { wirksamerStatus, type StatusAusnahme, type StatusReihe } from "./termin-status.ts";
+import { termineAmTag, wirksamerStatus, type StatusAusnahme, type StatusReihe } from "./termin-status.ts";
 import { berlinDatum, berlinMitternacht, berlinUhrzeit } from "./zeit.ts";
 
 /** Ein Stundenplan-Eintrag, soweit der Auslöser ihn braucht. */
@@ -33,7 +33,6 @@ export type BaldRahmen = {
   aktiveFaecher?: readonly string[];
 };
 
-const TAGE: Enums<"wochentag">[] = ["SO", "MO", "DI", "MI", "DO", "FR", "SA"];
 const MINUTE = 60_000;
 
 const minuten = (hhmm: string) => {
@@ -51,14 +50,10 @@ export function berlinZeitpunkt(datum: string, hhmm: string): Date {
   return new Date(t);
 }
 
-/** Wochentag eines Kalendertags (JJJJ-MM-TT). */
-function wochentag(datum: string): Enums<"wochentag"> {
-  return TAGE[new Date(`${datum}T12:00:00Z`).getUTCDay()];
-}
-
 /**
  * Vorlesungen, die von `jetzt` an innerhalb von `vorlaufMin` Minuten beginnen (Beginn genau jetzt oder genau
  * am Ende des Fensters zählt mit), sortiert nach Beginn. Ausfälle fehlen, der Ort berücksichtigt Einzeltage.
+ * Verschobene Termine zählen mit ihrer neuen Uhrzeit und an ihrem neuen Tag; `datum` bleibt der Tag in der Reihe.
  * Nur in der Vorlesungszeit des Semesters und nur für aktive Fächer (siehe `rahmen`).
  */
 export function naechsteVorlesungen(
@@ -76,14 +71,14 @@ export function naechsteVorlesungen(
   const treffer: BaldVorlesung[] = [];
   for (const datum of tage) {
     if (rahmen.semester && semesterStand(rahmen.semester, datum).phase !== "vorlesungen") continue;
-    const tag = wochentag(datum);
-    for (const e of eintraege) {
-      if (e.tag !== tag || (aktiv && !aktiv.has(e.fach_id))) continue;
-      const beginn = berlinZeitpunkt(datum, e.start_zeit);
+    for (const { eintrag: e, ursprung } of termineAmTag(eintraege, ausnahmen, datum)) {
+      if (aktiv && !aktiv.has(e.fach_id)) continue;
+      const verschoben = ausnahmen.find((a) => a.eintrag_id === e.id && a.datum === ursprung && a.start_zeit);
+      const beginn = berlinZeitpunkt(datum, verschoben?.start_zeit ?? e.start_zeit);
       if (beginn.getTime() < jetzt.getTime() || beginn.getTime() > bis) continue;
-      const status = wirksamerStatus(e, ausnahmen, datum);
+      const status = wirksamerStatus(e, ausnahmen, ursprung);
       if (status.besonderheit === "AUSFALL") continue;
-      treffer.push({ eintragId: e.id, fachId: e.fach_id, datum, beginn, raum: e.raum ?? null, ort: status.ort });
+      treffer.push({ eintragId: e.id, fachId: e.fach_id, datum: ursprung, beginn, raum: e.raum ?? null, ort: status.ort });
     }
   }
   return treffer.sort((a, b) => a.beginn.getTime() - b.beginn.getTime());
