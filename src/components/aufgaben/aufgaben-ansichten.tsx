@@ -23,6 +23,9 @@ import { Unteraufgaben, unteraufgabeAnlegen } from "@/components/unteraufgaben";
 import { Zustand } from "@/components/zustand";
 import { ErfassenKnopf } from "@/components/erfassen-knopf";
 import { rueckfrage } from "@/components/rueckfrage";
+import { meldung } from "@/components/meldung";
+import { useLoeschen } from "@/lib/hubs/use-loeschen";
+import { ohneAusgeblendete } from "@/lib/loeschen";
 import { AufgabeBearbeiten, NeuPlanen } from "@/components/aufgaben/aufgabe-dialoge";
 import { inboxErinnerungenGelesen } from "@/app/benachrichtigung/actions";
 import { inboxText } from "@/lib/erinnerungen";
@@ -89,14 +92,16 @@ export function AufgabenAnsichten({
   const [fehler, setFehler] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const ablage = useAblegenNachHaken(true);
+  const ausblenden = useLoeschen();
 
   const aufgaben = useMemo(
     () =>
-      aufgabenAusZeilen({ todos, deadlines, pruefungen, noten }).map((a) => {
+      // FEA-140: Gelöschtes verschwindet sofort, auch während andere Löschungen noch laufen
+      ohneAusgeblendete(aufgabenAusZeilen({ todos, deadlines, pruefungen, noten }), ausblenden.ausgeblendet, aufgabeSchluessel).map((a) => {
         const s = aufgabeSchluessel(a);
         return s in lokal ? { ...a, erledigt: lokal[s], erledigtAm: lokal[s] ? a.erledigtAm ?? new Date().toISOString() : null } : a;
       }),
-    [todos, deadlines, pruefungen, noten, lokal],
+    [todos, deadlines, pruefungen, noten, lokal, ausblenden.ausgeblendet],
   );
   const fokusMinuten = useMemo(() => fokusMinutenJeAufgabe(fokusSitzungen, todos, deadlines), [fokusSitzungen, todos, deadlines]);
   const fachReihenfolge = useMemo(() => faecher.map((f) => f.id), [faecher]);
@@ -129,18 +134,16 @@ export function AufgabenAnsichten({
     });
   }
 
-  async function loeschen(a: Aufgabe) {
-    if (!(await rueckfrage({ titel: `${ART_NAMEN[a.art]} löschen?`, text: `„${a.titel}“ wird endgültig gelöscht.`, ja: "Löschen", gefahr: true }))) return;
-    startTransition(async () => {
-      try {
-        if (a.quelle === "todo") await deleteTodo(a.id);
-        else if (a.quelle === "deadline") await deleteDeadline(a.id);
-        else await deletePruefung(a.id);
-        router.refresh();
-      } catch {
-        setFehler("Löschen hat nicht geklappt.");
-      }
-    });
+  async function loeschen(a: Aufgabe, bestaetigt = false) {
+    if (!bestaetigt && !(await rueckfrage({ titel: `${ART_NAMEN[a.art]} löschen?`, text: `„${a.titel}“ wird endgültig gelöscht.`, ja: "Löschen", gefahr: true }))) return;
+    // Ohne startTransition: sonst zeigt React erst etwas, wenn alle laufenden Löschungen fertig sind (FEA-140)
+    try {
+      await ausblenden.loeschen(aufgabeSchluessel(a), () =>
+        a.quelle === "todo" ? deleteTodo(a.id) : a.quelle === "deadline" ? deleteDeadline(a.id) : deletePruefung(a.id),
+      );
+    } catch {
+      meldung("Löschen hat nicht geklappt.", "fehler", () => loeschen(a, true));
+    }
   }
 
   const zeile = (a: Aufgabe) => (
