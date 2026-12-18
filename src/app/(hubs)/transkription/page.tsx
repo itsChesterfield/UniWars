@@ -37,7 +37,8 @@ export default async function TranskriptionSeite({
       .select(
         "id, titel, fach_id, quelle, erstellt_am, transkript_teil(nr, status, sekunden, gestartet_am)",
       )
-      .order("erstellt_am", { ascending: false }),
+      // ALL-06: zuletzt geändert zuerst
+      .order("geaendert_am", { ascending: false }),
     supabase.from("fach").select("id, name, farbe").order("name"),
     supabase
       .from("datei")
@@ -48,7 +49,7 @@ export default async function TranskriptionSeite({
     supabase
       .from("podcast")
       .select("id, titel, fach_id, skript, erstellt_am")
-      .order("erstellt_am", { ascending: false })
+      .order("geaendert_am", { ascending: false })
       .limit(60),
     supabase
       .from("datei")

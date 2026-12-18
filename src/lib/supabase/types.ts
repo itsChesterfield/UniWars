@@ -1706,18 +1706,21 @@ export type Database = {
       pdf_ordner: {
         Row: {
           erstellt_am: string
+          geaendert_am: string
           id: string
           name: string
           user_id: string
         }
         Insert: {
           erstellt_am?: string
+          geaendert_am?: string
           id?: string
           name: string
           user_id?: string
         }
         Update: {
           erstellt_am?: string
+          geaendert_am?: string
           id?: string
           name?: string
           user_id?: string
@@ -1759,6 +1762,7 @@ export type Database = {
       podcast: {
         Row: {
           erstellt_am: string
+          geaendert_am: string
           fach_id: string | null
           id: string
           quellen: Json
@@ -1768,6 +1772,7 @@ export type Database = {
         }
         Insert: {
           erstellt_am?: string
+          geaendert_am?: string
           fach_id?: string | null
           id?: string
           quellen?: Json
@@ -1777,6 +1782,7 @@ export type Database = {
         }
         Update: {
           erstellt_am?: string
+          geaendert_am?: string
           fach_id?: string | null
           id?: string
           quellen?: Json
