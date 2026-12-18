@@ -1759,6 +1759,51 @@ export type Database = {
           },
         ]
       }
+      plan_block: {
+        Row: {
+          aufgabe_id: string | null
+          aufgabe_typ: string | null
+          bis: string
+          datum: string
+          erledigt: boolean
+          erstellt_am: string
+          fach_id: string | null
+          geaendert_am: string
+          id: string
+          titel: string
+          user_id: string
+          von: string
+        }
+        Insert: {
+          aufgabe_id?: string | null
+          aufgabe_typ?: string | null
+          bis: string
+          datum: string
+          erledigt?: boolean
+          erstellt_am?: string
+          fach_id?: string | null
+          geaendert_am?: string
+          id?: string
+          titel: string
+          user_id: string
+          von: string
+        }
+        Update: {
+          aufgabe_id?: string | null
+          aufgabe_typ?: string | null
+          bis?: string
+          datum?: string
+          erledigt?: boolean
+          erstellt_am?: string
+          fach_id?: string | null
+          geaendert_am?: string
+          id?: string
+          titel?: string
+          user_id?: string
+          von?: string
+        }
+        Relationships: []
+      }
       podcast: {
         Row: {
           erstellt_am: string

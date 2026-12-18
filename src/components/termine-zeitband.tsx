@@ -25,6 +25,7 @@ const ART: Record<Ereignis["art"], string> = {
   stunde: "Veranstaltung",
   frist: "Frist",
   pruefung: "Prüfung",
+  plan: "Plan-Block",
 };
 const STUNDEN = [8, 10, 12, 14, 16, 18, 20];
 /** Ab so vielen Pixeln wird aus einem Klick ein Ziehen */
