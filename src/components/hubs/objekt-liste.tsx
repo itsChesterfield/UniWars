@@ -84,7 +84,10 @@ export function ObjektListe({
   // FEA-140: Gelöschtes verschwindet sofort, auch wenn der Server noch an einer anderen Löschung arbeitet
   const eintraege = ohneAusgeblendete(alleEintraege, ausblenden.ausgeblendet, (e) => e.id);
   const faecherVon = (d: ObjektEintrag) => d.fach_ids ?? (d.fach_id ? [d.fach_id] : []);
-  const sichtbar = eintraege.filter((d) => !fachFilter || faecherVon(d).includes(fachFilter));
+  // ALL-06: zentral „zuletzt geändert“ zuerst, unabhängig von der Reihenfolge der Abfrage
+  const sichtbar = eintraege
+    .filter((d) => !fachFilter || faecherVon(d).includes(fachFilter))
+    .sort((a, b) => b.geaendert_am.localeCompare(a.geaendert_am));
 
   function editorOeffnen(id: string) {
     angelegt.current = null;

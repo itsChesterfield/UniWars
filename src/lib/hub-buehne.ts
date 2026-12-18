@@ -193,8 +193,11 @@ export type Ereignis = {
   titel: string;
   ort: string;
   fachId: string | null;
-  art: "stunde" | "frist" | "pruefung";
+  /** „plan“: eigener Plan-Block aus „Dein Tag“ (FEA-139) */
+  art: "stunde" | "frist" | "pruefung" | "plan";
   uhr?: string;
+  /** Nur Plan-Blöcke: abgehakt */
+  erledigt?: boolean;
   status?: TerminStatus;
   /** Stunde liegt an diesem Tag zu einer anderen Uhrzeit oder an einem anderen Tag als die Reihe (FEA-163) */
   verschoben?: boolean;

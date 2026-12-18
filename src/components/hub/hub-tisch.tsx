@@ -7,14 +7,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { toggleDeadlineErledigt } from "@/app/deadline/actions";
 import { pruefungErgebnis } from "@/app/pruefung/actions";
-import { todoEinplanen, toggleTodoErledigt } from "@/app/todo/actions";
+import { toggleTodoErledigt } from "@/app/todo/actions";
+import { planBlockAnlegen, planBlockLoeschen, planBlockWiederherstellen } from "@/app/plan/actions";
 import { AbhakListe } from "@/components/hub/freude";
+import { PlanBlockPanel } from "@/components/hub/plan-block-panel";
+import { Icon } from "@/components/nav-icon";
 import { AnpassenLeiste, Rahmen, useUmordnen } from "@/components/hub/hub-anpassen";
 import { meldung } from "@/components/meldung";
 import { SCHNELL_ERFASSEN } from "@/components/quick-add";
 import { fehlerMelden } from "@/lib/analytics";
 import { browserWertSchreiben, useBrowserWert } from "@/lib/browser-wert";
-import { bestandenSatz, einplanZeit, eingeplanteAufgaben, ergebnisOffen, ohneUhrzeit } from "@/lib/einplanen";
+import { bestandenSatz, eingeplanteAufgaben, ergebnisOffen, ohneUhrzeit } from "@/lib/einplanen";
 import { ABEND_SCHLUESSEL, ABGABE_HALT, ERLEDIGT, abendFrei, abendZeigen, abgabeSatz } from "@/lib/freude";
 import { alsNaechstes, dateiTyp, kuerzen, wannKurz, woche, zuletztText } from "@/lib/hub-buehne";
 import { fachFarbe } from "@/lib/fach-farben";
@@ -25,6 +28,7 @@ import { klausurCluster, vorschlagZeigen } from "@/lib/klausurphase";
 import { bewegungReduziert, darstellungWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
 import { useAufgabenDetail } from "@/lib/use-aufgaben-detail";
 import { berlinDatum, berlinTageZwischen } from "@/lib/zeit";
+import { PLAN_RASTER_MIN, bloeckeAlsEreignisse, planbareTage, standardDauer, zeitAus } from "@/lib/tagesplan-bloecke";
 import { aufgabenAusZeilen } from "@/lib/aufgaben-liste";
 import { naechsteAbgabeOderPruefung } from "@/lib/gewichtung";
 import { restzeitGross, absolutesDatum } from "@/lib/countdown";
@@ -50,6 +54,8 @@ export type TischDaten = BuehneDaten & {
   kartenStand: { fachId: string | null; intervall_tage: number }[];
   /** Noten für die Gewichtung in „Jetzt dran“ (gleiche Rechnung wie die Aufgabenliste) */
   noten?: Tables<"note">[];
+  /** FEA-139: Plan-Blöcke ab heute (Tabelle plan_block) */
+  planBloecke?: Tables<"plan_block">[];
 };
 
 /** Kürzel-Chip nur am Anfang einer Zeile (DESIGN.md Abschnitt 3) */
@@ -102,12 +108,28 @@ export function HubTisch({ d }: { d: TischDaten }) {
   const fach = (id: string | null) => d.faecher.find((f) => f.id === id);
   const fachName = (id: string | null) => fach(id)?.name ?? null;
 
-  // Einplanen: lokal zuerst, bis der Server die neue Uhrzeit liefert; Rückgängig 7 s an der Zeile
-  const [geplant, setGeplant] = useState<Record<string, { neu: string; alt: string | null }>>({});
-  const [planRueck, setPlanRueck] = useState<string | null>(null);
+  // FEA-139: Plan-Blöcke lokal zuerst, bis der Server sie liefert; Einplanen legt einen Block an (Rückgängig 7 s an der Zeile)
+  const [bloecke, setBloecke] = useState<Tables<"plan_block">[]>(() => d.planBloecke ?? []);
+  const [bloeckeServer, setBloeckeServer] = useState(d.planBloecke);
+  if (d.planBloecke !== bloeckeServer) {
+    setBloeckeServer(d.planBloecke);
+    setBloecke(d.planBloecke ?? []);
+  }
+  const [planRueck, setPlanRueck] = useState<{ aufgabeId: string; blockId: string } | null>(null);
+  const [entferntRueck, setEntferntRueck] = useState<Tables<"plan_block"> | null>(null);
+  const [panel, setPanel] = useState<Tables<"plan_block"> | null>(null);
+  const [tagWahl, setTagWahl] = useState<string | null>(null);
   const flug = useRef<{ id: string; rect: DOMRect } | null>(null);
   const planUhr = useRef(0);
-  const todos = useMemo(() => d.todos.map((t) => (geplant[t.id] ? { ...t, faellig_am: geplant[t.id].neu } : t)), [d.todos, geplant]);
+  const entferntUhr = useRef(0);
+  useEffect(
+    () => () => {
+      window.clearTimeout(planUhr.current);
+      window.clearTimeout(entferntUhr.current);
+    },
+    [],
+  );
+  const todos = d.todos;
 
   const kartenJeFach = useMemo(() => d.karten.stapel.map((s) => ({ fachId: s.fachId, anzahl: s.anzahl })), [d.karten]);
   const tage = woche({ stundenplan: d.stundenplan, ausnahmen: d.ausnahmen, deadlines: d.deadlines, pruefungen: d.pruefungen, todos, fachName }, jetzt);
@@ -138,7 +160,10 @@ export function HubTisch({ d }: { d: TischDaten }) {
   // Lücke im Tagesplan: Lernrunde zum Fach von Jetzt dran, wenn dort Karten fällig sind
   const lernFach = j?.fachId ? kartenJeFach.filter((k) => k.fachId === j.fachId).reduce((n, k) => n + k.anzahl, 0) : 0;
   // Dein Tag: ab eine Stunde vor jetzt, nur volle Stunden (Entwurf 6.12.)
-  const tagEreignisse = tag.heute ? [...tag.ereignisse, ...eingeplanteAufgaben(todos, jetzt)].sort((a, b) => a.von - b.von) : tag.ereignisse;
+  const heuteIso = berlinDatum(jetzt);
+  const tagEreignisse = tag.heute
+    ? [...tag.ereignisse, ...eingeplanteAufgaben(todos, jetzt), ...bloeckeAlsEreignisse(bloecke, heuteIso)].sort((a, b) => a.von - b.von)
+    : tag.ereignisse;
   const fenster = planFenster(tag.heute ? jetzt : null, tagEreignisse.filter((e) => e.art !== "frist"));
   // Status je Unterrichtsblock (FEA-130): Ausfall, Online, Gastvortrag
   const statusJe = new Map(tag.ereignisse.filter((e) => e.status).map((e) => [e.id, e.status]));
@@ -152,6 +177,35 @@ export function HubTisch({ d }: { d: TischDaten }) {
   // Wochenrückblick nur sonntags und montags (Entwurf 6.12.), sonst eigene Ansicht
   const rueckblickTag = ["So", "Mo"].includes(tag.kurz);
   const unterzeile = naechsterTermin(heute?.ereignisse ?? [], jetzt);
+
+  // Dein Tag blättert über die planbaren Tage (FEA-139): heute bis 14 Tage voraus, andere Tage ohne Jetzt-Linie, Lücke und Mensa
+  const planTage = planbareTage(jetzt);
+  const ansichtDatum = tagWahl && tagWahl !== heuteIso && planTage.includes(tagWahl) ? tagWahl : null;
+  const ansichtIndex = ansichtDatum ? planTage.indexOf(ansichtDatum) : 0;
+  const anderer = (() => {
+    if (!ansichtDatum) return null;
+    const t = woche({ stundenplan: d.stundenplan, ausnahmen: d.ausnahmen, deadlines: d.deadlines, pruefungen: d.pruefungen, todos, fachName }, new Date(`${ansichtDatum}T12:00:00Z`)).find((x) => x.datum === ansichtDatum);
+    const ereignisse = [...(t?.ereignisse ?? []), ...bloeckeAlsEreignisse(bloecke, ansichtDatum)].sort((a, b) => a.von - b.von);
+    const spanne = ereignisse.map((e) => ({ von: e.von, bis: e.art === "frist" ? e.von + 1 : e.bis }));
+    const f = {
+      von: Math.max(0, Math.min(8, ...spanne.map((e) => Math.floor(e.von)))),
+      bis: Math.min(24, Math.max(20, ...spanne.map((e) => Math.ceil(e.bis)))),
+    };
+    return {
+      ereignisse,
+      fenster: f,
+      plan: tagesplan(ereignisse, null, null, false, f).filter((b) => b.art !== "luecke"),
+      status: new Map((t?.ereignisse ?? []).filter((e) => e.status).map((e) => [e.id, e.status])),
+    };
+  })();
+  const zFenster = anderer?.fenster ?? fenster;
+  const zPlan = anderer?.plan ?? plan;
+  const zStatus = anderer?.status ?? statusJe;
+  const zHeute = !anderer;
+  const tagTitel = (datum: string) =>
+    planTage.indexOf(datum) === 1
+      ? "Morgen"
+      : new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${datum}T12:00:00Z`));
 
   // Klausurphase (Personalisierung): Vorschlag bleibt, jetzt bei den Prüfungen
   const darstellung = usePersoenlich("darstellung", d.darstellung);
@@ -235,42 +289,88 @@ export function HubTisch({ d }: { d: TischDaten }) {
     setAbgabe(null);
   };
 
-  const einplanen = async (id: string, alt: string | null, e: MouseEvent<HTMLButtonElement>) => {
+  // Einplanen (FEA-139): Block in der Lücke, Dauer aus der Zeitschätzung (sonst eine Stunde), höchstens so lang wie die Lücke
+  const einplanen = async (e: { id: string; quelle: "todo" | "deadline"; titel: string; fachId: string | null }, ev: MouseEvent<HTMLButtonElement>) => {
     if (!luecke) return;
-    const zeile = e.currentTarget.closest("li");
-    if (zeile) flug.current = { id, rect: zeile.getBoundingClientRect() };
-    const neu = einplanZeit(luecke.von, new Date());
-    setGeplant((g) => ({ ...g, [id]: { neu, alt } }));
-    setPlanRueck(id);
+    const beginn = Math.ceil(luecke.von * (60 / PLAN_RASTER_MIN) - 1e-9) / (60 / PLAN_RASTER_MIN);
+    const platz = Math.floor(((luecke.bis - beginn) * 60) / PLAN_RASTER_MIN) * PLAN_RASTER_MIN;
+    if (platz < PLAN_RASTER_MIN) return;
+    const aufgabe = e.quelle === "todo" ? d.todos.find((t) => t.id === e.id) : d.deadlines.find((x) => x.id === e.id);
+    const dauer = Math.min(platz, standardDauer({ zeitschaetzungMin: aufgabe?.zeitschaetzung_min }));
+    const vorlaeufig: Tables<"plan_block"> = {
+      id: `neu-${e.id}`,
+      user_id: "",
+      datum: heuteIso,
+      von: zeitAus(beginn),
+      bis: zeitAus(beginn + dauer / 60),
+      titel: e.titel.slice(0, 200),
+      fach_id: e.fachId,
+      aufgabe_typ: e.quelle,
+      aufgabe_id: e.id,
+      erledigt: false,
+      erstellt_am: new Date().toISOString(),
+      geaendert_am: new Date().toISOString(),
+    };
+    const zeile = ev.currentTarget.closest("li");
+    if (zeile) flug.current = { id: vorlaeufig.id, rect: zeile.getBoundingClientRect() };
+    setBloecke((alt) => [...alt, vorlaeufig]);
+    setPlanRueck({ aufgabeId: e.id, blockId: vorlaeufig.id });
     window.clearTimeout(planUhr.current);
+    const weg = (text: string) => {
+      setBloecke((alt) => alt.filter((x) => x.id !== vorlaeufig.id));
+      setPlanRueck(null);
+      meldung(text, "fehler");
+    };
     try {
-      await todoEinplanen(id, neu);
+      const r = await planBlockAnlegen({ datum: heuteIso, von: vorlaeufig.von, dauerMin: dauer, titel: vorlaeufig.titel, fachId: e.fachId, aufgabeTyp: e.quelle, aufgabeId: e.id });
+      if (!r.ok) return weg(r.fehler);
+      setBloecke((alt) => alt.map((x) => (x.id === vorlaeufig.id ? r.daten : x)));
+      setPlanRueck({ aufgabeId: e.id, blockId: r.daten.id });
       router.refresh();
       planUhr.current = window.setTimeout(() => setPlanRueck(null), ERLEDIGT.rueckgaengig);
     } catch (err) {
       fehlerMelden(err, { ort: "hub_einplanen" });
-      setGeplant((o) => ohne(o, id));
-      setPlanRueck(null);
-      meldung("Die Aufgabe ließ sich nicht einplanen.", "fehler");
+      weg("Die Aufgabe ließ sich nicht einplanen.");
     }
   };
-  const einplanenZurueck = async (id: string) => {
-    const g = geplant[id];
-    if (!g) return;
+  const einplanenZurueck = async () => {
+    const p = planRueck;
+    if (!p || p.blockId.startsWith("neu-")) return;
     window.clearTimeout(planUhr.current);
     try {
-      await todoEinplanen(id, g.alt);
-      setGeplant((o) => ohne(o, id));
+      const r = await planBlockLoeschen(p.blockId);
+      if (!r.ok) throw new Error(r.fehler);
+      setBloecke((alt) => alt.filter((x) => x.id !== p.blockId));
       setPlanRueck(null);
       router.refresh();
     } catch (err) {
       fehlerMelden(err, { ort: "hub_einplanen" });
-      meldung("Das ließ sich nicht rückgängig machen.", "fehler", () => einplanenZurueck(id));
+      meldung("Das ließ sich nicht rückgängig machen.", "fehler", () => einplanenZurueck());
+    }
+  };
+  const blockEntfernt = (alt: Tables<"plan_block">) => {
+    setBloecke((b) => b.filter((x) => x.id !== alt.id));
+    setEntferntRueck(alt);
+    window.clearTimeout(entferntUhr.current);
+    entferntUhr.current = window.setTimeout(() => setEntferntRueck(null), ERLEDIGT.rueckgaengig);
+  };
+  const entfernenZurueck = async () => {
+    const alt = entferntRueck;
+    if (!alt) return;
+    window.clearTimeout(entferntUhr.current);
+    try {
+      const r = await planBlockWiederherstellen(alt);
+      if (!r.ok) throw new Error(r.fehler);
+      setBloecke((b) => [...b, r.daten]);
+      setEntferntRueck(null);
+      router.refresh();
+    } catch (err) {
+      fehlerMelden(err, { ort: "hub_plan_wiederherstellen" });
+      meldung("Der Block ließ sich nicht wiederherstellen.", "fehler", () => entfernenZurueck());
     }
   };
 
   // Freier Abend: ab 16 Uhr nichts mehr offen; die Bewegung höchstens einmal am Tag
-  const heuteIso = berlinDatum(jetzt);
   const frei = Boolean(tag.heute) && abendFrei({
     stunde,
     termineOffen: plan.filter((b) => b.art !== "luecke" && !b.vorbei).length,
@@ -300,7 +400,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
         : [{ transform: `translate(${f.rect.left - r.left}px, ${f.rect.top - r.top}px)`, opacity: 0.4 }, { transform: "none", opacity: 1 }],
       { duration: ruhig ? 120 : 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
     );
-  }, [geplant]);
+  }, [bloecke]);
 
   // Bestanden: Ergebnis-Abfrage nach der Klausur; der Moment steht 7 s, dann wandert das Fach in „Bestanden in diesem Semester“
   const [ergebnis, setErgebnis] = useState<Record<string, "BESTANDEN" | "NICHT_BESTANDEN">>({});
@@ -451,17 +551,20 @@ export function HubTisch({ d }: { d: TischDaten }) {
                 abhakbar: e.quelle === "deadline",
                 vorne: <Kuerzel name={fachName(e.fachId)} farbe={fach(e.fachId)?.farbe} platz />,
                 meta:
-                  planRueck === e.id ? (
+                  planRueck?.aufgabeId === e.id ? (
                     <>
-                      eingeplant {wannKurz(e.wann, jetzt).replace(/^heute /, "um ")}{" "}
-                      <button type="button" className="tisch-link tisch-einplanen" onClick={() => einplanenZurueck(e.id)}>
+                      eingeplant um {bloecke.find((x) => x.id === planRueck.blockId)?.von.slice(0, 5) ?? ""}{" "}
+                      <button type="button" className="tisch-link tisch-einplanen" disabled={planRueck.blockId.startsWith("neu-")} onClick={einplanenZurueck}>
                         Rückgängig
                       </button>
                     </>
-                  ) : e.quelle === "todo" && e.wann && ohneUhrzeit(e.wann) && luecke && !frei ? (
+                  ) : (e.quelle === "deadline" || (e.quelle === "todo" && e.wann && ohneUhrzeit(e.wann))) &&
+                    luecke &&
+                    !frei &&
+                    !bloecke.some((x) => x.aufgabe_id === e.id && x.datum === heuteIso && !x.erledigt) ? (
                     <>
                       {wannKurz(e.wann, jetzt)}{" "}
-                      <button type="button" className="tisch-link tisch-einplanen" onClick={(ev) => einplanen(e.id, e.wann, ev)}>
+                      <button type="button" className="tisch-link tisch-einplanen" onClick={(ev) => einplanen({ id: e.id, quelle: e.quelle as "todo" | "deadline", titel: e.titel, fachId: e.fachId }, ev)}>
                         Einplanen
                       </button>
                     </>
@@ -485,23 +588,51 @@ export function HubTisch({ d }: { d: TischDaten }) {
       <aside className="tisch-tag" aria-labelledby="tisch-tag-titel">
         <div className="tisch-abschnitt-kopf">
           <h2 id="tisch-tag-titel" className="tisch-abschnitt">
-            Dein Tag
+            {ansichtDatum ? tagTitel(ansichtDatum) : "Dein Tag"}
           </h2>
-          <p className="tisch-meta">ab {fenster.von} Uhr</p>
+          <div className="tisch-tag-blaettern">
+            <p className="tisch-meta">ab {zFenster.von} Uhr</p>
+            <button
+              type="button"
+              className="symbolknopf"
+              aria-label="Vorheriger Tag"
+              disabled={ansichtIndex === 0}
+              onClick={() => setTagWahl(ansichtIndex <= 1 ? null : planTage[ansichtIndex - 1])}
+            >
+              <Icon name="pfeil-links" groesse={16} />
+            </button>
+            <button
+              type="button"
+              className="symbolknopf"
+              aria-label="Nächster Tag"
+              disabled={ansichtIndex >= planTage.length - 1}
+              onClick={() => setTagWahl(planTage[ansichtIndex + 1])}
+            >
+              <Icon name="pfeil-rechts" groesse={16} />
+            </button>
+          </div>
         </div>
-        {plan.filter((block) => block.ausgefallen).map((block) => (
+        {entferntRueck ? (
+          <p className="tisch-meta" role="status">
+            {entferntRueck.titel} entfernt.{" "}
+            <button type="button" className="tisch-link tisch-einplanen" onClick={entfernenZurueck}>
+              Rückgängig
+            </button>
+          </p>
+        ) : null}
+        {zPlan.filter((block) => block.ausgefallen).map((block) => (
           <p key={block.id} className="tisch-meta">
             <span className="termin-ausfall">{block.titel}</span> fällt aus, {uhrText(block.von)} bis {uhrText(block.bis)} Uhr
           </p>
         ))}
-        <div className="tisch-plan" style={{ "--stunden": fenster.bis - fenster.von } as CSSProperties}>
-          {Array.from({ length: fenster.bis - fenster.von + 1 }, (_, i) => fenster.von + i).map((h) => (
-            <span key={h} className="tisch-uhr" style={{ "--h": h - fenster.von } as CSSProperties}>
+        <div className="tisch-plan" style={{ "--stunden": zFenster.bis - zFenster.von } as CSSProperties}>
+          {Array.from({ length: zFenster.bis - zFenster.von + 1 }, (_, i) => zFenster.von + i).map((h) => (
+            <span key={h} className="tisch-uhr" style={{ "--h": h - zFenster.von } as CSSProperties}>
               {h % 24}:00
             </span>
           ))}
-          {plan.filter((block) => !block.ausgefallen).map((b) => {
-            const stil = { "--von": b.von - fenster.von, "--dauer": b.bis - b.von, "--spur": b.spur, "--spuren": b.spuren, "--c": fachFarbe(fach(b.fachId)?.farbe) ?? "var(--text-3)" } as CSSProperties;
+          {zPlan.filter((block) => !block.ausgefallen).map((b) => {
+            const stil = { "--von": b.von - zFenster.von, "--dauer": b.bis - b.von, "--spur": b.spur, "--spuren": b.spuren, "--c": fachFarbe(fach(b.fachId)?.farbe) ?? "var(--text-3)" } as CSSProperties;
             // Freier Abend: der Satz ersetzt die Lücken-Zeile
             if (b.art === "luecke" && frei) return null;
             return b.art === "luecke" ? (
@@ -513,6 +644,25 @@ export function HubTisch({ d }: { d: TischDaten }) {
                   </Link>
                 ) : null}
               </p>
+            ) : b.art === "plan" ? (
+              <button
+                key={b.id}
+                type="button"
+                data-block={b.id}
+                className={`tisch-block plan${b.bis - b.von < 1.25 ? " kurz" : ""}${b.erledigt ? " erledigt" : ""}`}
+                style={stil}
+                disabled={b.id.startsWith("neu-")}
+                aria-label={`Plan-Block ${b.titel}, ${uhrText(b.von)} bis ${uhrText(b.bis)} Uhr${b.erledigt ? ", erledigt" : ""}`}
+                onClick={() => setPanel(bloecke.find((x) => x.id === b.id) ?? null)}
+              >
+                <span className="tisch-block-titel">
+                  <span>{b.titel}</span>
+                </span>
+                <span className="tisch-meta">
+                  {uhrText(b.von)} bis {uhrText(b.bis)}
+                  {b.erledigt ? ", erledigt" : ""}
+                </span>
+              </button>
             ) : (
               <div
                 key={b.id}
@@ -522,13 +672,13 @@ export function HubTisch({ d }: { d: TischDaten }) {
               >
                 <span className="tisch-block-titel">
                   <span>{b.titel}</span>
-                  <TerminStatusMarken status={statusJe.get(b.id)} />
+                  <TerminStatusMarken status={zStatus.get(b.id)} />
                 </span>
                 {b.unter ? <span className="tisch-meta">{b.unter}</span> : null}
               </div>
             );
           })}
-          {mensa ? (
+          {mensa && zHeute ? (
             <p className="tisch-vorschlag" style={{ "--von": mensa.von - fenster.von, "--dauer": 0.5 } as CSSProperties}>
               {mensa.text}
               <button type="button" className="tisch-link" aria-expanded={speiseplan} aria-controls="tisch-speiseplan" onClick={() => setSpeiseplan((x) => !x)}>
@@ -536,7 +686,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
               </button>
             </p>
           ) : null}
-          {mensaFehler && stunde !== null ? (
+          {mensaFehler && zHeute && stunde !== null ? (
             <p className="tisch-vorschlag" role="status" style={{ "--von": Math.max(11, stunde) - fenster.von } as CSSProperties}>
               Speiseplan gerade nicht erreichbar.
               <button type="button" className="tisch-link" onClick={() => router.refresh()}>
@@ -544,7 +694,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
               </button>
             </p>
           ) : null}
-          {mensa && speiseplan && d.mensa ? (
+          {mensa && zHeute && speiseplan && d.mensa ? (
             <div id="tisch-speiseplan" className="tisch-speiseplan ebene" role="dialog" aria-label={`Speiseplan ${d.mensa.mensa}`} style={{ "--von": mensa.von - fenster.von + 0.5 } as CSSProperties}>
               <ul>
                 {d.mensa.gerichte.map((g) => (
@@ -556,7 +706,7 @@ export function HubTisch({ d }: { d: TischDaten }) {
               </ul>
             </div>
           ) : null}
-          {frei && linie !== null ? (
+          {frei && zHeute && linie !== null ? (
             <>
               <span className={`tisch-frei${abendKommt ? " kommt" : ""}`} style={{ "--von": linie - fenster.von } as CSSProperties} aria-hidden="true" />
               <p className={`tisch-vorschlag tisch-frei-satz${abendKommt ? " kommt" : ""}`} style={{ "--von": linie - fenster.von + 0.25 } as CSSProperties}>
@@ -564,12 +714,22 @@ export function HubTisch({ d }: { d: TischDaten }) {
               </p>
             </>
           ) : null}
-          {linie !== null ? (
+          {linie !== null && zHeute ? (
             <span className="tisch-jetztlinie" style={{ "--von": linie - fenster.von } as CSSProperties}>
               <span>{uhrText(Math.floor(linie * 60) / 60).replace(/^(\d+)$/, "$1:00")}</span>
             </span>
           ) : null}
         </div>
+        {panel ? (
+          <PlanBlockPanel
+            key={panel.id}
+            block={panel}
+            jetzt={jetzt}
+            schliessen={() => setPanel(null)}
+            gespeichert={(neu) => setBloecke((alt) => alt.map((x) => (x.id === neu.id ? neu : x)))}
+            entfernt={blockEntfernt}
+          />
+        ) : null}
       </aside>
       </Rahmen>
       </div>

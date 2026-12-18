@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { fehlgeschlagenZurueck } from "@/lib/hubs/speicher-zurueck";
 
 export type SpeicherStatus = "gespeichert" | "speichert" | "fehler";
 
@@ -22,6 +23,9 @@ export function useAutoSpeichern<T extends object>(speichern: (aenderung: Partia
   const kette = useRef<Promise<void>>(Promise.resolve());
   const speichernRef = useRef(speichern);
   const erneutVersuchen = useRef<() => void>(() => {});
+  // Pro Feld der letzte Speicherversuch, der es mitgeschickt hat
+  const versuche = useRef(0);
+  const letzterVersuch = useRef(new Map<string, number>());
   useEffect(() => {
     speichernRef.current = speichern;
   }, [speichern]);
@@ -34,15 +38,20 @@ export function useAutoSpeichern<T extends object>(speichern: (aenderung: Partia
     const daten = ausstehend.current;
     if (Object.keys(daten).length === 0) return kette.current;
     ausstehend.current = {};
+    const nr = ++versuche.current;
+    for (const k of Object.keys(daten)) letzterVersuch.current.set(k, nr);
 
     kette.current = kette.current.then(async () => {
       try {
         await speichernRef.current(daten);
         if (Object.keys(ausstehend.current).length === 0) setStatus("gespeichert");
       } catch {
-        // Neuere Eingaben gewinnen, ältere kommen zurück in die Warteschlange.
-        ausstehend.current = { ...daten, ...ausstehend.current };
+        // Neuere Eingaben und spätere Versuche gewinnen; nur was sonst verloren ginge, kommt zurück
+        const zurueck = fehlgeschlagenZurueck(daten, nr, letzterVersuch.current, ausstehend.current);
+        if (Object.keys(zurueck).length === 0) return;
+        ausstehend.current = { ...zurueck, ...ausstehend.current };
         setStatus("fehler");
+        if (timer.current !== null) window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => erneutVersuchen.current(), 5000);
       }
     });

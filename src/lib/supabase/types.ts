@@ -1706,18 +1706,21 @@ export type Database = {
       pdf_ordner: {
         Row: {
           erstellt_am: string
+          geaendert_am: string
           id: string
           name: string
           user_id: string
         }
         Insert: {
           erstellt_am?: string
+          geaendert_am?: string
           id?: string
           name: string
           user_id?: string
         }
         Update: {
           erstellt_am?: string
+          geaendert_am?: string
           id?: string
           name?: string
           user_id?: string
@@ -1756,9 +1759,55 @@ export type Database = {
           },
         ]
       }
+      plan_block: {
+        Row: {
+          aufgabe_id: string | null
+          aufgabe_typ: string | null
+          bis: string
+          datum: string
+          erledigt: boolean
+          erstellt_am: string
+          fach_id: string | null
+          geaendert_am: string
+          id: string
+          titel: string
+          user_id: string
+          von: string
+        }
+        Insert: {
+          aufgabe_id?: string | null
+          aufgabe_typ?: string | null
+          bis: string
+          datum: string
+          erledigt?: boolean
+          erstellt_am?: string
+          fach_id?: string | null
+          geaendert_am?: string
+          id?: string
+          titel: string
+          user_id: string
+          von: string
+        }
+        Update: {
+          aufgabe_id?: string | null
+          aufgabe_typ?: string | null
+          bis?: string
+          datum?: string
+          erledigt?: boolean
+          erstellt_am?: string
+          fach_id?: string | null
+          geaendert_am?: string
+          id?: string
+          titel?: string
+          user_id?: string
+          von?: string
+        }
+        Relationships: []
+      }
       podcast: {
         Row: {
           erstellt_am: string
+          geaendert_am: string
           fach_id: string | null
           id: string
           quellen: Json
@@ -1768,6 +1817,7 @@ export type Database = {
         }
         Insert: {
           erstellt_am?: string
+          geaendert_am?: string
           fach_id?: string | null
           id?: string
           quellen?: Json
@@ -1777,6 +1827,7 @@ export type Database = {
         }
         Update: {
           erstellt_am?: string
+          geaendert_am?: string
           fach_id?: string | null
           id?: string
           quellen?: Json
@@ -1973,6 +2024,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      push_abo: {
+        Row: {
+          auth: string
+          endpoint: string
+          erstellt_am: string
+          geraet: string | null
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          endpoint: string
+          erstellt_am?: string
+          geraet?: string | null
+          id?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          endpoint?: string
+          erstellt_am?: string
+          geraet?: string | null
+          id?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       quiz: {
         Row: {
@@ -2570,6 +2651,10 @@ export type Database = {
         Returns: { minuten: number; user_id: string; username: string | null }[]
       }
       hochschule_zur_domain: { Args: { p_domain: string }; Returns: string }
+      push_abo_speichern: {
+        Args: { p_auth: string; p_endpoint: string; p_geraet: string | null; p_p256dh: string }
+        Returns: string
+      }
       erinnerungen_erzeugen: {
         Args: { jetzt?: string }
         Returns: number
