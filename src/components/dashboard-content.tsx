@@ -197,6 +197,7 @@ export function DashboardContent({
                   vorlesungEnde={vorlesungEnde}
                   pruefungEnde={pruefungEnde}
                   ortZusatz={ortZusatz}
+                  planBloecke={planBloecke}
                 />
               ),
             },

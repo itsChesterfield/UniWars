@@ -20,6 +20,8 @@ import { berlinDatum } from "@/lib/zeit";
 import { meldung } from "@/components/meldung";
 import { terminVerschieben } from "@/app/stundenplan/actions";
 import { neuestePdf, type NeuestePdf } from "@/app/fach/actions";
+import { PlanBlockPanel } from "@/components/hub/plan-block-panel";
+import { bloeckeAlsEreignisse } from "@/lib/tagesplan-bloecke";
 
 const ART: Record<Ereignis["art"], string> = {
   stunde: "Veranstaltung",
@@ -52,6 +54,7 @@ export function TermineZeitband({
   vorlesungEnde,
   pruefungEnde,
   ortZusatz,
+  planBloecke = [],
 }: {
   stundenplan: Tables<"stundenplan_eintrag">[];
   deadlines: Tables<"deadline">[];
@@ -69,6 +72,8 @@ export function TermineZeitband({
   pruefungEnde?: string | null;
   /** Hochschule und Ort für die Kartensuche nach dem Raum */
   ortZusatz?: string | null;
+  /** FEA-139: eigene Plan-Blöcke, öffnen das Block-Panel statt des Seitenpanels */
+  planBloecke?: Tables<"plan_block">[];
 }) {
   const router = useRouter();
   const [jetzt, setJetzt] = useState(() => new Date(serverJetzt));
@@ -94,7 +99,18 @@ export function TermineZeitband({
     },
     jetzt,
   );
-  const tage = ohneVorlesungenNach(alleTage, vorlesungEnde);
+  // Plan-Blöcke lokal, bis die Seite neu geladen ist (Speichern und Entfernen im Panel)
+  const [bloecke, setBloecke] = useState(planBloecke);
+  const [bloeckeServer, setBloeckeServer] = useState(planBloecke);
+  if (planBloecke !== bloeckeServer) {
+    setBloeckeServer(planBloecke);
+    setBloecke(planBloecke);
+  }
+  const [planPanel, setPlanPanel] = useState<Tables<"plan_block"> | null>(null);
+  const tage = ohneVorlesungenNach(alleTage, vorlesungEnde).map((t) => {
+    const eigene = bloeckeAlsEreignisse(bloecke, t.datum);
+    return eigene.length ? { ...t, ereignisse: [...t.ereignisse, ...eigene].sort((a, b) => a.von - b.von) } : t;
+  });
   const hinweis = pruefungsHinweis(
     tage.map((t) => t.datum),
     vorlesungEnde,
@@ -345,6 +361,10 @@ export function TermineZeitband({
                           klickSperre.current = false;
                           return;
                         }
+                        if (e.art === "plan") {
+                          setPlanPanel(bloecke.find((b) => b.id === e.id) ?? null);
+                          return;
+                        }
                         setWahlId(schluessel === wahlId ? null : schluessel);
                       }}
                     >
@@ -536,6 +556,16 @@ export function TermineZeitband({
             von={anwesenheitAb ?? berlinDatum(fachOffen.jetzt)}
             jetzt={fachOffen.jetzt}
             schliessen={() => setFachOffen(null)}
+          />
+        )}
+        {planPanel && (
+          <PlanBlockPanel
+            key={planPanel.id}
+            block={planPanel}
+            jetzt={jetzt}
+            schliessen={() => setPlanPanel(null)}
+            gespeichert={(neu) => setBloecke((alt) => alt.map((b) => (b.id === neu.id ? neu : b)))}
+            entfernt={(alt) => setBloecke((b) => b.filter((x) => x.id !== alt.id))}
           />
         )}
       </div>

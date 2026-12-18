@@ -28,7 +28,9 @@ import { designWaehlen, usePersoenlich } from "@/lib/personalisierung-store";
 import { eingabeLesen, erkanntZeigen, fehlt, uhr } from "@/lib/eingabe";
 import { vorlageKuerzel, vorlagenFinden, type Vorlage } from "@/lib/vorlage";
 import { ausVorlageAnlegen, vorlagenLaden } from "@/app/aufgabe/vorlage-actions";
-import { angelegtSatz, erkanntAnlegen, PaletteAngelegt, PaletteErkannt, type Angelegt, type PaletteFach } from "@/components/palette-erkannt";
+import { angelegtSatz, erkanntAnlegen, PaletteAngelegt, PaletteErkannt, type Angelegt, type PaletteFach, type PlanWahl } from "@/components/palette-erkannt";
+import { planAufgabenLaden } from "@/app/plan/actions";
+import { alsPlanBlock, aufgabeVorschlagen, type PlanAufgabe } from "@/lib/plan-eingabe";
 
 /** Ereignis: Befehlspalette öffnen (z. B. Knopf in der Seitenleiste) */
 export const BEFEHLE_OEFFNEN = "uniwars-befehle-oeffnen";
@@ -302,15 +304,38 @@ export function Befehlspalette({
     return e && erkanntZeigen(e) ? e : null;
   }, [q, faecher, jetzt]);
 
+  // FEA-139: „morgen 14 Uhr …“ wird ein Plan-Block; offene Aufgaben für den Vorschlag erst laden, wenn er gebraucht wird
+  const planEingabe = useMemo(() => (erkannt ? alsPlanBlock(erkannt, jetzt) : null), [erkannt, jetzt]);
+  const [planAufgaben, setPlanAufgaben] = useState<PlanAufgabe[] | null>(null);
+  const planLaedt = useRef(false);
+  useEffect(() => {
+    if (!planEingabe || planAufgaben || planLaedt.current) return;
+    planLaedt.current = true;
+    planAufgabenLaden()
+      .then(setPlanAufgaben)
+      .catch((err) => {
+        planLaedt.current = false;
+        fehlerMelden(err, { ort: "befehle_plan_aufgaben" });
+      });
+  }, [planEingabe, planAufgaben]);
+  const [ohneAufgabeFuer, setOhneAufgabeFuer] = useState<string | null>(null);
+  const planWahl = useMemo<PlanWahl | null>(
+    () =>
+      planEingabe
+        ? { eingabe: planEingabe, aufgabe: ohneAufgabeFuer === q ? null : aufgabeVorschlagen(planEingabe.titel, planEingabe.fachId, planAufgaben ?? []) }
+        : null,
+    [planEingabe, planAufgaben, ohneAufgabeFuer, q],
+  );
+
   // Lokal zuerst: Palette zu und Satz mit Rückgängig sofort, der Server danach; schlägt er fehl, kommt die Palette mit dem Text zurück
   const anlegen = useCallback(() => {
     if (!erkannt || fehlt(erkannt)) return;
     const text = q;
     const von = anlegenKnopf.current?.getBoundingClientRect() ?? null;
-    const versprechen = erkanntAnlegen(erkannt);
-    track("befehle_erstellt", { art: erkannt.art.toLowerCase(), ort: "eingabe_fuer_alles" });
+    const versprechen = erkanntAnlegen(erkannt, planWahl);
+    track("befehle_erstellt", { art: planWahl ? "plan_block" : erkannt.art.toLowerCase(), ort: "eingabe_fuer_alles" });
     schliessen();
-    setAngelegt({ a: { ...angelegtSatz(erkannt, faecher), rueckgaengig: async () => (await versprechen)() }, von });
+    setAngelegt({ a: { ...angelegtSatz(erkannt, faecher, planWahl), rueckgaengig: async () => (await versprechen)() }, von });
     versprechen.then(
       () => router.refresh(),
       (err) => {
@@ -321,7 +346,7 @@ export function Befehlspalette({
         setFehler("Das wurde nicht angelegt. Bitte versuch es noch einmal.");
       },
     );
-  }, [erkannt, faecher, oeffnen, q, router, schliessen]);
+  }, [erkannt, faecher, oeffnen, planWahl, q, router, schliessen]);
 
   const eintraege = useMemo<Eintrag[]>(() => {
     const suche = q.trim();
@@ -580,6 +605,8 @@ export function Befehlspalette({
               beschaeftigt={beschaeftigt !== null}
               onAnlegen={anlegen}
               knopf={anlegenKnopf}
+              plan={planWahl}
+              ohneAufgabe={() => setOhneAufgabeFuer(q)}
             />
           )}
           {eintraege.length === 0 && !erkannt && <p className="faint bp-leer">{laedt ? "Suche …" : "Nichts gefunden."}</p>}

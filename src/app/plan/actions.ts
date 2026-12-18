@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/lib/supabase/types";
 import { blockPruefen, type PlanAufgabeTyp } from "@/lib/tagesplan-bloecke";
+import type { PlanAufgabe } from "@/lib/plan-eingabe";
 
 /** FEA-139: Plan-Blöcke in „Dein Tag“. Jede Action prüft die Anmeldung selbst; RLS sichert zusätzlich ab. */
 
@@ -100,4 +101,18 @@ export async function planBlockWiederherstellen(b: Tables<"plan_block">): Promis
   });
   if (!neu.ok || !b?.erledigt) return neu;
   return planBlockAendern(neu.daten.id, { datum: neu.daten.datum, von: neu.daten.von.slice(0, 5), dauerMin, titel: neu.daten.titel, erledigt: true });
+}
+
+/** Offene Aufgaben für den Verknüpfungs-Vorschlag in Strg+O (Paket 7): To-dos und Fristen, höchstens je 100 */
+export async function planAufgabenLaden(): Promise<PlanAufgabe[]> {
+  const a = await angemeldet();
+  if (!a) return [];
+  const [todos, fristen] = await Promise.all([
+    a.supabase.from("todo").select("id, titel, fach_id").eq("erledigt", false).order("erstellt_am", { ascending: false }).limit(100),
+    a.supabase.from("deadline").select("id, titel, fach_id").eq("erledigt", false).order("faellig_am").limit(100),
+  ]);
+  return [
+    ...(fristen.data ?? []).map((x) => ({ typ: "deadline" as const, id: x.id, titel: x.titel, fachId: x.fach_id })),
+    ...(todos.data ?? []).map((x) => ({ typ: "todo" as const, id: x.id, titel: x.titel, fachId: x.fach_id })),
+  ];
 }

@@ -2191,6 +2191,16 @@ html[data-bewegung="reduziert"] .na-skala-lauf {
   box-shadow: inset 0 0 0 1px var(--color-error);
 }
 
+/* FEA-139: eigener Plan-Block, Rahmen statt Fläche wie in „Dein Tag“ */
+.tz-termin.plan {
+  background: var(--flaeche);
+  box-shadow: inset 0 0 0 1px var(--c);
+}
+
+.tz-termin.plan:hover {
+  background: color-mix(in srgb, var(--c) 10%, var(--flaeche));
+}
+
 .tz-termin-titel {
   overflow: hidden;
   font-size: var(--text-sm);
@@ -20464,7 +20474,7 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 }
 
 .tisch-block.plan:focus-visible {
-  outline: 2px solid var(--rand-aktiv);
+  outline: 2px solid var(--fokus);
   outline-offset: 1px;
 }
 
@@ -21927,6 +21937,21 @@ html[data-bewegung="reduziert"] .hub-schalter > span::after {
 
 .pe-hinweis {
   margin-top: var(--space-2);
+}
+
+/* FEA-139: Vorschlag „Ohne Aufgabe“ als leiser Textlink */
+.pe-link {
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rand-aktiv);
+  cursor: pointer;
 }
 
 .pe-tag {
