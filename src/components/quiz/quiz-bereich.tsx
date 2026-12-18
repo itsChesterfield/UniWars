@@ -34,7 +34,7 @@ export function QuizBereich({ quizze: alleQuizze, faecher, optionen, kiVerfuegba
   // Fach, mit dem „Neues Quiz“ öffnet (aus einem Band im Himmel, Aufgabe 15)
   const [neuFach, setNeuFach] = useState<string | null>(null);
   const [loeschfehler, setLoeschfehler] = useState("");
-  const ausblenden = useLoeschen();
+  const ausblenden = useLoeschen(alleQuizze.map((q) => q.id));
   // FEA-140: Gelöschte Quizze verschwinden sofort
   const quizze = ohneAusgeblendete(alleQuizze, ausblenden.ausgeblendet, (q) => q.id);
   const [nochmalLaeuft, setNochmalLaeuft] = useState<string | null>(null);

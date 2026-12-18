@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LOESCH_START, loeschenBeginnt, loeschenFertig, ohneAusgeblendete } from "./loeschen.ts";
+import { LOESCH_START, loeschenAbgleichen, loeschenBeginnt, loeschenFertig, ohneAusgeblendete } from "./loeschen.ts";
 
 test("eine Löschung: sofort ausgeblendet, danach einmal auffrischen", () => {
   const s1 = loeschenBeginnt(LOESCH_START, "a");
@@ -62,4 +62,21 @@ test("ohneAusgeblendete filtert nach Schlüssel", () => {
   const liste = [{ id: "a" }, { id: "b" }, { id: "c" }];
   assert.deepEqual(ohneAusgeblendete(liste, new Set(["b"]), (e) => e.id), [{ id: "a" }, { id: "c" }]);
   assert.equal(ohneAusgeblendete(liste, new Set(), (e) => e.id), liste, "ohne Ausgeblendete dieselbe Liste");
+});
+
+test("Abgleich: bestätigte Löschung endet, wiederhergestellter Eintrag erscheint wieder", () => {
+  let s = loeschenBeginnt(LOESCH_START, "a");
+  s = loeschenFertig(s, "a", true).stand;
+  assert.equal(loeschenAbgleichen(s, ["a", "b"]), s, "Server liefert ihn noch: bleibt ausgeblendet, derselbe Stand");
+  const bestaetigt = loeschenAbgleichen(s, ["b"]);
+  assert.deepEqual([...bestaetigt.ausgeblendet], []);
+  assert.deepEqual([...bestaetigt.geloescht], []);
+  assert.deepEqual(ohneAusgeblendete([{ id: "a" }, { id: "b" }], bestaetigt.ausgeblendet, (e) => e.id), [{ id: "a" }, { id: "b" }], "wiederhergestellt: wieder sichtbar");
+});
+
+test("Abgleich lässt laufende und fehlgeschlagene Löschungen in Ruhe", () => {
+  let s = loeschenBeginnt(LOESCH_START, "a");
+  assert.equal(loeschenAbgleichen(s, []), s, "läuft noch: bleibt ausgeblendet");
+  s = loeschenFertig(s, "a", false).stand;
+  assert.deepEqual([...s.geloescht], []);
 });

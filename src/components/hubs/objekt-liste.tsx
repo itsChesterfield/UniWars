@@ -80,7 +80,7 @@ export function ObjektListe({
   const [dialog, setDialog] = useState(false);
   const [faecherFuer, setFaecherFuer] = useState<string | null>(null);
   const angelegt = useRef<{ id: string; fachId: string | null } | null>(null);
-  const ausblenden = useLoeschen();
+  const ausblenden = useLoeschen(alleEintraege.map((e) => e.id));
   // FEA-140: Gelöschtes verschwindet sofort, auch wenn der Server noch an einer anderen Löschung arbeitet
   const eintraege = ohneAusgeblendete(alleEintraege, ausblenden.ausgeblendet, (e) => e.id);
   const faecherVon = (d: ObjektEintrag) => d.fach_ids ?? (d.fach_id ? [d.fach_id] : []);

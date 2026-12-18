@@ -66,7 +66,7 @@ export function Himmel({
   loeschen: (s: StapelKachel) => void;
 }) {
   const router = useRouter();
-  const quizAusblenden = useLoeschen();
+  const quizAusblenden = useLoeschen(alleQuizze.map((q) => q.id));
   // FEA-140: Gelöschte Quizze verschwinden sofort
   const quizze = ohneAusgeblendete(alleQuizze, quizAusblenden.ausgeblendet, (q) => q.id);
   const jetzt = useMemo(() => new Date(), []);

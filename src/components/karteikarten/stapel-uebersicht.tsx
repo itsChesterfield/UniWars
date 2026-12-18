@@ -55,7 +55,7 @@ export function StapelUebersicht({
   kiVerfuegbar?: boolean;
 }) {
   const router = useRouter();
-  const ausblenden = useLoeschen();
+  const ausblenden = useLoeschen(alleStapel.map((s) => s.id));
   // FEA-140: Gelöschte Stapel verschwinden sofort
   const stapel = useMemo(() => ohneAusgeblendete(alleStapel, ausblenden.ausgeblendet, (s) => s.id), [alleStapel, ausblenden.ausgeblendet]);
   const fachFilter = useSearchParams().get("fachId");

@@ -22,7 +22,7 @@ export type PodcastKachel = { id: string; titel: string; fach_id: string | null;
 export function PodcastBereich({ podcasts: allePodcasts, faecher, optionen, kiVerfuegbar }: { podcasts: PodcastKachel[]; faecher: Fach[]; optionen: QuellOption[]; kiVerfuegbar: boolean }) {
   const [neu, setNeu] = useState(false);
   const [loeschfehler, setLoeschfehler] = useState("");
-  const ausblenden = useLoeschen();
+  const ausblenden = useLoeschen(allePodcasts.map((p) => p.id));
   // FEA-140: Gelöschte Podcasts verschwinden sofort
   const podcasts = ohneAusgeblendete(allePodcasts, ausblenden.ausgeblendet, (p) => p.id);
 

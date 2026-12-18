@@ -185,7 +185,7 @@ export function TranskriptionHub({
   verfuegbar: boolean;
 }) {
   const fachFilter = useSearchParams().get("fachId");
-  const ausblenden = useLoeschen();
+  const ausblenden = useLoeschen(alleEintraege.map((e) => e.id));
   // FEA-140: Gelöschte Transkripte verschwinden sofort
   const eintraege = ohneAusgeblendete(alleEintraege, ausblenden.ausgeblendet, (e) => e.id);
   const sichtbar = eintraege.filter((e) => !fachFilter || e.fach_id === fachFilter);

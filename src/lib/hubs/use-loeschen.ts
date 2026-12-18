@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LOESCH_START, loeschenBeginnt, loeschenFertig } from "@/lib/loeschen";
+import { LOESCH_START, loeschenAbgleichen, loeschenBeginnt, loeschenFertig } from "@/lib/loeschen";
 
 /**
  * FEA-140: gemeinsames Löschen für Listen. Der Eintrag verschwindet sofort; schlägt das Löschen fehl,
  * erscheint er wieder und der Fehler geht an den Aufrufer (für die Meldung mit „Erneut versuchen“).
  * Aufgefrischt wird erst, wenn keine Löschung mehr läuft (Regel in `lib/loeschen.ts`).
  * Bewusst ohne `startTransition`: React wartet sonst, bis alle Löschungen fertig sind, und zeigt erst dann etwas.
+ * `vorhanden`: Schlüssel der aktuellen Serverdaten. Fehlt ein gelöschter Eintrag dort, endet sein Ausblenden,
+ * damit er wieder erscheint, wenn er anderswo wiederhergestellt wird.
  */
-export function useLoeschen(nachher?: () => void) {
+export function useLoeschen(vorhanden?: readonly string[], nachher?: () => void) {
   const router = useRouter();
   const stand = useRef(LOESCH_START);
   const [ausgeblendet, setAusgeblendet] = useState<ReadonlySet<string>>(LOESCH_START.ausgeblendet);
@@ -18,6 +20,15 @@ export function useLoeschen(nachher?: () => void) {
   useEffect(() => {
     nachherRef.current = nachher;
   }, [nachher]);
+
+  const vorhandenText = vorhanden ? vorhanden.join("\n") : null;
+  useEffect(() => {
+    if (vorhandenText === null) return;
+    const neu = loeschenAbgleichen(stand.current, vorhandenText ? vorhandenText.split("\n") : []);
+    if (neu === stand.current) return;
+    stand.current = neu;
+    setAusgeblendet(neu.ausgeblendet);
+  }, [vorhandenText]);
 
   const loeschen = useCallback(
     async (id: string, aktion: () => Promise<unknown>): Promise<void> => {

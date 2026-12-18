@@ -92,16 +92,17 @@ export function AufgabenAnsichten({
   const [fehler, setFehler] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const ablage = useAblegenNachHaken(true);
-  const ausblenden = useLoeschen();
+  const alleAufgaben = useMemo(() => aufgabenAusZeilen({ todos, deadlines, pruefungen, noten }), [todos, deadlines, pruefungen, noten]);
+  const ausblenden = useLoeschen(alleAufgaben.map(aufgabeSchluessel));
 
   const aufgaben = useMemo(
     () =>
       // FEA-140: Gelöschtes verschwindet sofort, auch während andere Löschungen noch laufen
-      ohneAusgeblendete(aufgabenAusZeilen({ todos, deadlines, pruefungen, noten }), ausblenden.ausgeblendet, aufgabeSchluessel).map((a) => {
+      ohneAusgeblendete(alleAufgaben, ausblenden.ausgeblendet, aufgabeSchluessel).map((a) => {
         const s = aufgabeSchluessel(a);
         return s in lokal ? { ...a, erledigt: lokal[s], erledigtAm: lokal[s] ? a.erledigtAm ?? new Date().toISOString() : null } : a;
       }),
-    [todos, deadlines, pruefungen, noten, lokal, ausblenden.ausgeblendet],
+    [alleAufgaben, lokal, ausblenden.ausgeblendet],
   );
   const fokusMinuten = useMemo(() => fokusMinutenJeAufgabe(fokusSitzungen, todos, deadlines), [fokusSitzungen, todos, deadlines]);
   const fachReihenfolge = useMemo(() => faecher.map((f) => f.id), [faecher]);
