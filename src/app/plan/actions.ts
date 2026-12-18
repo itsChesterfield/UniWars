@@ -88,6 +88,7 @@ export async function planBlockLoeschen(id: string): Promise<Antwort<null>> {
 
 /** Rückgängig nach dem Entfernen: denselben Block wieder anlegen (neue id) */
 export async function planBlockWiederherstellen(b: Tables<"plan_block">): Promise<Antwort<Tables<"plan_block">>> {
+  if (!(await angemeldet())) return { ok: false, fehler: "Bitte melde dich erneut an." };
   const von = typeof b?.von === "string" ? b.von.slice(0, 5) : "";
   const bis = typeof b?.bis === "string" ? b.bis.slice(0, 5) : "";
   const [vh, vm] = von.split(":").map(Number);
