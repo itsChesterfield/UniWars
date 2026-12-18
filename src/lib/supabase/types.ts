@@ -1980,6 +1980,36 @@ export type Database = {
           },
         ]
       }
+      push_abo: {
+        Row: {
+          auth: string
+          endpoint: string
+          erstellt_am: string
+          geraet: string | null
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          endpoint: string
+          erstellt_am?: string
+          geraet?: string | null
+          id?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          endpoint?: string
+          erstellt_am?: string
+          geraet?: string | null
+          id?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       quiz: {
         Row: {
           einstellungen: Json
@@ -2576,6 +2606,10 @@ export type Database = {
         Returns: { minuten: number; user_id: string; username: string | null }[]
       }
       hochschule_zur_domain: { Args: { p_domain: string }; Returns: string }
+      push_abo_speichern: {
+        Args: { p_auth: string; p_endpoint: string; p_geraet: string | null; p_p256dh: string }
+        Returns: string
+      }
       erinnerungen_erzeugen: {
         Args: { jetzt?: string }
         Returns: number
