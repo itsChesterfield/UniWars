@@ -12,6 +12,8 @@ import { inDenPapierkorb } from "@/components/rueckfrage";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import { EINSTELLUNGEN_STANDARD, FRAGE_TYPEN, TYP_NAME, type FrageTyp, type QuizEinstellungen, type QuizStatus } from "@/lib/ki/quiz";
 import { fehlerMelden, track } from "@/lib/analytics";
+import { useLoeschen } from "@/lib/hubs/use-loeschen";
+import { ohneAusgeblendete } from "@/lib/loeschen";
 
 export type QuizKachel = {
   id: string;
@@ -27,11 +29,14 @@ export type QuizKachel = {
 };
 
 /** Karteikarten-Hub: Quiz wie Quizgecko – mehrere Fragetypen, KI-Bewertung, Schwächen üben */
-export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizze: QuizKachel[]; faecher: Fach[]; optionen: QuellOption[]; kiVerfuegbar: boolean }) {
+export function QuizBereich({ quizze: alleQuizze, faecher, optionen, kiVerfuegbar }: { quizze: QuizKachel[]; faecher: Fach[]; optionen: QuellOption[]; kiVerfuegbar: boolean }) {
   const [neu, setNeu] = useState(false);
   // Fach, mit dem „Neues Quiz“ öffnet (aus einem Band im Himmel, Aufgabe 15)
   const [neuFach, setNeuFach] = useState<string | null>(null);
   const [loeschfehler, setLoeschfehler] = useState("");
+  const ausblenden = useLoeschen();
+  // FEA-140: Gelöschte Quizze verschwinden sofort
+  const quizze = ohneAusgeblendete(alleQuizze, ausblenden.ausgeblendet, (q) => q.id);
   const [nochmalLaeuft, setNochmalLaeuft] = useState<string | null>(null);
   const router = useRouter();
 
@@ -48,9 +53,10 @@ export function QuizBereich({ quizze, faecher, optionen, kiVerfuegbar }: { quizz
     setLoeschfehler("");
     const fehler = `„${q.titel}“ konnte nicht in den Papierkorb verschoben werden.`;
     try {
-      const ergebnis = await quizLoeschen(q.id);
-      if (ergebnis.ok) router.refresh();
-      else setLoeschfehler(fehler);
+      await ausblenden.loeschen(q.id, async () => {
+        const ergebnis = await quizLoeschen(q.id);
+        if (!ergebnis.ok) throw new Error("quiz_loeschen");
+      });
     } catch {
       setLoeschfehler(fehler);
     }

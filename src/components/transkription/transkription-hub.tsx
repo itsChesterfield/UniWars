@@ -19,6 +19,8 @@ import { OfflineHinweis } from "@/components/offline-hinweis";
 import { Icon } from "@/components/nav-icon";
 import { inDenPapierkorb } from "@/components/rueckfrage";
 import { meldung } from "@/components/meldung";
+import { useLoeschen } from "@/lib/hubs/use-loeschen";
+import { ohneAusgeblendete } from "@/lib/loeschen";
 
 export type TranskriptEintrag = {
   id: string;
@@ -170,7 +172,7 @@ function DateiAuswahl({ audioDateien, faecher, startDateiId }: { audioDateien: A
 }
 
 export function TranskriptionHub({
-  eintraege,
+  eintraege: alleEintraege,
   faecher,
   audioDateien,
   startDateiId,
@@ -182,19 +184,24 @@ export function TranskriptionHub({
   startDateiId: string | null;
   verfuegbar: boolean;
 }) {
-  const router = useRouter();
   const fachFilter = useSearchParams().get("fachId");
+  const ausblenden = useLoeschen();
+  // FEA-140: Gelöschte Transkripte verschwinden sofort
+  const eintraege = ohneAusgeblendete(alleEintraege, ausblenden.ausgeblendet, (e) => e.id);
   const sichtbar = eintraege.filter((e) => !fachFilter || e.fach_id === fachFilter);
 
   async function loeschen(e: TranskriptEintrag, bestaetigt = false) {
     if (!bestaetigt && !(await inDenPapierkorb(`Das Transkript „${e.titel}“`))) return;
-    const a = await transkriptLoeschen(e.id).catch(() => null);
-    if (!a?.ok) {
+    try {
+      await ausblenden.loeschen(e.id, async () => {
+        const a = await transkriptLoeschen(e.id);
+        if (!a.ok) throw new Error("transkript_loeschen");
+      });
+    } catch {
       meldung("Löschen hat nicht geklappt.", "fehler", () => loeschen(e, true));
       return;
     }
     track("transkript_geloescht");
-    router.refresh();
   }
 
   return (

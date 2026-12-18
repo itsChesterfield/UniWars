@@ -13,14 +13,18 @@ import { inDenPapierkorb } from "@/components/rueckfrage";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import type { PodcastLaenge } from "@/lib/ki/quiz";
 import { fehlerMelden, track } from "@/lib/analytics";
+import { useLoeschen } from "@/lib/hubs/use-loeschen";
+import { ohneAusgeblendete } from "@/lib/loeschen";
 
 export type PodcastKachel = { id: string; titel: string; fach_id: string | null; segmente: number; erstellt_am: string };
 
 /** Transkription: Lern-Podcasts – das Material als Gespräch zweier Stimmen zum Anhören */
-export function PodcastBereich({ podcasts, faecher, optionen, kiVerfuegbar }: { podcasts: PodcastKachel[]; faecher: Fach[]; optionen: QuellOption[]; kiVerfuegbar: boolean }) {
+export function PodcastBereich({ podcasts: allePodcasts, faecher, optionen, kiVerfuegbar }: { podcasts: PodcastKachel[]; faecher: Fach[]; optionen: QuellOption[]; kiVerfuegbar: boolean }) {
   const [neu, setNeu] = useState(false);
   const [loeschfehler, setLoeschfehler] = useState("");
-  const router = useRouter();
+  const ausblenden = useLoeschen();
+  // FEA-140: Gelöschte Podcasts verschwinden sofort
+  const podcasts = ohneAusgeblendete(allePodcasts, ausblenden.ausgeblendet, (p) => p.id);
 
   // Aus der Befehlspalette (Strg+O): „…?neu=podcast“ öffnet gleich den Dialog
   useEffect(() => {
@@ -84,9 +88,9 @@ export function PodcastBereich({ podcasts, faecher, optionen, kiVerfuegbar }: { 
                         if (!(await inDenPapierkorb(`Der Podcast „${p.titel}“`))) return;
                         setLoeschfehler("");
                         const fehler = `„${p.titel}“ konnte nicht in den Papierkorb verschoben werden.`;
-                        void podcastLoeschen(p.id).then((ergebnis) => {
-                          if (ergebnis.ok) router.refresh();
-                          else setLoeschfehler(fehler);
+                        void ausblenden.loeschen(p.id, async () => {
+                          const ergebnis = await podcastLoeschen(p.id);
+                          if (!ergebnis.ok) throw new Error("podcast_loeschen");
                         }).catch(() => setLoeschfehler(fehler));
                         },
                       },
