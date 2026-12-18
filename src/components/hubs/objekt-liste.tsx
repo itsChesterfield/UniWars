@@ -19,6 +19,8 @@ import { Bereichskopf } from "@/components/hubs/bereichskopf";
 import { inDenPapierkorb } from "@/components/rueckfrage";
 import { kopfListe } from "@/lib/bereichskopf";
 import { meldung } from "@/components/meldung";
+import { useLoeschen } from "@/lib/hubs/use-loeschen";
+import { ohneAusgeblendete } from "@/lib/loeschen";
 
 export type ObjektEintrag = { id: string; titel: string; fach_id: string | null; fach_ids?: string[]; geaendert_am: string; info?: string };
 
@@ -42,7 +44,7 @@ export function ObjektListe({
   ohneTitel,
   basisPfad,
   eventName,
-  eintraege,
+  eintraege: alleEintraege,
   faecher,
   anlegen,
   loeschen,
@@ -78,6 +80,9 @@ export function ObjektListe({
   const [dialog, setDialog] = useState(false);
   const [faecherFuer, setFaecherFuer] = useState<string | null>(null);
   const angelegt = useRef<{ id: string; fachId: string | null } | null>(null);
+  const ausblenden = useLoeschen(alleEintraege.map((e) => e.id));
+  // FEA-140: Gelöschtes verschwindet sofort, auch wenn der Server noch an einer anderen Löschung arbeitet
+  const eintraege = ohneAusgeblendete(alleEintraege, ausblenden.ausgeblendet, (e) => e.id);
   const faecherVon = (d: ObjektEintrag) => d.fach_ids ?? (d.fach_id ? [d.fach_id] : []);
   // ALL-06: zentral „zuletzt geändert“ zuerst, unabhängig von der Reihenfolge der Abfrage
   const sichtbar = eintraege
@@ -115,9 +120,8 @@ export function ObjektListe({
   async function entfernen(e: ObjektEintrag, bestaetigt = false) {
     if (!bestaetigt && !(await inDenPapierkorb(`„${e.titel || ohneTitel}“`))) return;
     try {
-      await loeschen(e.id);
+      await ausblenden.loeschen(e.id, () => loeschen(e.id));
       track(`${eventName}_geloescht`);
-      router.refresh();
     } catch (err) {
       fehlerMelden(err, { ort: `${eventName}_loeschen` });
       meldung("Löschen hat nicht geklappt.", "fehler", () => entfernen(e, true));

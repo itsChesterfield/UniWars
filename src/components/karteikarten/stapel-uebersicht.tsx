@@ -1,7 +1,7 @@
 "use client";
 
 import { fachFarbe } from "@/lib/fach-farben";
-import { useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { stapelAnlegen, stapelBearbeiten, stapelLoeschen, type Stapel } from "@/app/(hubs)/karteikarten/actions";
@@ -17,6 +17,8 @@ import { inDenPapierkorb } from "@/components/rueckfrage";
 import { kartenLage } from "@/lib/bereichskopf";
 import { nachFachGruppieren } from "@/lib/fach-gruppen";
 import { meldung } from "@/components/meldung";
+import { useLoeschen } from "@/lib/hubs/use-loeschen";
+import { ohneAusgeblendete } from "@/lib/loeschen";
 import { Himmel, type QuizZeiten } from "@/components/karteikarten/himmel";
 import { Sortierleiste } from "@/components/karteikarten/sortierleiste";
 import type { QuizKachel } from "@/components/quiz/quiz-bereich";
@@ -34,7 +36,7 @@ const karten = (n: number) => `${n} ${n === 1 ? "Karte" : "Karten"}`;
 const SORT_SCHLUESSEL = "universe-kk-sortierung";
 
 export function StapelUebersicht({
-  stapel,
+  stapel: alleStapel,
   faecher,
   vorschlaege = [],
   kartenJeStapel = {},
@@ -53,6 +55,9 @@ export function StapelUebersicht({
   kiVerfuegbar?: boolean;
 }) {
   const router = useRouter();
+  const ausblenden = useLoeschen(alleStapel.map((s) => s.id));
+  // FEA-140: Gelöschte Stapel verschwinden sofort
+  const stapel = useMemo(() => ohneAusgeblendete(alleStapel, ausblenden.ausgeblendet, (s) => s.id), [alleStapel, ausblenden.ausgeblendet]);
   const fachFilter = useSearchParams().get("fachId");
   const [dialog, setDialog] = useState<{ modus: "neu"; fachId?: string | null } | { modus: "bearbeiten"; stapel: StapelKachel } | null>(null);
   const sortierung = sortierungLesen(useBrowserWert(SORT_SCHLUESSEL, "faellig:ab"));
@@ -70,9 +75,8 @@ export function StapelUebersicht({
     const hinweis = s.anzahl > 0 ? ` mit ${karten(s.anzahl)}` : "";
     if (!bestaetigt && !(await inDenPapierkorb(`Der Stapel „${s.name}“${hinweis}`))) return;
     try {
-      await stapelLoeschen(s.id);
+      await ausblenden.loeschen(s.id, () => stapelLoeschen(s.id));
       track("kk_stapel_geloescht", { karten: s.anzahl });
-      router.refresh();
     } catch (err) {
       fehlerMelden(err, { ort: "kk_stapel_loeschen" });
       meldung("Löschen hat nicht geklappt.", "fehler", () => loeschen(s, true));

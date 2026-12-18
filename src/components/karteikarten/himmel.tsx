@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { quizLoeschen, quizNochmal } from "@/app/(hubs)/karteikarten/quiz-actions";
+import { useLoeschen } from "@/lib/hubs/use-loeschen";
+import { ohneAusgeblendete } from "@/lib/loeschen";
 import { DreiPunkteMenue } from "@/components/hubs/drei-punkte-menue";
 import { Icon } from "@/components/nav-icon";
 import { meldung } from "@/components/meldung";
@@ -39,7 +41,7 @@ const karten = (n: number) => `${n} ${n === 1 ? "Karte" : "Karten"}`;
 export function Himmel({
   stapel,
   kartenJeStapel,
-  quizze,
+  quizze: alleQuizze,
   quizZeiten,
   faecher,
   vorschlaege,
@@ -64,6 +66,9 @@ export function Himmel({
   loeschen: (s: StapelKachel) => void;
 }) {
   const router = useRouter();
+  const quizAusblenden = useLoeschen(alleQuizze.map((q) => q.id));
+  // FEA-140: Gelöschte Quizze verschwinden sofort
+  const quizze = ohneAusgeblendete(alleQuizze, quizAusblenden.ausgeblendet, (q) => q.id);
   const jetzt = useMemo(() => new Date(), []);
   const bilder = useMemo(() => Object.fromEntries(stapel.map((s) => [s.id, sternbild(kartenJeStapel[s.id] ?? [], jetzt)])), [stapel, kartenJeStapel, jetzt]);
   const staende = useMemo(() => Object.fromEntries(stapel.map((s) => [s.id, stand(kartenJeStapel[s.id] ?? [], jetzt)])), [stapel, kartenJeStapel, jetzt]);
@@ -106,9 +111,10 @@ export function Himmel({
   async function quizWeg(q: QuizKachel) {
     if (!(await inDenPapierkorb(`Das Quiz „${q.titel}“`))) return;
     try {
-      const a = await quizLoeschen(q.id);
-      if (!a.ok) throw new Error("quiz_loeschen");
-      router.refresh();
+      await quizAusblenden.loeschen(q.id, async () => {
+        const a = await quizLoeschen(q.id);
+        if (!a.ok) throw new Error("quiz_loeschen");
+      });
     } catch (err) {
       fehlerMelden(err, { ort: "himmel_quiz_loeschen" });
       meldung(`„${q.titel}“ konnte nicht in den Papierkorb verschoben werden.`, "fehler");
