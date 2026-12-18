@@ -20500,8 +20500,8 @@ html[data-bewegung="reduziert"] .einr-ring .hak {
 .tisch-tag-blaettern .symbolknopf {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--space-8);
+  height: var(--space-8);
   padding: 0;
   border: 0;
   border-radius: var(--radius-m);

@@ -142,7 +142,8 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Alte Vormerkungen aufräumen (eine Woche reicht, danach gibt es den Termin für diesen Tag nicht mehr)
-  await db.from("push_gesendet").delete().lt("datum", berlinDatum(new Date(jetzt.getTime() - 7 * 86_400_000)));
+  // Alte Vormerkungen aufräumen: nach dem Versandzeitpunkt, nicht nach dem Datum in der Serie,
+  // sonst fiele die Vormerkung eines weit verschobenen Termins sofort weg und er käme mehrmals
+  await db.from("push_gesendet").delete().lt("gesendet_am", new Date(jetzt.getTime() - 7 * 86_400_000).toISOString());
   return antwort({ gesendet, entfernt });
 });
