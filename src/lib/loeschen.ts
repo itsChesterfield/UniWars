@@ -36,7 +36,7 @@ export function loeschenFertig(stand: LoeschStand, id: string, geklappt: boolean
   return { stand: { ausgeblendet, offen, erfolgreich: auffrischen ? 0 : erfolgreich }, auffrischen };
 }
 
-/** Die Liste ohne ausgeblendete Einträge */
-export function ohneAusgeblendete<T>(liste: readonly T[], ausgeblendet: ReadonlySet<string>, schluessel: (e: T) => string): T[] {
-  return ausgeblendet.size ? liste.filter((e) => !ausgeblendet.has(schluessel(e))) : [...liste];
+/** Die Liste ohne ausgeblendete Einträge; ist nichts ausgeblendet, dieselbe Liste (bleibt für useMemo gleich) */
+export function ohneAusgeblendete<T>(liste: T[], ausgeblendet: ReadonlySet<string>, schluessel: (e: T) => string): T[] {
+  return ausgeblendet.size ? liste.filter((e) => !ausgeblendet.has(schluessel(e))) : liste;
 }

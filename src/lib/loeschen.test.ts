@@ -61,5 +61,5 @@ test("neue Löschung nach dem Auffrischen zählt neu", () => {
 test("ohneAusgeblendete filtert nach Schlüssel", () => {
   const liste = [{ id: "a" }, { id: "b" }, { id: "c" }];
   assert.deepEqual(ohneAusgeblendete(liste, new Set(["b"]), (e) => e.id), [{ id: "a" }, { id: "c" }]);
-  assert.deepEqual(ohneAusgeblendete(liste, new Set(), (e) => e.id), liste);
+  assert.equal(ohneAusgeblendete(liste, new Set(), (e) => e.id), liste, "ohne Ausgeblendete dieselbe Liste");
 });
