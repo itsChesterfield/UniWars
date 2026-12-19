@@ -19,7 +19,7 @@ function salz(): string {
 }
 
 function ipHash(kopf: Headers): string {
-  // Vercel setzt x-real-ip und x-forwarded-for selbst; ein Wert aus der Anfrage wird dort überschrieben.
+  // x-real-ip setzt der Proxy des Hosters (Railway); ob er einen Wert aus der Anfrage überschreibt, siehe docs/railway.md.
   const ip = kopf.get("x-real-ip") ?? kopf.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unbekannt";
   return createHmac("sha256", salz()).update(ip).digest("hex");
 }

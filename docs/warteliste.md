@@ -6,7 +6,7 @@ Stand 08.12.2026. Kein eigenes Admin-UI: Alles läuft über das Supabase-Dashboa
 
 - Besucher tragen sich auf der Landingpage oder unter `/warteliste` ein. Die Adresse landet in der Tabelle `warteliste`.
 - In die App kommt nur, wessen E-Mail-Adresse in der Tabelle `zugang` steht. Das prüft der Claim `zugang` im Anmelde-Token.
-- Die Sperre ist an, wenn `WARTELISTE_AKTIV=true` gesetzt ist. In der Produktion (Vercel oder Railway) gilt sie auch, wenn die Variable fehlt oder falsch geschrieben ist.
+- Die Sperre ist an, wenn `WARTELISTE_AKTIV=true` gesetzt ist. In der Railway-Produktion gilt sie auch, wenn die Variable fehlt oder falsch geschrieben ist.
 - `/login` ist nirgends verlinkt. Freigeschaltete Konten rufen die Seite direkt auf.
 
 ## In der App (empfohlen)
@@ -97,7 +97,7 @@ In dieser Reihenfolge:
    Typ **Postgres**, Schema **public**, Funktion **zugang_access_token_hook**, speichern und aktivieren.
 2. **Eine Stunde warten** (oder alle einmal ab- und wieder anmelden). Erst dann tragen alle Tokens den Claim `zugang`.
    Wer vorher bei aktiver Sperre ein altes Token hat, landet bis zur nächsten Erneuerung auf der Warteliste.
-3. **Vercel** › Project › **Settings** › **Environment Variables**, nur für **Production**:
+3. **Railway** › Projekt **UniVerse** › Dienst **uniwars** › **Variables**, Umgebung **production**:
    - `WARTELISTE_AKTIV` = `true`
    - `WARTELISTE_IP_SALZ` = 64 zufällige Zeichen (`openssl rand -hex 32`)
    - `SUPABASE_SECRET_KEY` prüfen: muss gesetzt sein, sonst landet kein Eintrag in der Warteliste.
@@ -106,7 +106,7 @@ In dieser Reihenfolge:
    Erst damit kann auch niemand mehr über den öffentlichen Schlüssel direkt ein Konto anlegen.
 5. Empfohlen: **Authentication** › **Attack Protection** › **Leaked password protection** an.
 
-In Previews und lokal `WARTELISTE_AKTIV` leer lassen oder `false` setzen. Zum Testen der Sperre in einer Preview `true` nur für **Preview** setzen.
+Lokal `WARTELISTE_AKTIV` leer lassen oder `false` setzen. Railway-Vorschauen übernehmen die Variablen der Produktion, also ist die Sperre dort an: Zum Testen ein freigeschaltetes Konto nehmen.
 
 ## Notfall: Sperre aus
 

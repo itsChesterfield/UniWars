@@ -5,18 +5,15 @@ import { eigenerPfad, hatZugang, wartelisteAktiv, wartelisteEmail, wartelisteQue
 test("wartelisteAktiv: ausdrücklich an und aus", () => {
   assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "true" }), true);
   assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: " TRUE " }), true);
-  assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "false", VERCEL_ENV: "production" }), false);
+  assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "false", RAILWAY_ENVIRONMENT_NAME: "production" }), false);
 });
 
 test("wartelisteAktiv: fehlt oder Tippfehler sperrt nur in Produktion", () => {
   assert.equal(wartelisteAktiv({}), false);
-  assert.equal(wartelisteAktiv({ VERCEL_ENV: "preview" }), false);
-  assert.equal(wartelisteAktiv({ VERCEL_ENV: "production" }), true);
-  assert.equal(wartelisteAktiv({ RAILWAY_ENVIRONMENT_NAME: "production" }), true);
   assert.equal(wartelisteAktiv({ RAILWAY_ENVIRONMENT_NAME: "uniwars-pr-12" }), false);
-  assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "false", RAILWAY_ENVIRONMENT_NAME: "production" }), false);
-  assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "ture", VERCEL_ENV: "production" }), true);
-  assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "1", VERCEL_ENV: "production" }), true);
+  assert.equal(wartelisteAktiv({ RAILWAY_ENVIRONMENT_NAME: "production" }), true);
+  assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "ture", RAILWAY_ENVIRONMENT_NAME: "production" }), true);
+  assert.equal(wartelisteAktiv({ WARTELISTE_AKTIV: "1", RAILWAY_ENVIRONMENT_NAME: "production" }), true);
 });
 
 test("hatZugang: nur der Wert true zählt", () => {
